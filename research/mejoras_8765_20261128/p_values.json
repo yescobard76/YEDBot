@@ -1,0 +1,32 @@
+{
+  "schema": "mejoras-8765-bootstrap-p-v1",
+  "method": "bootstrap_delta session block bootstrap vs live_next_open",
+  "unit": "session",
+  "block": 20,
+  "resamples": 10000,
+  "seed": 20250102,
+  "sessions": 362,
+  "source": "recomputed_key_1x.json for the ranking rows; recomputed_1x.json for the standard discard rows; same runner constants as reports/autoloop/run_improvement_proposals_20261126.py",
+  "values": {
+    "next_open_retr30": 0.1396,
+    "next_open_tp30": 0.0998,
+    "next_open_retr30_risk080": 0.3366,
+    "next_open_retr35": 0.0114,
+    "next_open_retr25": 0.1182,
+    "next_open_retr30_tp30": 0.2534,
+    "next_open_tp25": 0.2366,
+    "next_open_slbuf2": 0.3182,
+    "next_open_risk060": 0.5418
+  },
+  "ci95": {
+    "next_open_retr30": [
+      -962.15,
+      6526.19
+    ],
+    "next_open_tp30": [
+      -408.48,
+      4568.04
+    ]
+  },
+  "note": "p bilateral; no es el p=0,7288 del delta manual-original fijado por la misión."
+}

@@ -1,3 +1,7 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/VALORACION_8765_VS_ORIGINAL_2026-12-03.md`.  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Configuración manual del 8765: estado efectivo y rentabilidad
 
 **Cierre de la comprobación:** 2026-11-25T02:01:30Z · **proceso:** PID `15108` · **escucha:** `127.0.0.1:8765`

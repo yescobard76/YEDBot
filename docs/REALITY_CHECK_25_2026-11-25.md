@@ -1,5 +1,7 @@
 # Paso 1 — Reality Check N=25 y bootstrap por sesión
 
+> **Nota de hash histórico.** El SHA-256 `9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f` identifica el snapshot histórico de `data/config.json` (10/300/210/24, TP 3, `or_mid`/`close`, `next_open`); en los análisis anteriores al cambio de perfil también fue el hash de la copia entonces viva. No es el hash del perfil vivo actual: `profiles/live_8765/config.json` es `1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c` (8/300/210/24, TP 2, `or_retracement`/`touch`, `signal_price`). Se conservan las cifras y los hashes citados; este documento no se reescribe ni se re-sella.
+
 **Fecha:** 2026-11-25
 **Objeto:** aplicar corrección por multiple testing (Reality Check de White, N=25), bootstrap por sesión, neto sin top-3 e intervalo del RDD a las 25 variantes ya medidas, y decidir si alguna merece gastar H1.
 **Naturaleza:** análisis **read-only** sobre artefactos existentes. No se re-ejecutó ningún backtest, no se tocó el 8765, no se modificó ninguna configuración, no se leyó ni ejecutó el holdout y no se cambiaron locks.

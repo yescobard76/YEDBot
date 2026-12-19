@@ -211,17 +211,21 @@ export default function CandleChart({
     vwapRef.current = vwapLine;
     atrRef.current = atrLine;
 
-    const observer = new ResizeObserver(() => {
-      if (!wrapRef.current) return;
-      chart.applyOptions({ width: wrapRef.current.clientWidth, height });
+    const resize = () => {
+      const current = wrapRef.current;
+      if (!current) return;
+      chart.applyOptions({ width: current.clientWidth, height });
       requestAnimationFrame(positionHandle);
       drawRef.current();
-    });
+    };
+    const observer = new ResizeObserver(resize);
     observer.observe(shell);
+    window.addEventListener('resize', resize);
     chart.timeScale().subscribeVisibleTimeRangeChange(() => drawRef.current());
 
     return () => {
       observer.disconnect();
+      window.removeEventListener('resize', resize);
       chart.remove();
       chartRef.current = null;
       candleRef.current = null;

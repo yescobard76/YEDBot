@@ -1,4 +1,10 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/VALORACION_8765_VS_ORIGINAL_2026-12-03.md`.  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Cierre del análisis — rentabilidad de la config manual del 8765 frente a la original
+
+> **Nota de hash histórico.** El SHA-256 `9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f` identifica el snapshot histórico de `data/config.json` (10/300/210/24, TP 3, `or_mid`/`close`, `next_open`); en los análisis anteriores al cambio de perfil también fue el hash de la copia entonces viva. No es el hash del perfil vivo actual: `profiles/live_8765/config.json` es `1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c` (8/300/210/24, TP 2, `or_retracement`/`touch`, `signal_price`). Se conservan las cifras y los hashes citados; este documento no se reescribe ni se re-sella.
 
 **Fecha:** 2026-11-25
 **Naturaleza:** análisis de solo lectura sobre configuración, locks y artefactos ya existentes. **No se re-ejecutó ningún backtest**, no se cambió ninguna configuración, no se modificaron locks, no se ejecutó código del holdout y no se hizo ningún commit.

@@ -53,10 +53,16 @@ from ..models import Bar
 from ..timeutil import et_date, local_dt
 from .contracts import ContractSpec, parse_contract, parse_expiry, select_active_contract
 from .sessions import validate_sessions
+from .windows import (
+    FORWARD_END,
+    FORWARD_START,
+    HOLDOUT_END,
+    HOLDOUT_START,
+    ForwardWindowError,
+    guard_forward_day,
+)
 
 DATA_SCHEMA_VERSION = "1.1"
-HOLDOUT_START = date(2026, 7, 1)
-HOLDOUT_END = date(2026, 10, 30)
 REQUIRED_SYMBOLS: tuple[str, ...] = ("MNQ", "NQ", "ES")
 REQUIRED_COLUMNS = {"timestamp", "symbol", "open", "high", "low", "close"}
 OPTIONAL_COLUMNS = {"volume", "contract", "expiry"}
@@ -292,10 +298,42 @@ def _refuse_holdout(bars: dict[str, list[Bar]]) -> None:
     refuse_holdout_sessions(et_date(bar.ts) for rows in bars.values() for bar in rows)
 
 
-def load_bars(path: Path) -> dict[str, list[Bar]]:
+def _guard_forward_bars(
+    bars: dict[str, list[Bar]],
+    *,
+    start: date = FORWARD_START,
+    end: date = FORWARD_END,
+) -> None:
+    """Aplica el guard forward a todas las barras antes de construir nada.
+
+    No existe una opción que combine forward con holdout: aunque el llamador
+    pase ``allow_holdout=True``, una barra H1/W1/W6/2024/burn-in se rechaza aquí.
+    """
+    count = 0
+    for rows in bars.values():
+        for bar in rows:
+            count += 1
+            try:
+                guard_forward_day(et_date(bar.ts), start=start, end=end)
+            except ForwardWindowError as exc:
+                raise ValueError(f"CSV forward bloqueado: {exc}") from exc
+    if count == 0:
+        raise ValueError("CSV forward bloqueado: no contiene velas")
+
+
+def load_bars(
+    path: Path,
+    *,
+    allow_forward: bool = False,
+    forward_start: date = FORWARD_START,
+    forward_end: date = FORWARD_END,
+) -> dict[str, list[Bar]]:
     """Compatibilidad: devuelve las barras crudas validadas."""
     data = _read_csv(path)
-    _refuse_holdout(data.bars)
+    if allow_forward:
+        _guard_forward_bars(data.bars, start=forward_start, end=forward_end)
+    else:
+        _refuse_holdout(data.bars)
     return data.bars
 
 
@@ -921,11 +959,19 @@ def inspect_csv(
     symbols: Iterable[str] = REQUIRED_SYMBOLS,
     series_mode: str = "adjusted",
     exclude_roll_sessions: bool = True,
+    *,
+    allow_forward: bool = False,
+    forward_start: date = FORWARD_START,
+    forward_end: date = FORWARD_END,
 ) -> dict[str, Any]:
     """Informe completo sin lanzar por contenido inválido (sí devuelve el error)."""
     wanted = list(symbols)
     try:
         data = _read_csv(path)
+        if allow_forward:
+            _guard_forward_bars(
+                data.bars, start=forward_start, end=forward_end
+            )
         bars_all, bars, report, selection = _build_selection(
             data, wanted, series_mode, exclude_roll_sessions
         )
@@ -1047,11 +1093,22 @@ class CsvDataset:
         exclude_roll_sessions: bool = True,
         *,
         allow_holdout: bool = False,
+        allow_forward: bool = False,
+        forward_start: date = FORWARD_START,
+        forward_end: date = FORWARD_END,
     ) -> "CsvDataset":
-        """Carga y valida un CSV; rechaza el holdout salvo opt-in explícito."""
+        """Carga y valida un CSV; rechaza holdout o muestras fuera del forward.
+
+        ``allow_holdout`` sigue reservado al comando confirmatorio. El forward
+        usa ``allow_forward`` y su guard se evalúa antes de construir barras.
+        """
         wanted = list(symbols)
         data = _read_csv(path)
-        if not allow_holdout:
+        if allow_forward:
+            _guard_forward_bars(
+                data.bars, start=forward_start, end=forward_end
+            )
+        elif not allow_holdout:
             _refuse_holdout(data.bars)
         bars_all, bars, report, selection = _build_selection(
             data, wanted, series_mode, exclude_roll_sessions

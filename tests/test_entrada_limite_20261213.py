@@ -1,0 +1,75 @@
+"""Tests del estudio entrada límite vs mercado en la ruptura."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "var/entrada_limite"))
+
+import measure_entrada_limite as m  # noqa: E402
+
+
+def bar(ts: int, o: float, h: float, l: float, c: float) -> m.BarRow:
+    return m.BarRow(ts, o, h, l, c, 0.0)
+
+
+def test_limit_fills_only_after_signal_and_at_level() -> None:
+    bars = [bar(100, 105, 106, 104, 105), bar(160, 104, 105, 99, 100)]
+    touched, fill_ts, _, entry_ts, raw, eff, nofill = m.fill_b_limit(
+        bars, 0, "long", 100.0, 95.0, 110.0, 200, 300
+    )
+    assert touched and fill_ts == 160 and entry_ts == 160
+    assert raw == eff == 100.0 and nofill == ""
+
+
+def test_target_before_limit_means_no_fill() -> None:
+    bars = [bar(100, 105, 111, 104, 110)]
+    touched, *_rest, nofill = m.fill_b_limit(
+        bars, 0, "long", 100.0, 95.0, 110.0, 200, 300
+    )
+    assert not touched
+    assert nofill == "target antes que el límite"
+
+
+def test_limit_and_target_same_bar_is_no_fill() -> None:
+    bars = [bar(100, 105, 111, 99, 100)]
+    touched, *_rest, nofill = m.fill_b_limit(
+        bars, 0, "long", 100.0, 95.0, 110.0, 200, 300
+    )
+    assert not touched
+    assert nofill == "límite y target en la misma vela"
+
+
+def test_expiry_without_touch() -> None:
+    bars = [bar(100, 105, 108, 103, 104), bar(200, 104, 106, 102, 103)]
+    touched, *_rest, nofill = m.fill_b_limit(
+        bars, 0, "long", 100.0, 95.0, 110.0, 150, 300
+    )
+    assert not touched
+    assert nofill == "expiró sin tocar"
+
+
+def test_short_limit_fills_at_level() -> None:
+    bars = [bar(100, 95, 96, 94, 95), bar(160, 96, 101, 95, 100)]
+    touched, fill_ts, _, entry_ts, raw, eff, nofill = m.fill_b_limit(
+        bars, 0, "short", 100.0, 105.0, 90.0, 200, 300
+    )
+    assert touched and fill_ts == 160 and raw == eff == 100.0 and nofill == ""
+
+
+def test_one_r_qty() -> None:
+    qty, risk = m.qty_for(100.0, 99.0, "long")
+    assert qty == 200
+    assert abs(risk - 400.0) < 1e-9
+
+
+def test_integration_verifier() -> None:
+    result = subprocess.run(
+        [sys.executable, "var/entrada_limite/verify_entrada_limite.py"],
+        cwd=ROOT, text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "fills, targets, qty, costes" in result.stdout

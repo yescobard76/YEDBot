@@ -1,3 +1,7 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md` (§11, mapa documental).  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Decisión única — configuración manual del 8765 frente a la original
 
 **Fecha de cierre:** 2026-11-24

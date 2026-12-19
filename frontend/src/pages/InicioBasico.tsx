@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { useUIMode } from '../mode';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
+import { useCurrentPaper } from '../components/PaperCurrentCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 import type { Snapshot } from '../types';
@@ -51,6 +52,7 @@ export default function InicioBasico() {
     () => (snap?.stats.equity_curve || []).map((p) => ({ ts: p.ts, value: p.equity })),
     [snap?.stats.equity_curve],
   );
+  const currentPaper = useCurrentPaper(snap);
 
   if (!snap) return null;
 
@@ -110,7 +112,7 @@ export default function InicioBasico() {
 
       <div className="grid cols-3 basic-metrics">
         <Card bodyClass="tight">
-          <Metric label="Tu dinero" value={`$${num(risk.equity)}`} size="lg" sub={`Empezaste con $${num(risk.initial_capital, 0)}`} />
+          <Metric label="Tu dinero (histórico)" value={`$${num(risk.equity)}`} size="lg" sub={`Todas las configs · empezaste con $${num(risk.initial_capital, 0)}`} />
         </Card>
         <Card bodyClass="tight">
           <Metric
@@ -123,11 +125,21 @@ export default function InicioBasico() {
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="Resultado total"
-            value={moneySigned(stats.net_profit)}
+            label="Resultado de la config actual"
+            value={currentPaper.trades === 0 ? 'Sin datos' : moneySigned(Number(currentPaper.stats.net_profit || 0))}
             size="lg"
-            tone={stats.net_profit > 0 ? 'pos' : stats.net_profit < 0 ? 'neg' : 'neutral'}
-            sub={`${stats.trades} operaciones · ${pct(stats.win_rate, 1)} ganadoras`}
+            tone={
+              currentPaper.trades > 0
+                ? Number(currentPaper.stats.net_profit) > 0
+                  ? 'pos'
+                  : Number(currentPaper.stats.net_profit) < 0
+                    ? 'neg'
+                    : 'neutral'
+                : 'neutral'
+            }
+            sub={`${currentPaper.trades} operaciones · SHA ${
+              currentPaper.configSha256 ? currentPaper.configSha256.slice(0, 12) : 'sin hash'
+            }…`}
           />
         </Card>
       </div>
@@ -169,7 +181,7 @@ export default function InicioBasico() {
 
       <div className="basic-columns">
         <Card
-          title="Tus últimas operaciones"
+          title="Historial reciente (todas las configs)"
           actions={<button className="btn ghost sm" onClick={() => setMode('avanzado')}>Ver detalle</button>}
           noBody
         >
@@ -184,7 +196,7 @@ export default function InicioBasico() {
           )}
         </Card>
 
-        <Card title="Cómo va la cuenta" actions={<span className="card-sub">{stats.trades} operaciones cerradas</span>}>
+        <Card title="Histórico de la cuenta" actions={<span className="card-sub">{stats.trades} operaciones · todas las configs</span>}>
           {equityPoints.length > 1 ? (
             <AreaChart points={equityPoints} height={120} formatValue={(v) => `$${num(v, 0)}`} />
           ) : (

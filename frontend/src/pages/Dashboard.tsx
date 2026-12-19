@@ -1,12 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import CandleChart from '../components/CandleChart';
-import ValidationCard from '../components/ValidationCard';
+import PaperCurrentCard from '../components/PaperCurrentCard';
 import { DaySnapshot, PositionPanel, StrategyPanel } from '../components/panels';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
 import { Icon } from '../icons';
-import { api } from '../api';
 import { useApp } from '../store';
-import type { ForwardValidationReport } from '../types';
 import {
   contractLimitText,
   dateTimeET,
@@ -21,29 +19,14 @@ import {
 
 export default function Dashboard() {
   const { snap, chartHistory } = useApp();
-  const [validation, setValidation] = useState<ForwardValidationReport | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
   const bars = useMemo(() => mergeBars(chartHistory, snap?.chart.bars ?? []), [chartHistory, snap?.chart.bars]);
-  useEffect(() => {
-    let alive = true;
-    api
-      .forwardValidation()
-      .then((report) => {
-        if (alive) setValidation(report);
-      })
-      .catch((e: any) => {
-        if (alive) setValidationError(e?.message || 'No se pudo cargar el informe de validación');
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
   if (!snap) return null;
   const q = snap.quotes.MNQ;
   const risk = snap.risk;
   const or = snap.opening_range;
   const change = q?.change || 0;
   const stats = snap.stats;
+  const historical = snap.historical_series;
   const contractsLabel = contractLimitText(snap.settings?.risk?.max_contracts) ?? 'límite no disponible';
   const equityPoints = (snap.stats.equity_curve || []).map((p) => ({ ts: p.ts, value: p.equity }));
   const equityPeriod = equityPoints.length > 1
@@ -76,7 +59,7 @@ export default function Dashboard() {
 
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
         <Card bodyClass="tight">
-          <Metric label="Equidad" value={`$${num(risk.equity)}`} sub={`Inicial $${num(risk.initial_capital, 0)}`} />
+          <Metric label="Equidad (histórico)" value={`$${num(risk.equity)}`} sub={`Todas las configs · inicial $${num(risk.initial_capital, 0)}`} />
         </Card>
         <Card bodyClass="tight">
           <Metric
@@ -104,19 +87,19 @@ export default function Dashboard() {
       </div>
 
       <div className="section-title" style={{ marginTop: 0 }}>
-        Rendimiento histórico
+                  Rendimiento histórico
         <span className="muted" style={{ fontWeight: 400, marginLeft: 6 }}>
-          · todas las operaciones cerradas
+          · todas las configuraciones, incluidas las anteriores; la actual va en «Paper actual»
         </span>
       </div>
 
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
         <Card bodyClass="tight">
           <Metric
-            label="Profit Factor"
+            label="Profit Factor (registrado)"
             value={stats.trades ? (stats.profit_factor === null ? '∞' : num(stats.profit_factor)) : '—'}
             tone={stats.trades && stats.profit_factor !== null && stats.profit_factor >= 1 ? 'pos' : stats.trades ? 'neg' : 'neutral'}
-            sub={`Neto ${moneySigned(stats.net_profit)} · ${stats.trades} ops`}
+            sub={`Neto registrado ${moneySigned(stats.net_profit)} · ${stats.trades} ops`}
           />
         </Card>
         <Card bodyClass="tight">
@@ -144,7 +127,60 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <ValidationCard report={validation} error={validationError} />
+      {historical && (
+        <Card
+          noBody
+          title="Bruto y neto (histórico)"
+          actions={<span className="card-sub">misma serie · {historical.series[0]?.trades ?? 0} operaciones</span>}
+        >
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Métrica</th>
+                  {historical.series.map((row) => (
+                    <th key={row.key} className="right" style={{ whiteSpace: 'normal' }}>
+                      {row.key === 'bruto' ? <>Bruto<br />(precio de señal)</> : row.key === 'neto' ? <>Neto<br />(next open + costes)</> : <>Neto 2×<br />(next open + costes)</>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Operaciones</td>
+                  {historical.series.map((row) => (
+                    <td key={row.key} className="right">{row.trades}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>Neto</td>
+                  {historical.series.map((row) => (
+                    <td key={row.key} className={`right ${row.net_profit >= 0 ? 'pos' : 'neg'}`}>{moneySigned(row.net_profit)}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>Profit Factor</td>
+                  {historical.series.map((row) => (
+                    <td key={row.key} className="right">{row.profit_factor === null ? '∞' : num(row.profit_factor)}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td>Aciertos</td>
+                  {historical.series.map((row) => (
+                    <td key={row.key} className="right">{pct(row.win_rate, 1)}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="muted" style={{ padding: '8px 12px', fontSize: 10.5, lineHeight: 1.5 }}>
+            Bruto sin costes. Neto: entrada al open de la vela siguiente, comisión {num(historical.commission_per_contract_side)} USD/contrato/lado y {historical.slippage_ticks} tick/lado; 2× duplica el deslizamiento.
+            Desglose: comisión {moneySigned(historical.breakdown.commission)} · deslizamiento {moneySigned(historical.breakdown.slippage)} · Δ entrada {moneySigned(historical.breakdown.entry_price)}.
+          </div>
+        </Card>
+      )}
+
+      <PaperCurrentCard snap={snap} />
 
       <div className="dash">
         <div className="dash-main">
@@ -232,7 +268,7 @@ export default function Dashboard() {
               )}
             </Card>
 
-            <Card noBody title="Historial reciente" actions={<span className="card-sub">últimas operaciones</span>}>
+            <Card noBody title="Historial reciente (todas las configs)" actions={<span className="card-sub">incluye anteriores</span>}>
               {snap.recent_trades.length ? (
                 <div className="table-wrap">
                 <table className="table">
@@ -262,7 +298,7 @@ export default function Dashboard() {
 
             <DaySnapshot snap={snap} />
 
-            <Card title="Curva de equity" actions={<span className="card-sub">{snap.stats.trades} operaciones</span>}>
+            <Card title="Curva de equity" actions={<span className="card-sub">{snap.stats.trades} operaciones · histórico</span>}>
               {equityPoints.length > 1 ? (
                 <>
                   <AreaChart points={equityPoints} height={104} formatValue={(v) => `$${num(v, 0)}`} />

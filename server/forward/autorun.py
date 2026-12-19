@@ -20,7 +20,7 @@ from typing import Any
 
 from .identity import now_utc
 from .ledger import Ledger
-from .paths import ARM_PORTS, PROJECT_ROOT, window_dir
+from .paths import AB_ARMS, ARM_PORTS, PROJECT_ROOT, window_dir
 
 STATE_SCHEMA = "forward-autorun-state-v1"
 
@@ -49,13 +49,33 @@ def _clean_env() -> dict[str, str]:
     return env
 
 
-def parse_ports(raw: str) -> dict[str, int]:
+def parse_ports(
+    raw: str, arms: tuple[str, ...] | list[str] | None = None
+) -> dict[str, int]:
     values = [item.strip() for item in (raw or "").split(",") if item.strip()]
-    if len(values) != 2:
-        raise ValueError("--ports debe ser '8775,8776'")
-    ports = {"control": int(values[0]), "treatment": int(values[1])}
-    if ports != ARM_PORTS:
-        raise ValueError(f"los puertos forward son fijos: {ARM_PORTS}")
+    if arms is None:
+        if len(values) == 2:
+            arms = ("control", "treatment")
+        elif len(values) == len(AB_ARMS):
+            arms = AB_ARMS
+        else:
+            raise ValueError(
+                "--ports debe tener 2 valores (control,treatment) o 3 (retr33,retr34,retr30)"
+            )
+    if len(values) != len(arms):
+        raise ValueError(
+            f"--ports debe tener {len(arms)} valores para {','.join(arms)}"
+        )
+    ports: dict[str, int] = {}
+    for arm, raw_port in zip(arms, values):
+        if arm not in ARM_PORTS:
+            raise ValueError(f"brazo inválido: {arm!r}")
+        port = int(raw_port)
+        if port != ARM_PORTS[arm]:
+            raise ValueError(
+                f"el puerto de {arm} es fijo: {ARM_PORTS[arm]}, no {port}"
+            )
+        ports[arm] = port
     return ports
 
 

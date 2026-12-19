@@ -153,6 +153,10 @@ class RiskConfig(BaseModel):
     max_trades_per_day: int = Field(default=3, ge=1, le=50)
     max_concurrent_positions: int = Field(default=1, ge=1, le=5)
     max_contracts: int = Field(default=5, ge=1, le=100)
+    # M2: sizing con el stop efectivo del fill; False conserva el histórico.
+    size_at_fill: bool = Field(
+        default=False, description="Recalcula qty con |fill_eff - stop| al entrar."
+    )
     max_sl_ticks: int = Field(default=200, ge=5, le=2000)
     # Rechaza entradas cuyo stop sea menor que esta fracción del ancho del
     # Opening Range. 0 = desactivado; no cambia el comportamiento histórico.
@@ -220,6 +224,9 @@ class FeedConfig(BaseModel):
     replay_speed: float = Field(default=2.5, gt=0.1, le=200, description="Velas de 1m por segundo")
     loop_sessions: bool = True
     start_date: str = ""
+    # Habilita el guard forward del cargador CSV. No se activa en backtests ni
+    # en el 8765; solo lo fijan los perfiles forward aislados.
+    forward_window: bool = False
     latency_ms: int = Field(default=0, ge=0, le=5000)
 
 

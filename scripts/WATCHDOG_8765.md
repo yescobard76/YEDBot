@@ -2,7 +2,8 @@
 
 `scripts/watchdog_8765.ps1` vigila que el proceso del 8765 siga vivo y que el listener de `127.0.0.1:8765` siga siendo suyo. Si desaparece, avisa. **No reinicia nada, no llama a la API y no abre SQLite.**
 
-> **Estado:** creado y probado contra un objetivo de laboratorio (puerto 8790), **no arrancado contra el 8765**. No hay proceso ni tarea programada activa. Para ponerlo en marcha hace falta el OK del operador.
+> **Estado:** revisado y probado contra objetivos de laboratorio (8790/8791), **no arrancado contra el 8765**. No hay proceso ni tarea programada activa. Para ponerlo en marcha hace falta el OK del operador.
+> **Última revisión:** 2026-11-26. Se corrigió `-Once` para que no dependa del mutex ni de un stop file viejo; el aviso se escribe de forma atómica y no se pierde si el proceso vigilado desaparece.
 
 ## Qué comprueba
 
@@ -20,9 +21,16 @@ No hace peticiones HTTP: así no escribe líneas de acceso en `logs/server_8765_
   - escribe `logs/WATCHDOG_8765_ALERT.txt` con fecha, PID esperado, motivo y qué revisar;
   - registra `[ERROR] ALERTA: …` en `logs/watchdog_8765.log`;
   - muestra un aviso de Windows (`MessageBox`) en la sesión interactiva.
+- El fichero de alerta se escribe primero en un temporal y se mueve al destino final, para no dejar un aviso truncado si el watchdog se interrumpe.
 - Mientras siga caído, repite el aviso cada `PopupEveryMinutes` (30 min) y deja el fichero de alerta.
 - Al recuperarse: registra `[INFO] Recuperado…` y **borra** el fichero de alerta.
 - Cada 15 minutos escribe un `Heartbeat` en el log para que se vea que el propio watchdog sigue vivo.
+
+## Mutex y `-Once`
+
+- **Bucle continuo:** usa el mutex `Local\YEDBot-8765-Watchdog`. Si otra instancia continua lo tiene, la segunda sale con **0** y no duplica el bucle.
+- **`-Once`:** no usa mutex ni stop file. Es una comprobación idempotente y debe ejecutarse aunque haya un watchdog continuo, una tarea programada concurrente o un stop file viejo. Si el 8765 desapareció, escribe la alerta y sale con **2**; si está sano, sale con **0**. Así no se pierde el aviso por un mutex ocupado.
+- Un `-Once` sano borra una alerta anterior; uno fallido la deja. Dos `-Once` concurrentes pueden escribir la misma alerta, pero la escritura atómica evita contenido parcial.
 
 ## Uso
 
@@ -46,7 +54,7 @@ Parámetros:
 | `-PopupEveryMinutes` | `30` | Repetición del aviso mientras siga caído |
 | `-LogPath` | `logs/watchdog_8765.log` | Log del watchdog |
 | `-AlertFile` | `logs/WATCHDOG_8765_ALERT.txt` | Fichero de alerta |
-| `-StopFile` | `logs/watchdog_8765.stop` | Crear el fichero para que termine |
+| `-StopFile` | `logs/watchdog_8765.stop` | Solo bucle continuo; `-Once` lo ignora |
 | `-Once` | — | Una sola comprobación y salir |
 | `-NoPopup` | — | Sin MessageBox (útil para pruebas o tareas) |
 
@@ -71,17 +79,17 @@ Tarea programada cada minuto, sin bucle (la opción más resistente a cierres de
 ```powershell
 # EJEMPLO, no ejecutado. Requiere el OK del operador.
 $action  = New-ScheduledTaskAction -Execute "powershell.exe" `
-  -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\Users\<user>\Freebuff\projects\YEDBot\scripts\watchdog_8765.ps1" -Once'
+  -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\Users\<user>\Freebuff\projects\YEDBot\scripts\watchdog_8765.ps1" -Once -NoPopup'
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName "YEDBot-8765-Watchdog" -Action $action -Trigger $trigger
 ```
 
-En modo `-Once`, el aviso visible es el MessageBox y el código de salida (`2`); el fichero de alerta queda escrito. Para no repetir el popup cada minuto, usar `-NoPopup` y revisar el fichero/exit code desde la tarea.
+En modo `-Once`, el aviso visible es el MessageBox y el código de salida (`2`); el fichero de alerta queda escrito. Para no repetir el popup cada minuto, usar `-NoPopup` y revisar el fichero/exit code desde la tarea. `-Once` ignora el stop file: una tarea programada no puede quedar desactivada por un archivo de parada viejo. Si se quiere apagar la tarea, usar `Stop-ScheduledTask` o deshabilitarla.
 
 ## Cómo se detiene
 
 ```powershell
-# Bucle: crear el stop file
+# Bucle continuo: crear el stop file (no afecta a -Once)
 New-Item -ItemType File -Path "logs\watchdog_8765.stop" -Force
 
 # Tarea programada (si algún día se registra)
@@ -90,17 +98,21 @@ Stop-ScheduledTask -TaskName "YEDBot-8765-Watchdog"
 
 ## Pruebas realizadas (sin tocar el 8765)
 
-Se ejecutó el script contra el listener 8790 (PID 10672), no contra el 8765:
+Todas las pruebas de alerta usaron `-NoPopup` y salidas temporales; no se modificó la DB, ni la config, ni el proceso 8765.
 
 | Caso | Resultado |
 |---|---|
-| PID correcto y listener propio | exit **0**, sin alerta |
+| 8765 real (PID 16016) con `-Once` | exit **0**, sin alerta |
+| Listener de laboratorio 8791 con PID propio | exit **0**, sin alerta |
+| Matar el listener 8791 y repetir `-Once` | exit **2**, alerta «el proceso 14236 ya no existe» |
 | PID muerto (`999999`) | exit **2**, alerta «el proceso 999999 ya no existe» |
-| PID vivo pero listener ajeno (`4` vs 8790) | exit **2**, alerta «el listener pertenece al PID 10672» |
-| Sin fichero de PID | exit **2**, alerta «no hay PID en …» |
-| Bucle + stop file | arranca, detecta el stop y sale con **0** |
+| PID muerto **con el mutex retenido** por otra instancia | exit **2**, alerta presente (antes de la corrección salía 0 y no alertaba) |
+| PID muerto **con stop file viejo** | exit **2**, alerta presente |
+| Repetir el fallo sobre la misma ruta de alerta | exit **2**, alerta reemplazada completa (sin truncar) |
+| `-Once` sano después de una alerta | exit **0**, alerta eliminada |
+| Segundo bucle continuo con el mutex ocupado | exit **0**, «Otra instancia…»; no duplica el bucle |
 
-El 8765 no se tocó: su PID 16016 siguió escuchando y su log no cambió (580 B) durante las pruebas.
+El 8765 no se tocó: su PID 16016 siguió escuchando durante las pruebas. El listener 8790 que apareció en pruebas anteriores (PID 10672) era ajeno y se evitó; las pruebas nuevas usaron 8791.
 
 ## Limitaciones
 
@@ -108,4 +120,6 @@ El 8765 no se tocó: su PID 16016 siguió escuchando y su log no cambió (580 B)
 - Si el watchdog corre en una sesión interactiva, un cierre de sesión lo mata; la variante de tarea programada evita eso.
 - El PID file debe ser el que escribe el lanzador del 8765; si se queda obsoleto, el watchdog alerta aunque el puerto esté ocupado por otro proceso (es intencionado: no puede verificar la identidad).
 - El MessageBox requiere sesión interactiva; en una sesión de servicio no se verá y el aviso queda en el fichero y el exit code.
+- **`-Once` no está serializado por el mutex**: dos comprobaciones únicas pueden coincidir. Es intencionado; la alerta es idempotente y la escritura es atómica. Para una tarea programada cada minuto, usar `-NoPopup` y revisar el fichero/exit code.
+- El stop file solo detiene el bucle continuo; no desactiva `-Once`.
 - No sustituye a la monitorización de salud de la aplicación: un proceso vivo con el motor parado se considera sano.

@@ -1,0 +1,408 @@
+{
+  "shortlist": [
+    {
+      "name": "next_open_retr30",
+      "label": "Viva, next_open, retroceso 30 % del OR",
+      "rule": {
+        "strategy": {
+          "or_retracement_pct": 0.3
+        }
+      },
+      "ops": 68,
+      "net": 4291.1,
+      "pf": 1.67,
+      "dd": 1683.42,
+      "delta_net_vs_next": 2809.48,
+      "delta_pf_vs_next": 0.5,
+      "delta_dd_vs_next": -371.04,
+      "p_two_sided": 0.1396,
+      "ci95": [
+        -962.15,
+        6526.19
+      ],
+      "oos_net": 610.04,
+      "oos_ops": 12,
+      "ops_2x": 68,
+      "net_2x": 3951.7,
+      "pf_2x": 1.6,
+      "dd_2x": 1750.84,
+      "delta_net_2x": 2936.96
+    },
+    {
+      "name": "next_open_tp30",
+      "label": "Viva, next_open, TP 3.0R",
+      "rule": {
+        "strategy": {
+          "tp_rr": 3.0
+        }
+      },
+      "ops": 72,
+      "net": 3518.16,
+      "pf": 1.38,
+      "dd": 1756.52,
+      "delta_net_vs_next": 2036.54,
+      "delta_pf_vs_next": 0.21,
+      "delta_dd_vs_next": -297.94,
+      "p_two_sided": 0.0998,
+      "ci95": [
+        -408.48,
+        4568.04
+      ],
+      "oos_net": 1.0,
+      "oos_ops": 17,
+      "ops_2x": null,
+      "net_2x": null,
+      "pf_2x": null,
+      "dd_2x": null,
+      "delta_net_2x": null
+    },
+    {
+      "name": "next_open_retr30_risk080",
+      "label": "Retroceso 30 % + riesgo 0.80 %",
+      "rule": {
+        "strategy": {
+          "or_retracement_pct": 0.3
+        },
+        "risk": {
+          "risk_per_trade_pct": 0.8
+        }
+      },
+      "ops": 68,
+      "net": 2914.46,
+      "pf": 1.59,
+      "dd": 1090.0,
+      "delta_net_vs_next": 1432.84,
+      "delta_pf_vs_next": 0.42,
+      "delta_dd_vs_next": -964.46,
+      "p_two_sided": 0.3366,
+      "ci95": [
+        -1678.17,
+        4406.47
+      ],
+      "oos_net": -91.04,
+      "oos_ops": 12,
+      "ops_2x": 68,
+      "net_2x": 2657.42,
+      "pf_2x": 1.52,
+      "dd_2x": 1140.5,
+      "delta_net_2x": 1642.68
+    }
+  ],
+  "discarded": [
+    {
+      "name": "next_open_retr35",
+      "rule": {
+        "strategy": {
+          "or_retracement_pct": 0.35
+        }
+      },
+      "ops": 73,
+      "net": 5285.0,
+      "pf": 1.76,
+      "dd": 1385.82,
+      "delta_net_vs_next": 3803.38,
+      "oos_net": -258.4,
+      "reason": "OOS -258,40; p 0,0114 no sobrevive a 32 comparaciones"
+    },
+    {
+      "name": "next_open_retr25",
+      "rule": {
+        "strategy": {
+          "or_retracement_pct": 0.25
+        }
+      },
+      "ops": 69,
+      "net": 5216.9,
+      "pf": 1.88,
+      "dd": 1731.24,
+      "delta_net_vs_next": 3735.28,
+      "oos_net": -217.04,
+      "reason": "OOS -217,04; IC incluye cero"
+    },
+    {
+      "name": "next_open_retr30_tp30",
+      "rule": {
+        "strategy": {
+          "or_retracement_pct": 0.3,
+          "tp_rr": 3.0
+        }
+      },
+      "ops": 68,
+      "net": 3926.62,
+      "pf": 1.53,
+      "dd": 2374.48,
+      "delta_net_vs_next": 2445.0,
+      "oos_net": 613.54,
+      "reason": "DD 2.374,48 > 2.000; p 0,2534"
+    },
+    {
+      "name": "next_open_tp25",
+      "rule": {
+        "strategy": {
+          "tp_rr": 2.5
+        }
+      },
+      "ops": 72,
+      "net": 2491.9,
+      "pf": 1.28,
+      "dd": 1787.56,
+      "delta_net_vs_next": 1010.28,
+      "oos_net": -215.5,
+      "reason": "OOS -215,50; menor neto que TP30"
+    },
+    {
+      "name": "next_open_slbuf2",
+      "rule": {
+        "strategy": {
+          "sl_buffer_ticks": 2
+        }
+      },
+      "ops": 72,
+      "net": 2196.42,
+      "pf": 1.26,
+      "dd": 2002.94,
+      "delta_net_vs_next": 714.8,
+      "oos_net": -43.48,
+      "reason": "DD 2.002,94 > 2.000; OOS -43,48"
+    },
+    {
+      "name": "next_open_minstop_025",
+      "rule": {
+        "risk": {
+          "min_stop_or_ratio": 0.25
+        }
+      },
+      "ops": 43,
+      "net": 1853.58,
+      "pf": 1.42,
+      "dd": 1698.28,
+      "delta_net_vs_next": 371.96,
+      "oos_net": -681.66,
+      "reason": "OOS -681,66; p 0,835"
+    },
+    {
+      "name": "next_open_retest16",
+      "rule": {
+        "strategy": {
+          "retest_tolerance_ticks": 16
+        }
+      },
+      "ops": 74,
+      "net": 1768.98,
+      "pf": 1.2,
+      "dd": 1978.66,
+      "delta_net_vs_next": 287.36,
+      "oos_net": -848.72,
+      "reason": "OOS -848,72"
+    },
+    {
+      "name": "next_open_sl250",
+      "rule": {
+        "risk": {
+          "max_sl_ticks": 250
+        }
+      },
+      "ops": 60,
+      "net": 1533.74,
+      "pf": 1.2,
+      "dd": 1817.02,
+      "delta_net_vs_next": 52.12,
+      "oos_net": -503.04,
+      "reason": "OOS -503,04"
+    },
+    {
+      "name": "next_open_maxwidth_10",
+      "rule": {
+        "orb": {
+          "max_width_pct": 1.0
+        }
+      },
+      "ops": 70,
+      "net": 1289.56,
+      "pf": 1.15,
+      "dd": 2362.74,
+      "delta_net_vs_next": -192.06,
+      "oos_net": -551.78,
+      "reason": "Neto -192,06 frente a next_open"
+    },
+    {
+      "name": "next_open_smt_off",
+      "rule": {
+        "strategy": {
+          "use_smt": false
+        }
+      },
+      "ops": 79,
+      "net": 258.66,
+      "pf": 1.02,
+      "dd": 3092.26,
+      "delta_net_vs_next": -1222.96,
+      "oos_net": -851.66,
+      "reason": "Neto -1.222,96; DD 3.092,26"
+    },
+    {
+      "name": "next_open_valid150",
+      "rule": {
+        "strategy": {
+          "setup_validity_minutes": 150
+        }
+      },
+      "ops": 58,
+      "net": -1033.74,
+      "pf": 0.87,
+      "dd": 2748.02,
+      "delta_net_vs_next": -2515.36,
+      "oos_net": -2000.14,
+      "reason": "Neto -2.515,36; DD 2.748,02"
+    },
+    {
+      "name": "next_open_timestop30",
+      "rule": {},
+      "ops": 72,
+      "net": 566.12,
+      "pf": 1.11,
+      "dd": 1440.16,
+      "delta_net_vs_next": -915.5,
+      "oos_net": 356.76,
+      "reason": "Neto -915,50; OOS +356,76 no compensa"
+    },
+    {
+      "name": "next_open_timestop60",
+      "rule": {},
+      "ops": 72,
+      "net": 415.62,
+      "pf": 1.06,
+      "dd": 1778.16,
+      "delta_net_vs_next": -1066.0,
+      "oos_net": -539.0,
+      "reason": "Neto -1.066,00"
+    },
+    {
+      "name": "next_open_timestop120",
+      "rule": {},
+      "ops": 72,
+      "net": 1208.62,
+      "pf": 1.16,
+      "dd": 1754.44,
+      "delta_net_vs_next": -273.0,
+      "oos_net": -668.0,
+      "reason": "Neto -273,00"
+    },
+    {
+      "name": "next_open_risk080",
+      "rule": {
+        "risk": {
+          "risk_per_trade_pct": 0.8
+        }
+      },
+      "ops": 72,
+      "net": 1178.18,
+      "pf": 1.17,
+      "dd": 1565.68,
+      "delta_net_vs_next": -303.44,
+      "oos_net": -745.1,
+      "reason": "Neto -303,44; solo control de riesgo"
+    },
+    {
+      "name": "next_open_mc7",
+      "rule": {
+        "risk": {
+          "max_contracts": 7
+        }
+      },
+      "ops": 72,
+      "net": 1462.34,
+      "pf": 1.17,
+      "dd": 2049.48,
+      "delta_net_vs_next": -19.28,
+      "oos_net": -668.0,
+      "reason": "Neto -19,28; DD 2.049,48"
+    },
+    {
+      "name": "next_open_mc6",
+      "rule": {
+        "risk": {
+          "max_contracts": 6
+        }
+      },
+      "ops": 72,
+      "net": 1443.06,
+      "pf": 1.17,
+      "dd": 2044.5,
+      "delta_net_vs_next": -38.56,
+      "oos_net": -668.0,
+      "reason": "Neto -38,56; DD 2.044,50"
+    },
+    {
+      "name": "next_open_excl_1200_1400",
+      "rule": {
+        "risk": {
+          "entry_exclusion_start": "12:00",
+          "entry_exclusion_end": "14:00"
+        }
+      },
+      "ops": 40,
+      "net": 942.72,
+      "pf": 1.19,
+      "dd": 1863.04,
+      "delta_net_vs_next": -538.9,
+      "oos_net": -413.56,
+      "reason": "Exclusion 12-14: neto -538,90"
+    },
+    {
+      "name": "next_open_maxwidth_06",
+      "rule": {
+        "orb": {
+          "max_width_pct": 0.6
+        }
+      },
+      "ops": 52,
+      "net": 2421.74,
+      "pf": 1.44,
+      "dd": 1816.06,
+      "delta_net_vs_next": 940.12,
+      "oos_net": -1403.02,
+      "reason": "OR <=0,60% post-hoc: +940,12 pero OOS -1.403,02 y p 0,4288"
+    },
+    {
+      "name": "excl_1130_1230",
+      "rule": {
+        "risk": {
+          "entry_exclusion_start": "11:30",
+          "entry_exclusion_end": "12:30"
+        }
+      },
+      "ops": 44,
+      "net": 2862.74,
+      "pf": 1.74,
+      "dd": 811.48,
+      "delta_net_vs_next": 1381.12,
+      "oos_net": null,
+      "reason": "P 0,4268; solo 4/6 ventanas positivas; W1/W4 negativas"
+    }
+  ],
+  "baseline": {
+    "signal_price_db": {
+      "ops": 72,
+      "net": 4883.88,
+      "pf": 1.5499,
+      "dd": 1330.82
+    },
+    "next_open": {
+      "ops": 72,
+      "net": 1481.62,
+      "pf": 1.17,
+      "dd": 2054.46,
+      "avg_r": 0.15
+    },
+    "original_next_open": {
+      "ops": 38,
+      "net": 661.44,
+      "pf": 1.13,
+      "dd": 1967.82
+    },
+    "delta_vs_original": 820.18,
+    "p_two_sided_user_reference": 0.7288,
+    "sample": "72 ops; 362 sesiones; W1-W6; sin H1"
+  }
+}

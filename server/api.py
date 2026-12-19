@@ -603,6 +603,8 @@ class BacktestResult(BaseModel):
     metrics: BacktestMetrics
     diagnostics: dict[str, Any] = Field(default_factory=dict)
     trades: list[BacktestTrade]
+    # M2: cancelaciones al fill con qty 0 (vacío con el flag apagado).
+    size_at_fill_zero: list[dict[str, Any]] = Field(default_factory=list)
     equity: list[BacktestEquityPoint] = Field(min_length=1)
     days_detail: list[BacktestDay]
     funnel: dict[str, Any] = Field(default_factory=dict)

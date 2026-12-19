@@ -20,7 +20,12 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from .capture import guard_session_date
+from .capture import (
+    CaptureError,
+    capture_paths,
+    guard_session_date,
+    load_session_manifest_strict,
+)
 from .identity import GENESIS, now_utc, read_snapshot, verify_snapshot
 from .ledger import Ledger, canonical_bytes, derive_status, read_records, verify_chain
 from .loader import ForwardIntegrityError, load_strict
@@ -31,13 +36,45 @@ from .paths import (
     sessions_dir,
     validate_arm,
     validate_window_id,
+    window_dir,
 )
 from server.timeutil import et_date_str
 
 SESSION_SCHEMA = "forward-session-v1"
+SIGNAL_SCHEMA = "forward-signal-v1"
 TRACE_FIELDS = (
-    "id, mode, signal_id, direction, qty, entry_ts, exit_ts, pnl, "
-    "r_multiple, exit_reason"
+    "id",
+    "mode",
+    "signal_id",
+    "direction",
+    "qty",
+    "entry_ts",
+    "exit_ts",
+    "pnl",
+    "r_multiple",
+    "exit_reason",
+)
+# Campos del export de señales ejecutadas (plan §6.6). Se leen solo los que
+# existan en la DB del brazo para no romper bases antiguas o de harness.
+SIGNAL_FIELDS = (
+    "id",
+    "mode",
+    "signal_id",
+    "symbol",
+    "direction",
+    "qty",
+    "entry_ts",
+    "entry_price",
+    "exit_ts",
+    "exit_price",
+    "stop",
+    "target",
+    "pnl",
+    "r_multiple",
+    "exit_reason",
+    "contract",
+    "expiry",
+    "meta",
 )
 
 
@@ -58,8 +95,12 @@ def _guard_session_date(value: str) -> str:
     return day.isoformat()
 
 
-def _read_trades(db_path: Path) -> list[dict[str, Any]]:
-    """Lee la DB del brazo en modo read-only; un fallo no es una sesión vacía."""
+def _read_rows(db_path: Path, fields: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Lee columnas disponibles de ``trades`` en modo read-only.
+
+    La proyección se adapta al esquema real: una DB antigua o de harness puede
+    no tener todas las columnas del export de señales.
+    """
     if not db_path.exists():
         raise SessionError(f"DB del brazo ausente: {db_path}")
     uri = f"file:{db_path.as_posix()}?mode=ro"
@@ -67,14 +108,33 @@ def _read_trades(db_path: Path) -> list[dict[str, Any]]:
         conn = sqlite3.connect(uri, uri=True)
         conn.row_factory = sqlite3.Row
         try:
+            available = {
+                str(row["name"])
+                for row in conn.execute("PRAGMA table_info(trades)").fetchall()
+            }
+            selected = [field for field in fields if field in available]
+            if "signal_id" in fields and "signal_id" not in selected:
+                raise SessionError("la tabla trades no tiene signal_id")
+            if not selected:
+                raise SessionError("la tabla trades no tiene columnas legibles")
             rows = conn.execute(
-                f"SELECT {TRACE_FIELDS} FROM trades WHERE mode = 'paper' ORDER BY exit_ts"
+                f"SELECT {', '.join(selected)} FROM trades "
+                "WHERE mode = 'paper' ORDER BY exit_ts"
             ).fetchall()
         finally:
             conn.close()
     except sqlite3.Error as exc:
         raise SessionError(f"no se puede leer la DB del brazo: {exc}") from exc
     return [dict(row) for row in rows]
+
+
+def _read_trades(db_path: Path) -> list[dict[str, Any]]:
+    """Lee la DB del brazo en modo read-only; un fallo no es una sesión vacía."""
+    return _read_rows(db_path, TRACE_FIELDS)
+
+
+def _read_signal_trades(db_path: Path) -> list[dict[str, Any]]:
+    return _read_rows(db_path, SIGNAL_FIELDS)
 
 
 def _trade_day(trade: dict[str, Any]) -> str:
@@ -184,11 +244,38 @@ def _previous_session_hash(folder: Path, current: str) -> str:
     return previous
 
 
-def _signals_for(arm_path: Path, session_date: str) -> list[dict[str, Any]]:
-    path = arm_path / "signals.jsonl"
-    if not path.exists():
-        return []
+def _signal_record(trade: dict[str, Any], session_date: str) -> dict[str, Any] | None:
+    """Señal ejecutada derivada de un trade; sin ``signal_id`` no hay señal."""
+    signal_id = str(trade.get("signal_id") or "").strip()
+    if not signal_id:
+        return None
+    return {
+        "schema": SIGNAL_SCHEMA,
+        "signal_id": signal_id,
+        "session": session_date,
+        "direction": trade.get("direction"),
+        "qty": trade.get("qty"),
+        "entry_ts": trade.get("entry_ts"),
+        "entry_price": trade.get("entry_price"),
+        "stop": trade.get("stop"),
+        "target": trade.get("target"),
+        "status": "filled",
+        "trade_id": trade.get("id"),
+        "symbol": trade.get("symbol"),
+        "contract": trade.get("contract"),
+        "expiry": trade.get("expiry"),
+        "exit_ts": trade.get("exit_ts"),
+        "exit_price": trade.get("exit_price"),
+        "pnl": trade.get("pnl"),
+        "r_multiple": trade.get("r_multiple"),
+        "exit_reason": trade.get("exit_reason"),
+    }
+
+
+def _read_stream(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
+    if not path.exists():
+        return rows
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -196,9 +283,65 @@ def _signals_for(arm_path: Path, session_date: str) -> list[dict[str, Any]]:
             value = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if isinstance(value, dict) and str(value.get("session") or "") == session_date:
+        if isinstance(value, dict):
             rows.append(value)
     return rows
+
+
+def _export_signals(
+    arm_path: Path,
+    session_date: str,
+    trades: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Exporta ejecutadas al stream del brazo y devuelve (stream, sesión).
+
+    El stream es append-only por ``signal_id``: reexportar no duplica. Las
+    señales rechazadas o no filladas no existen en ``trades`` y no se incluyen.
+    """
+    path = arm_path / "signals.jsonl"
+    merged: dict[str, dict[str, Any]] = {}
+    for row in _read_stream(path):
+        signal_id = str(row.get("signal_id") or "").strip()
+        if signal_id:
+            merged[signal_id] = row
+    session_rows: list[dict[str, Any]] = []
+    for trade in trades:
+        if _trade_day(trade) != session_date:
+            continue
+        record = _signal_record(trade, session_date)
+        if record is None:
+            continue
+        merged[record["signal_id"]] = record
+        session_rows.append(record)
+    rows = sorted(
+        merged.values(),
+        key=lambda item: (int(item.get("entry_ts") or 0), str(item.get("signal_id") or "")),
+    )
+    _write_jsonl(path, rows)
+    return rows, session_rows
+
+
+def export_signals(
+    *, window_id: str, arm: str, session_date: str
+) -> dict[str, Any]:
+    """Exporta las señales ejecutadas desde ``trades`` antes del cierre."""
+    window_id = validate_window_id(window_id)
+    arm = validate_arm(arm)
+    session_date = _guard_session_date(session_date)
+    profile = profile_dir(window_id, arm)
+    trades = _read_signal_trades(profile / "yedbot.db")
+    rows, session_rows = _export_signals(
+        arm_dir(window_id, arm), session_date, trades
+    )
+    return {
+        "ok": True,
+        "window_id": window_id,
+        "arm": arm,
+        "session": session_date,
+        "exported": len(session_rows),
+        "total": len(rows),
+        "path": str(arm_dir(window_id, arm) / "signals.jsonl"),
+    }
 
 
 def close_session(
@@ -233,12 +376,35 @@ def close_session(
         except ForwardIntegrityError as exc:
             problems = list(exc.problems)
 
+    # B11: si la ventana tiene captura, el sello de datos de la misma fecha es
+    # obligatorio y debe verificar. Una ventana sin captura (harness/legacy)
+    # conserva el comportamiento anterior.
+    data_manifest: dict[str, Any] | None = None
+    data_problems: list[str] = []
+    forward_root = window_dir(window_id).parent
+    if capture_paths(forward_root, window_id).manifest.exists():
+        try:
+            data_manifest = load_session_manifest_strict(
+                window_id=window_id,
+                session_date=session_date,
+                root=forward_root,
+            )
+        except (CaptureError, ValueError) as exc:
+            data_problems = [f"sello de datos: {exc}"]
+    problems = [*problems, *data_problems]
+
     initial = float(snapshot.get("initial_capital") or 25000.0)
     trades: list[dict[str, Any]] = []
+    all_signals: list[dict[str, Any]] = []
     db_error = False
     if not problems:
         try:
             trades = _read_trades(profile / "yedbot.db")
+            all_signals, _ = _export_signals(
+                arm_path,
+                session_date,
+                _read_signal_trades(profile / "yedbot.db"),
+            )
         except SessionError as exc:
             problems = [str(exc)]
             db_error = True
@@ -252,10 +418,17 @@ def close_session(
             "session": session_date,
             "closed_at": now_utc(),
             "valid": False,
-            "reason": "DB del brazo no legible" if db_error else "integridad T0",
+            "reason": (
+                "DB del brazo no legible"
+                if db_error
+                else ("sello de datos" if data_problems else "integridad T0")
+            ),
             "integrity_problems": problems,
             "note": note,
             "artifacts": {},
+            "data_session_sha256": (data_manifest or {}).get("session_sha256"),
+            "dataset_id": (data_manifest or {}).get("dataset_id"),
+            "series_id": (data_manifest or {}).get("series_id"),
             "config_file_sha256": str(snapshot.get("config_file_sha256") or ""),
             "code_sha256": str(snapshot.get("code_sha256") or ""),
             "prev_session_sha256": previous,
@@ -270,6 +443,7 @@ def close_session(
                 "session": session_date,
                 "problems": problems,
                 "session_file": str(session_file),
+                "data_session_sha256": record["data_session_sha256"],
             },
         )
         ledger.append(
@@ -278,6 +452,7 @@ def close_session(
                 "session": session_date,
                 "valid": False,
                 "session_sha256": record["session_sha256"],
+                "data_session_sha256": record["data_session_sha256"],
             },
         )
         status = derive_status(read_records(ledger.path))
@@ -294,7 +469,11 @@ def close_session(
     curve, max_dd = _curve(up_to, initial)
     day_pnls = [float(trade.get("pnl") or 0.0) for trade in day_trades]
     up_to_pnls = [float(trade.get("pnl") or 0.0) for trade in up_to]
-    signals = _signals_for(arm_path, session_date)
+    signals = [
+        row
+        for row in all_signals
+        if str(row.get("session") or "") == session_date
+    ]
 
     artifact_dir = folder / session_date
     artifact_dir.mkdir(parents=True, exist_ok=True)
@@ -335,6 +514,9 @@ def close_session(
             "equity_sha256": _file_hash(equity_path),
             "signals_sha256": _file_hash(signals_path),
         },
+        "data_session_sha256": (data_manifest or {}).get("session_sha256"),
+        "dataset_id": (data_manifest or {}).get("dataset_id"),
+        "series_id": (data_manifest or {}).get("series_id"),
         "config_file_sha256": str(snapshot.get("config_file_sha256") or ""),
         "code_sha256": str(snapshot.get("code_sha256") or ""),
         "prev_session_sha256": previous,
@@ -351,6 +533,7 @@ def close_session(
             "net_pnl": record["trades"]["net_pnl"],
             "equity": record["cumulative"]["equity"],
             "max_drawdown": record["cumulative"]["max_drawdown"],
+            "data_session_sha256": record["data_session_sha256"],
         },
     )
     status = derive_status(read_records(ledger.path))

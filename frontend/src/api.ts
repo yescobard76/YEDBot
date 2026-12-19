@@ -1,6 +1,5 @@
 import type {
   BacktestResult,
-  ForwardValidationReport,
   OHLC,
   PresetCatalogResponse,
   PresetComparisonResponse,
@@ -28,7 +27,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   status: () => request<any>('/status'),
-  forwardValidation: () => request<ForwardValidationReport>('/validation/forward'),
   config: () => request<any>('/config'),
   saveConfig: (patch: any, force = false) =>
     request<any>('/config', { method: 'PUT', body: JSON.stringify({ patch, force }) }),

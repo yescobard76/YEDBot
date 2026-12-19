@@ -166,6 +166,7 @@ class CSVFeed(MarketFeed):
             REQUIRED_SYMBOLS,
             series_mode=settings.feed.series_mode,
             exclude_roll_sessions=settings.feed.exclude_roll_sessions,
+            allow_forward=bool(settings.feed.forward_window),
         )
         self.report = self.dataset.report
         self.manifest = self.dataset.manifest

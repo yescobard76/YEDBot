@@ -1,0 +1,501 @@
+{
+  "schema": "mejoras-8765-report-verification-v1",
+  "generated_at": "2026-11-28",
+  "inputs": {
+    "db": {
+      "path": "profiles\\live_8765\\yedbot.db",
+      "trades": 72
+    },
+    "bars": {
+      "path": "data\\bars.csv",
+      "sessions": 362,
+      "session_first": "2025-01-10",
+      "session_last": "2026-06-30"
+    },
+    "fill_audit": "reports\\autoloop\\fill_audit_8765_20261126.json",
+    "key_run": "research\\mejoras_8765_20261128\\recomputed_key_1x.json",
+    "discard_run": "research\\mejoras_8765_20261128\\recomputed_1x.json",
+    "artifact_1x": "reports\\autoloop\\improvement_proposals_20261126_1x.json",
+    "source_artifact": "reports\\autoloop\\improvement_proposals_20261126_1x.json",
+    "source_artifact_combined": "reports/autoloop/improvement_proposals_20261126.json"
+  },
+  "fill": {
+    "raw_from_csv": {
+      "fillable_at_fill_bar": {
+        "trades": 49,
+        "net": 705.5,
+        "pf": 1.103,
+        "share_net_pct": 14.45,
+        "group": "fillable_at_fill_bar"
+      },
+      "fillable_later": {
+        "trades": 14,
+        "net": 149.5,
+        "pf": 1.0735,
+        "share_net_pct": 3.06,
+        "group": "fillable_later"
+      },
+      "never_fillable_before_exit": {
+        "trades": 9,
+        "net": 4028.88,
+        "pf": null,
+        "share_net_pct": 82.49,
+        "group": "never_fillable_before_exit"
+      },
+      "total": {
+        "trades": 72,
+        "net": 4883.88,
+        "share_net_pct": 100.0
+      }
+    },
+    "next_open_from_fresh_baseline": {
+      "fillable_at_fill_bar": {
+        "trades": 49,
+        "net": 286.58
+      },
+      "fillable_later": {
+        "trades": 14,
+        "net": -1092.82
+      },
+      "never_fillable_before_exit": {
+        "trades": 9,
+        "net": 2287.86
+      }
+    },
+    "mismatches": [],
+    "note": "Ventana inclusiva entry_ts..exit_ts; la vela de salida contiene el toque previo al cierre registrado. Con '< exit_ts' el CSV daría 49/13/10."
+  },
+  "windows": {
+    "W1": {
+      "trades": 19,
+      "net": 1484.16,
+      "pf": 1.64,
+      "win_rate": 47.37
+    },
+    "W2": {
+      "trades": 8,
+      "net": 374.74,
+      "pf": 1.38,
+      "win_rate": 37.5
+    },
+    "W3": {
+      "trades": 18,
+      "net": -78.18,
+      "pf": 0.97,
+      "win_rate": 38.89
+    },
+    "W4": {
+      "trades": 10,
+      "net": 3113.76,
+      "pf": 3244.5,
+      "win_rate": 90.0
+    },
+    "W5": {
+      "trades": 5,
+      "net": -530.02,
+      "pf": 0.5,
+      "win_rate": 20.0
+    },
+    "W6": {
+      "trades": 12,
+      "net": 519.42,
+      "pf": 1.26,
+      "win_rate": 41.67
+    }
+  },
+  "baseline": {
+    "next_open": {
+      "trades": 72,
+      "net": 1481.62,
+      "pf": 1.17,
+      "dd": 2054.46
+    },
+    "original": {
+      "trades": 38,
+      "net": 661.44,
+      "pf": 1.13,
+      "dd": 1967.82
+    },
+    "signal_price_db": {
+      "trades": 72,
+      "net": 4883.88,
+      "pf": 1.5499,
+      "dd": 1330.82
+    }
+  },
+  "fill_effect_signal_minus_next": 3402.26,
+  "shortlist": {
+    "next_open_retr30": {
+      "source": "fresh_key",
+      "ops": 68,
+      "net": 4291.1,
+      "pf": 1.67,
+      "dd": 1683.42,
+      "oos_net": 610.04,
+      "oos_ops": 12,
+      "p": 0.1396
+    },
+    "next_open_tp30": {
+      "source": "fresh_key",
+      "ops": 72,
+      "net": 3518.16,
+      "pf": 1.38,
+      "dd": 1756.52,
+      "oos_net": 1.0,
+      "oos_ops": 17,
+      "p": 0.0998
+    },
+    "next_open_retr30_risk080": {
+      "source": "fresh_key",
+      "ops": 68,
+      "net": 2914.46,
+      "pf": 1.59,
+      "dd": 1090.0,
+      "oos_net": -91.04,
+      "oos_ops": 12,
+      "p": 0.3366
+    }
+  },
+  "discarded": {
+    "next_open_retr35": {
+      "source": "fresh_discarded",
+      "ops": 73,
+      "net": 5285.0,
+      "pf": 1.76,
+      "dd": 1385.82,
+      "oos_net": -258.4,
+      "oos_ops": 15,
+      "p": 0.0114
+    },
+    "next_open_retr25": {
+      "source": "fresh_discarded",
+      "ops": 69,
+      "net": 5216.9,
+      "pf": 1.88,
+      "dd": 1731.24,
+      "oos_net": -217.04,
+      "oos_ops": 11,
+      "p": 0.1182
+    },
+    "next_open_retr30_tp30": {
+      "source": "fresh_discarded",
+      "ops": 68,
+      "net": 3926.62,
+      "pf": 1.53,
+      "dd": 2374.48,
+      "oos_net": 613.54,
+      "oos_ops": 12,
+      "p": 0.2534
+    },
+    "next_open_tp25": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 2491.9,
+      "pf": 1.28,
+      "dd": 1787.56,
+      "oos_net": -215.5,
+      "oos_ops": 17,
+      "p": 0.2366
+    },
+    "next_open_slbuf2": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 2196.42,
+      "pf": 1.26,
+      "dd": 2002.94,
+      "oos_net": -43.48,
+      "oos_ops": 17,
+      "p": 0.3182
+    },
+    "next_open_minstop_025": {
+      "source": "fresh_discarded",
+      "ops": 43,
+      "net": 1853.58,
+      "pf": 1.42,
+      "dd": 1698.28,
+      "oos_net": -681.66,
+      "oos_ops": 6,
+      "p": 0.835
+    },
+    "next_open_retest16": {
+      "source": "fresh_discarded",
+      "ops": 74,
+      "net": 1768.98,
+      "pf": 1.2,
+      "dd": 1978.66,
+      "oos_net": -848.72,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_sl250": {
+      "source": "fresh_discarded",
+      "ops": 60,
+      "net": 1533.74,
+      "pf": 1.2,
+      "dd": 1817.02,
+      "oos_net": -503.04,
+      "oos_ops": 13,
+      "p": null
+    },
+    "next_open_maxwidth_10": {
+      "source": "fresh_discarded",
+      "ops": 70,
+      "net": 1289.56,
+      "pf": 1.15,
+      "dd": 2362.74,
+      "oos_net": -551.78,
+      "oos_ops": 16,
+      "p": null
+    },
+    "next_open_excl_1200_1400": {
+      "source": "fresh_discarded",
+      "ops": 40,
+      "net": 942.72,
+      "pf": 1.19,
+      "dd": 1863.04,
+      "oos_net": -413.56,
+      "oos_ops": 7,
+      "p": null
+    },
+    "next_open_smt_off": {
+      "source": "fresh_discarded",
+      "ops": 79,
+      "net": 258.66,
+      "pf": 1.02,
+      "dd": 3092.26,
+      "oos_net": -851.66,
+      "oos_ops": 19,
+      "p": null
+    },
+    "next_open_valid150": {
+      "source": "fresh_discarded",
+      "ops": 58,
+      "net": -1033.74,
+      "pf": 0.87,
+      "dd": 2748.02,
+      "oos_net": -2000.14,
+      "oos_ops": 13,
+      "p": null
+    },
+    "next_open_timestop30": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 566.12,
+      "pf": 1.11,
+      "dd": 1440.16,
+      "oos_net": 356.76,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_timestop60": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 415.62,
+      "pf": 1.06,
+      "dd": 1778.16,
+      "oos_net": -539.0,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_timestop120": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 1208.62,
+      "pf": 1.16,
+      "dd": 1754.44,
+      "oos_net": -668.0,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_risk060": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 809.46,
+      "pf": 1.16,
+      "dd": 1067.4,
+      "oos_net": -471.7,
+      "oos_ops": 17,
+      "p": 0.5418
+    },
+    "next_open_risk070": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 838.42,
+      "pf": 1.14,
+      "dd": 1282.28,
+      "oos_net": -490.16,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_risk080": {
+      "source": "artifact_1x",
+      "ops": 72,
+      "net": 1178.18,
+      "pf": 1.17,
+      "dd": 1565.68,
+      "oos_net": -745.1,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_mc7": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 1462.34,
+      "pf": 1.17,
+      "dd": 2049.48,
+      "oos_net": -668.0,
+      "oos_ops": 17,
+      "p": null
+    },
+    "next_open_mc6": {
+      "source": "fresh_discarded",
+      "ops": 72,
+      "net": 1443.06,
+      "pf": 1.17,
+      "dd": 2044.5,
+      "oos_net": -668.0,
+      "oos_ops": 17,
+      "p": null
+    },
+    "limit15": {
+      "source": "fresh_discarded",
+      "ops": 47,
+      "net": 350.08,
+      "pf": 1.06,
+      "dd": 1908.4,
+      "oos_net": -374.18,
+      "oos_ops": 11,
+      "p": null
+    },
+    "limit30": {
+      "source": "fresh_discarded",
+      "ops": 53,
+      "net": 898.02,
+      "pf": 1.14,
+      "dd": 1398.5,
+      "oos_net": -764.12,
+      "oos_ops": 13,
+      "p": null
+    },
+    "limit60": {
+      "source": "fresh_discarded",
+      "ops": 63,
+      "net": 1143.5,
+      "pf": 1.16,
+      "dd": 1811.44,
+      "oos_net": -880.34,
+      "oos_ops": 14,
+      "p": null
+    },
+    "next_open_maxwidth_06": {
+      "source": "fresh_custom",
+      "ops": 52,
+      "net": 2421.74,
+      "pf": 1.44,
+      "dd": 1816.06,
+      "oos_net": -1403.02,
+      "oos_ops": 8,
+      "p": 0.4288
+    },
+    "excl_1130_1230": {
+      "source": "fresh_custom",
+      "ops": 44,
+      "net": 2862.74,
+      "pf": 1.74,
+      "dd": 811.48,
+      "oos_net": 1003.02,
+      "oos_ops": 10,
+      "p": 0.4268
+    }
+  },
+  "fresh_runs": {
+    "key": {
+      "path": "research\\mejoras_8765_20261128\\recomputed_key_1x.json",
+      "generated_at": "2026-11-28T08:55:20.628688+00:00",
+      "variants": 5,
+      "failures": [],
+      "seconds": 379.1
+    },
+    "standard": {
+      "path": "research\\mejoras_8765_20261128\\recomputed_1x.json",
+      "generated_at": "2026-11-28T10:09:43.974174+00:00",
+      "variants": 23,
+      "fresh_standard": [
+        "limit15",
+        "limit30",
+        "limit60",
+        "next_open_excl_1200_1400",
+        "next_open_maxwidth_10",
+        "next_open_mc6",
+        "next_open_mc7",
+        "next_open_minstop_025",
+        "next_open_retest16",
+        "next_open_retr25",
+        "next_open_retr30_tp30",
+        "next_open_retr35",
+        "next_open_risk060",
+        "next_open_risk070",
+        "next_open_sl250",
+        "next_open_slbuf2",
+        "next_open_smt_off",
+        "next_open_timestop120",
+        "next_open_timestop30",
+        "next_open_timestop60",
+        "next_open_tp25",
+        "next_open_valid150"
+      ],
+      "failures": [],
+      "seconds": 1745.3
+    },
+    "custom": {
+      "path": "research\\mejoras_8765_20261128\\recomputed_custom.json",
+      "variants": 2,
+      "failures": []
+    }
+  },
+  "provenance": {
+    "fresh_standard": [
+      "limit15",
+      "limit30",
+      "limit60",
+      "next_open_excl_1200_1400",
+      "next_open_maxwidth_10",
+      "next_open_mc6",
+      "next_open_mc7",
+      "next_open_minstop_025",
+      "next_open_retest16",
+      "next_open_retr25",
+      "next_open_retr30_tp30",
+      "next_open_retr35",
+      "next_open_risk060",
+      "next_open_risk070",
+      "next_open_sl250",
+      "next_open_slbuf2",
+      "next_open_smt_off",
+      "next_open_timestop120",
+      "next_open_timestop30",
+      "next_open_timestop60",
+      "next_open_tp25",
+      "next_open_valid150"
+    ],
+    "fresh_standard_count": 22,
+    "fresh_custom": [
+      "excl_1130_1230",
+      "next_open_maxwidth_06"
+    ],
+    "fresh_custom_count": 2,
+    "artifact_1x_only": [
+      "next_open_risk080"
+    ],
+    "artifact_1x_count": 1,
+    "note": "22 descartes estándar y 2 post-hoc desde CSV (recomputed_1x/custom); next_open_risk080 se conserva del artefacto 1x y no se cuenta como fresco"
+  },
+  "order_by_net": [
+    "next_open_retr30",
+    "next_open_tp30",
+    "next_open_retr30_risk080"
+  ],
+  "p_value_note": "La misión fija p=0,7288 para el delta next_open manual-original; es el bilateral derivado del percentil one-sided por sesión 0,3644. El 0,501 es el bootstrap clásico por ventana del mismo delta. Los p de candidatas son versus next_open y no son comparables con ese 0,7288.",
+  "failures": [],
+  "ok": true
+}

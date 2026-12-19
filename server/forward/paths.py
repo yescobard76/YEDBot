@@ -2,13 +2,25 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-FORWARD_ROOT = PROJECT_ROOT / "data" / "forward"
+FORWARD_ROOT = Path(
+    os.environ.get("YED_FORWARD_ROOT", str(PROJECT_ROOT / "data" / "forward"))
+).expanduser()
 
-ARM_PORTS = {"control": 8775, "treatment": 8776}
+# Brazos legacy y brazos del A/B de retracement. Los puertos del A/B no se
+# solapan con el 8765, el panel (8778) ni los dos brazos legacy.
+ARM_PORTS = {
+    "control": 8775,
+    "treatment": 8776,
+    "retr30": 8777,
+    "retr33": 8781,
+    "retr34": 8782,
+}
+AB_ARMS: tuple[str, ...] = ("retr33", "retr34", "retr30")
 PANEL_PORT = 8778
 
 _WINDOW_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -26,7 +38,8 @@ def validate_window_id(window_id: str) -> str:
 def validate_arm(arm: str) -> str:
     value = (arm or "").strip().lower()
     if value not in ARM_PORTS:
-        raise ValueError(f"brazo inválido: {arm!r} (usa control o treatment)")
+        allowed = ", ".join(ARM_PORTS)
+        raise ValueError(f"brazo inválido: {arm!r} (usa {allowed})")
     return value
 
 

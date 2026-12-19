@@ -4,12 +4,7 @@ import type { Snapshot } from '../types';
 import Dashboard from './Dashboard';
 
 const mocks = vi.hoisted(() => ({
-  forwardValidation: vi.fn(),
   state: { snap: null as Snapshot | null },
-}));
-
-vi.mock('../api', () => ({
-  api: { forwardValidation: mocks.forwardValidation },
 }));
 
 vi.mock('../store', () => ({
@@ -17,7 +12,7 @@ vi.mock('../store', () => ({
 }));
 
 vi.mock('../components/CandleChart', () => ({ default: () => null }));
-vi.mock('../components/ValidationCard', () => ({ default: () => null }));
+vi.mock('../components/PaperCurrentCard', () => ({ default: () => null }));
 vi.mock('../components/panels', () => ({
   DaySnapshot: () => null,
   PositionPanel: () => null,
@@ -80,8 +75,6 @@ function makeSnap(maxContracts: number): Snapshot {
 
 describe('Dashboard · configuración y métricas históricas', () => {
   beforeEach(() => {
-    mocks.forwardValidation.mockReset();
-    mocks.forwardValidation.mockResolvedValue(null);
     mocks.state.snap = makeSnap(7);
   });
 
@@ -89,7 +82,7 @@ describe('Dashboard · configuración y métricas históricas', () => {
     render(<Dashboard />);
 
     expect(screen.getByText('Rendimiento histórico')).toBeInTheDocument();
-    expect(screen.getByText(/todas las operaciones cerradas/)).toBeInTheDocument();
+    expect(screen.getByText(/todas las configuraciones/)).toBeInTheDocument();
     expect(screen.getByTestId('contract-limit')).toHaveTextContent('7 contratos máx.');
     expect(screen.queryByText('10 contratos máx.')).not.toBeInTheDocument();
   });

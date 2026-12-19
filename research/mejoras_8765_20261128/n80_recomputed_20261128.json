@@ -1,0 +1,770 @@
+{
+  "schema": "n80-traceability-8765-20261128-v2",
+  "generated_at": "2026-11-28T22:44:20.879534+00:00",
+  "generated_by": "research/mejoras_8765_20261128/recompute_n80.py",
+  "purpose": "Trazar los cuatro N80 del informe: manual−original, retr30, tp30 y excl_1130_1230. Para cada uno se registra la fuente, el bootstrap, la varianza usada, la fórmula, el valor exacto, el redondeo y si el valor publicado se reproduce desde el bootstrap.",
+  "scope": {
+    "windows": [
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W5",
+      "W6"
+    ],
+    "sessions": 362,
+    "holdout_used": false,
+    "cases": [
+      "manual_vs_original",
+      "retr30",
+      "tp30",
+      "excl_1130_1230"
+    ]
+  },
+  "method": {
+    "n80_formula": "N_exact = ((z_alpha + z_power) * SD_sesion / abs(delta_sesion))^2; SD_sesion = SE_total / sqrt(sessions); delta_sesion = delta_total / sessions; N80_sessions = ceil(N_exact)",
+    "n80_rounding": "por caso: round1, truncate_to_1_decimal o ceil",
+    "excl_bootstrap": "moving-block bootstrap circular, exact n, paired by session",
+    "excl_block_length": 20,
+    "excl_resamples": 10000,
+    "excl_seed": 20250102,
+    "manual_variance": "sd_per_session_usd, no bootstrap_se_total_usd",
+    "retr_tp_bootstrap": "vs_live_next_open de propuestas_rentabilidad_20261126.json",
+    "implementation": "reports/autoloop/n80_common.py"
+  },
+  "sources": {
+    "recomputed_1x": {
+      "path": "research/mejoras_8765_20261128/recomputed_1x.json",
+      "sha256": "01f008bb85c3671ca79d464d253b6329d747e3d98ea7f3c6da6adde44f16d229",
+      "role": "base live_next_open",
+      "variant": "live_next_open",
+      "trades": 72,
+      "aggregate": {
+        "trades": 72,
+        "net": 1481.62,
+        "pf": 1.17,
+        "dd": 2054.46
+      }
+    },
+    "recomputed_custom": {
+      "path": "research/mejoras_8765_20261128/recomputed_custom.json",
+      "sha256": "8742d7cf4c30c4b522ace176fecc397a41bd25885ef9181e984af0e55a3bf9fd",
+      "role": "variante excl_1130_1230",
+      "variant": "excl_1130_1230",
+      "trades": 44,
+      "aggregate": {
+        "trades": 44,
+        "net": 2862.74,
+        "pf": 1.74,
+        "dd": 811.48
+      }
+    },
+    "calendar": {
+      "path": "reports/autoloop/_delta_calendar.json",
+      "sha256": "51cafe6d4d8e2bc30ec1f60b8419db76c1d141eba52c1ebe4cf84bcfd09a7363",
+      "role": "calendario de 362 sesiones; no aporta PnL"
+    },
+    "power_forward_3brazos": {
+      "path": "reports/autoloop/power_forward_3brazos_20261126.json",
+      "sha256": "bd68a75d1418d7ab1e37f6253af2ac52652132f0f39f18b39984155e73be8f08",
+      "role": "manual−original; N80 desde SD por sesión, bootstrap sólo contraste"
+    },
+    "propuestas_rentabilidad": {
+      "path": "reports/autoloop/propuestas_rentabilidad_20261126.json",
+      "sha256": "6d8456623cd6f118e0e06704e34cd9cdff7724496267ee419bafa310e6074bf7",
+      "role": "bootstrap de retr30 y tp30"
+    },
+    "retr30_forward_evidence": {
+      "path": "reports/autoloop/audit_8765_20261128/retr30_forward_evidence_20261128.json",
+      "sha256": "5bc76f316261293dcfd2471e5594a18d63d3a178e414d37485f78127ab84d22a",
+      "role": "N80/fórmula publicados de retr30"
+    },
+    "shadow_lock": {
+      "path": "reports/autoloop/pre_registro_shadow_retr30_tp30_20261128.lock.json",
+      "sha256": "7ecb0f097dca115fc621e4c44ae9987827f91a8aac7d2aec073a460d2b84c4b1",
+      "role": "N80 pre-registrado de retr30 y tp30"
+    },
+    "excl_power": {
+      "path": "reports/autoloop/forward_power_exclusions_live_20261127.json",
+      "sha256": "8f9e507269c3691316e7da7ebc647a71c1d061c4f81dce4f2305363b707a27eb",
+      "role": "N80/N90 operativos publicados de excl_1130"
+    },
+    "legacy_live_base": {
+      "path": "reports/autoloop/live_base_bootstrap_20261126.json",
+      "sha256": "f509de013900b4766cedab8a48665ab7d4ec8fc3e29f40050be40bfa15caa792",
+      "role": "sólo contraste de excl_1130; no insumo"
+    }
+  },
+  "cases": {
+    "manual_vs_original": {
+      "id": "manual_vs_original",
+      "label": "Manual next_open frente a original (L_minus_C)",
+      "sources": [
+        {
+          "path": "reports/autoloop/power_forward_3brazos_20261126.json",
+          "sha256": "bd68a75d1418d7ab1e37f6253af2ac52652132f0f39f18b39984155e73be8f08",
+          "role": "contraste L_minus_C; N80 y SD por sesión publicados"
+        }
+      ],
+      "comparison": {
+        "delta_total_usd": 820.18,
+        "ci95": [
+          -3695.94,
+          5247.44
+        ],
+        "p_two_sided": 0.7288,
+        "sessions": 362,
+        "ops": 72
+      },
+      "variance": {
+        "source": "sd_per_session_usd histórica, no el SE del bootstrap",
+        "formula": "((z_alpha + z_power) * sd_per_session_usd / abs(mean_per_session_usd))^2",
+        "sd_per_session_usd": 120.915272,
+        "mean_per_session_usd": 2.265691,
+        "alpha_two_sided": 0.025,
+        "z_alpha": 2.241403,
+        "z_power": 0.841621,
+        "bootstrap_se_total_usd": 2292.57,
+        "bootstrap_se_is_formula_input": false,
+        "bootstrap_seed": 20261201,
+        "bootstrap_resamples": 10000
+      },
+      "published": {
+        "n80_sessions": 27071.7,
+        "n80_ops": 5384,
+        "rounding": "round1",
+        "ops_rounding": "round"
+      },
+      "computed": {
+        "from_session_sd": {
+          "exact": 27071.652481147656,
+          "round1": 27071.7,
+          "floor1": 27071.6,
+          "ceil": 27072
+        },
+        "from_bootstrap_se": {
+          "exact": 26883.712478151836,
+          "round1": 26883.7,
+          "floor1": 26883.7,
+          "ceil": 26884
+        },
+        "ops_from_session_sd": {
+          "exact": 5384.417068073567,
+          "round": 5384,
+          "ceil": 5385
+        },
+        "ops_from_bootstrap_se": {
+          "exact": 5347.036735986,
+          "round": 5347
+        }
+      },
+      "reproduction": {
+        "from_bootstrap": false,
+        "from_formula": true,
+        "formula_variance_input": "sd_per_session_usd",
+        "matches_published_sessions": true,
+        "matches_published_ops": true,
+        "published_rounding": "round1",
+        "status": "not_reproduced_from_bootstrap"
+      }
+    },
+    "retr30": {
+      "id": "retr30",
+      "label": "next_open_retr30 frente a live_next_open",
+      "sources": [
+        {
+          "path": "reports/autoloop/propuestas_rentabilidad_20261126.json",
+          "sha256": "6d8456623cd6f118e0e06704e34cd9cdff7724496267ee419bafa310e6074bf7",
+          "role": "bootstrap vs_live_next_open de retr30"
+        },
+        {
+          "path": "reports/autoloop/audit_8765_20261128/retr30_forward_evidence_20261128.json",
+          "sha256": "5bc76f316261293dcfd2471e5594a18d63d3a178e414d37485f78127ab84d22a",
+          "role": "N80 y fórmula publicados de retr30"
+        },
+        {
+          "path": "reports/autoloop/pre_registro_shadow_retr30_tp30_20261128.lock.json",
+          "sha256": "7ecb0f097dca115fc621e4c44ae9987827f91a8aac7d2aec073a460d2b84c4b1",
+          "role": "N80 pre-registrado R_minus_L"
+        }
+      ],
+      "comparison": {
+        "delta_total_usd": 2809.48,
+        "ci95": [
+          -962.15,
+          6526.19
+        ],
+        "p_two_sided": 0.1396,
+        "sessions": 362,
+        "active_sessions": 72,
+        "ops": 68
+      },
+      "variance": {
+        "source": "bootstrap vs_live_next_open",
+        "formula": "sessions * ((z_alpha + z_power) * bootstrap_se_total_usd / abs(delta_total_usd))^2",
+        "bootstrap_se_total_usd": 1890.51,
+        "mde80_total_usd": 5296.42,
+        "alpha_two_sided": 0.05,
+        "z_alpha": 1.959964,
+        "z_power": 0.841621,
+        "block_length": 20,
+        "resamples": 10000,
+        "seed": 20250102
+      },
+      "published": {
+        "n80_sessions": 1286.5,
+        "n80_ops": 241.7,
+        "n80_ops_rounded": 242,
+        "rounding": "round1",
+        "ops_rounding": "round",
+        "sources": [
+          {
+            "path": "reports/autoloop/audit_8765_20261128/retr30_forward_evidence_20261128.json",
+            "sha256": "5bc76f316261293dcfd2471e5594a18d63d3a178e414d37485f78127ab84d22a",
+            "role": "power.n80_sessions y ops"
+          },
+          {
+            "path": "reports/autoloop/pre_registro_shadow_retr30_tp30_20261128.lock.json",
+            "sha256": "7ecb0f097dca115fc621e4c44ae9987827f91a8aac7d2aec073a460d2b84c4b1",
+            "role": "sample_size.n80_sessions.R_minus_L"
+          }
+        ]
+      },
+      "computed": {
+        "n80": {
+          "exact": 1286.536896330491,
+          "round1": 1286.5,
+          "floor1": 1286.5,
+          "ceil": 1287
+        },
+        "ops_exact": 241.669914227827,
+        "ops_round": 242,
+        "ops_ceil": 242,
+        "from_mde_check": 1286.5347304053832
+      },
+      "reproduction": {
+        "from_bootstrap": true,
+        "from_formula": true,
+        "matches_published_sessions": true,
+        "matches_published_ops": true,
+        "published_rounding": "round1",
+        "status": "reproduced"
+      }
+    },
+    "tp30": {
+      "id": "tp30",
+      "label": "next_open_tp30 frente a live_next_open",
+      "sources": [
+        {
+          "path": "reports/autoloop/propuestas_rentabilidad_20261126.json",
+          "sha256": "6d8456623cd6f118e0e06704e34cd9cdff7724496267ee419bafa310e6074bf7",
+          "role": "bootstrap vs_live_next_open de tp30"
+        },
+        {
+          "path": "reports/autoloop/pre_registro_shadow_retr30_tp30_20261128.lock.json",
+          "sha256": "7ecb0f097dca115fc621e4c44ae9987827f91a8aac7d2aec073a460d2b84c4b1",
+          "role": "N80 pre-registrado T_minus_L"
+        }
+      ],
+      "comparison": {
+        "delta_total_usd": 2036.54,
+        "ci95": [
+          -408.48,
+          4568.04
+        ],
+        "p_two_sided": 0.0998,
+        "sessions": 362,
+        "active_sessions": 28,
+        "ops": 72
+      },
+      "variance": {
+        "source": "bootstrap vs_live_next_open",
+        "formula": "sessions * ((z_alpha + z_power) * bootstrap_se_total_usd / abs(delta_total_usd))^2",
+        "bootstrap_se_total_usd": 1268.19,
+        "mde80_total_usd": 3552.93,
+        "alpha_two_sided": 0.05,
+        "z_alpha": 1.959964,
+        "z_power": 0.841621,
+        "block_length": 20,
+        "resamples": 10000,
+        "seed": 20250102
+      },
+      "published": {
+        "n80_sessions": 1101.7,
+        "n80_ops": 219.1,
+        "n80_ops_rounded": 219,
+        "rounding": "truncate_to_1_decimal",
+        "ops_rounding": "round",
+        "sources": [
+          {
+            "path": "reports/autoloop/pre_registro_shadow_retr30_tp30_20261128.lock.json",
+            "sha256": "7ecb0f097dca115fc621e4c44ae9987827f91a8aac7d2aec073a460d2b84c4b1",
+            "role": "sample_size.n80_sessions.T_minus_L"
+          }
+        ]
+      },
+      "computed": {
+        "n80": {
+          "exact": 1101.7902809573343,
+          "round1": 1101.8,
+          "floor1": 1101.7,
+          "ceil": 1102
+        },
+        "ops_exact": 219.14060836720463,
+        "ops_round": 219,
+        "ops_ceil": 220
+      },
+      "reproduction": {
+        "from_bootstrap": true,
+        "from_formula": true,
+        "matches_published_sessions": false,
+        "matches_published_round1": false,
+        "matches_published_floor1": true,
+        "matches_published_ops": true,
+        "published_rounding": "truncate_to_1_decimal",
+        "status": "formula_matches_but_published_rounding_is_truncated"
+      }
+    },
+    "excl_1130_1230": {
+      "id": "excl_1130_1230",
+      "label": "Viva next_open con exclusión 11:30–12:30 frente a live_next_open",
+      "sources": [
+        {
+          "path": "research/mejoras_8765_20261128/recomputed_custom.json",
+          "sha256": "8742d7cf4c30c4b522ace176fecc397a41bd25885ef9181e984af0e55a3bf9fd",
+          "role": "variante excl_1130_1230"
+        }
+      ],
+      "comparison": {
+        "delta_total_usd": 1381.12,
+        "ci95": [
+          -2126.31,
+          4762.04
+        ],
+        "p_two_sided": 0.4268,
+        "includes_zero": true,
+        "active_sessions": 29,
+        "sessions": 362,
+        "variant_trades": 44,
+        "reference_trades": 72
+      },
+      "variance": {
+        "source": "bootstrap CI95% y p bilateral (SE conservador = máximo)",
+        "formula": "N_exact = ((z_alpha + z_power) * SD_sesion / abs(delta_sesion))^2; SD_sesion = SE_total / sqrt(sessions); delta_sesion = delta_total / sessions; N80_sessions = ceil(N_exact)",
+        "bootstrap_se_total_usd": 1747.04,
+        "conservative_se_total_usd": 1757.2644330034702,
+        "alpha_two_sided": 0.05,
+        "z_alpha": 1.959963984540054,
+        "z_power": 0.8416212335729143,
+        "block_length": 20,
+        "resamples": 10000,
+        "seed": 20250102
+      },
+      "published": {
+        "n80_sessions": 4600,
+        "n80_ops": 560,
+        "rounding": "ceil",
+        "ops_rounding": "ceil",
+        "sources": [
+          {
+            "path": "reports/autoloop/forward_power_exclusions_live_20261127.json",
+            "sha256": "8f9e507269c3691316e7da7ebc647a71c1d061c4f81dce4f2305363b707a27eb",
+            "role": "N80/N90 operativos publicados; T2 es la referencia primaria"
+          }
+        ]
+      },
+      "computed": {
+        "n80": {
+          "exact": 4599.680377488821,
+          "round1": 4599.7,
+          "floor1": 4599.6,
+          "ceil": 4600
+        },
+        "ops_exact": 559.0771729544423,
+        "ops_round": 559,
+        "ops_ceil": 560,
+        "raw_bootstrap_se_n80": {
+          "exact": 4546.310712332959,
+          "round1": 4546.3,
+          "floor1": 4546.3,
+          "ceil": 4547
+        }
+      },
+      "reproduction": {
+        "from_bootstrap": true,
+        "from_formula": true,
+        "matches_published_sessions": true,
+        "matches_published_ops": true,
+        "published_rounding": "ceil",
+        "status": "reproduced"
+      },
+      "cross_check": {
+        "legacy_n80": {
+          "exact": 4599.680377488821,
+          "round1": 4599.7,
+          "floor1": 4599.6,
+          "ceil": 4600
+        },
+        "legacy_conservative_se_total_usd": 1757.2644330034702,
+        "matches_point": true,
+        "matches_ci95": true,
+        "matches_p": true,
+        "matches_n80": true
+      }
+    }
+  },
+  "summary": {
+    "reproduced_from_bootstrap_and_formula": [
+      "retr30",
+      "tp30",
+      "excl_1130_1230"
+    ],
+    "not_reproduced_from_bootstrap": [
+      "manual_vs_original"
+    ],
+    "rounding_mismatch_under_round1": [
+      "tp30"
+    ],
+    "explicit_alerts": 2
+  },
+  "alerts": [
+    {
+      "case": "manual_vs_original",
+      "kind": "not_reproduced_from_bootstrap",
+      "published_n80_sessions": 27071.7,
+      "bootstrap_n80_sessions": 26883.712478151836,
+      "session_sd_n80_sessions": 27071.652481147656,
+      "detail": "El N80 publicado (27071,7) sale de sd_per_session_usd=120,915272 y mean=2,265691, no del bootstrap_se=2292,57. Con el bootstrap sale 26883,7; el bootstrap no es el insumo de la fórmula publicada."
+    },
+    {
+      "case": "tp30",
+      "kind": "formula_matches_but_published_rounding_is_truncated",
+      "published_n80_sessions": 1101.7,
+      "formula_n80_sessions": 1101.7902809573343,
+      "round1": 1101.8,
+      "floor1": 1101.7,
+      "detail": "La fórmula desde el bootstrap da 1101,7903. El redondeo normal a un decimal da 1101,8; el lock publica 1101,7, que sólo coincide con truncamiento a un decimal."
+    }
+  ],
+  "checks": [
+    {
+      "name": "calendar.sessions",
+      "actual": 362,
+      "expected": 362,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "base.trades",
+      "actual": 72,
+      "expected": 72,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "custom.trades",
+      "actual": 44,
+      "expected": 44,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.delta.aggregate_vs_bootstrap",
+      "actual": 1381.12,
+      "expected": 1381.12,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "excl.bootstrap.point_vs_legacy",
+      "actual": 1381.12,
+      "expected": 1381.12,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "excl.bootstrap.ci95.low_vs_legacy",
+      "actual": -2126.31,
+      "expected": -2126.31,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "excl.bootstrap.ci95.high_vs_legacy",
+      "actual": 4762.04,
+      "expected": 4762.04,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "excl.bootstrap.p_vs_legacy",
+      "actual": 0.4268,
+      "expected": 0.4268,
+      "tolerance": 0.0001,
+      "ok": true
+    },
+    {
+      "name": "excl.legacy.block_length",
+      "actual": 20,
+      "expected": 20,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.legacy.resamples",
+      "actual": 10000,
+      "expected": 10000,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.legacy.seed",
+      "actual": 20250102,
+      "expected": 20250102,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.n80.exact_vs_legacy",
+      "actual": 4599.680377488821,
+      "expected": 4599.680377488821,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "excl.n80.ceil",
+      "actual": 4600,
+      "expected": 4600,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.n80.ops_exact_vs_legacy",
+      "actual": 559.0771729544423,
+      "expected": 559.0771729544423,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "excl.n80.ops_ceil",
+      "actual": 560,
+      "expected": 560,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.n80.conservative_se_vs_legacy",
+      "actual": 1757.2644330034702,
+      "expected": 1757.2644330034702,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "excl.n80.raw_bootstrap_se",
+      "actual": 4546.310712332959,
+      "expected": 4546.310712332959,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "manual.delta",
+      "actual": 820.18,
+      "expected": 820.18,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "manual.sd_per_session",
+      "actual": 120.915272,
+      "expected": 120.915272,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "manual.mean_per_session",
+      "actual": 2.265691,
+      "expected": 2.265691,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "manual.n80.from_session_sd",
+      "actual": 27071.652481147656,
+      "expected": 27071.652481147656,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "manual.n80.round1",
+      "actual": 27071.7,
+      "expected": 27071.7,
+      "tolerance": 0.001,
+      "ok": true
+    },
+    {
+      "name": "manual.n80.from_bootstrap_se",
+      "actual": 26883.712478151836,
+      "expected": 26883.712478151836,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "manual.n80.bootstrap_does_not_match_published",
+      "actual": true,
+      "expected": true,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "manual.ops.round",
+      "actual": 5384,
+      "expected": 5384,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "retr.bootstrap_se",
+      "actual": 1890.51,
+      "expected": 1890.51,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "retr.delta",
+      "actual": 2809.48,
+      "expected": 2809.48,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "retr.n80",
+      "actual": 1286.536896330491,
+      "expected": 1286.536896330491,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "retr.n80.round1",
+      "actual": 1286.5,
+      "expected": 1286.5,
+      "tolerance": 0.001,
+      "ok": true
+    },
+    {
+      "name": "retr.n80.matches_published",
+      "actual": true,
+      "expected": true,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "retr.ops",
+      "actual": 241.669914227827,
+      "expected": 241.7,
+      "tolerance": 0.1,
+      "ok": true
+    },
+    {
+      "name": "retr.from_mde_check",
+      "actual": 1286.5347304053832,
+      "expected": 1286.5347304053832,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "tp.bootstrap_se",
+      "actual": 1268.19,
+      "expected": 1268.19,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "tp.delta",
+      "actual": 2036.54,
+      "expected": 2036.54,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    {
+      "name": "tp.n80",
+      "actual": 1101.7902809573343,
+      "expected": 1101.7902809573343,
+      "tolerance": 1e-06,
+      "ok": true
+    },
+    {
+      "name": "tp.n80.round1",
+      "actual": 1101.8,
+      "expected": 1101.8,
+      "tolerance": 0.001,
+      "ok": true
+    },
+    {
+      "name": "tp.n80.floor1",
+      "actual": 1101.7,
+      "expected": 1101.7,
+      "tolerance": 0.001,
+      "ok": true
+    },
+    {
+      "name": "tp.n80.round1_not_published",
+      "actual": true,
+      "expected": true,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "tp.n80.floor1_is_published",
+      "actual": true,
+      "expected": true,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "tp.ops",
+      "actual": 219.14060836720463,
+      "expected": 219.1,
+      "tolerance": 0.1,
+      "ok": true
+    },
+    {
+      "name": "shadow.retr_n80",
+      "actual": 1286.5,
+      "expected": 1286.5,
+      "tolerance": 0.001,
+      "ok": true
+    },
+    {
+      "name": "shadow.tp_n80",
+      "actual": 1101.7,
+      "expected": 1101.7,
+      "tolerance": 0.001,
+      "ok": true
+    },
+    {
+      "name": "excl.published_n80",
+      "actual": 4600,
+      "expected": 4600,
+      "tolerance": 0.0,
+      "ok": true
+    },
+    {
+      "name": "excl.published_ops",
+      "actual": 560,
+      "expected": 560,
+      "tolerance": 0.0,
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "ok": true,
+  "constraints": {
+    "config_written": false,
+    "db_written": false,
+    "holdout_used": false,
+    "live_process_touched": false,
+    "legacy_used_as_input": false,
+    "legacy_used_as_cross_check": true,
+    "reports_read_only": true
+  }
+}

@@ -7,6 +7,7 @@ control; la interfaz es un consumidor más.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import time
 import traceback
@@ -14,14 +15,14 @@ from collections import deque
 from dataclasses import asdict
 from typing import Any
 
-from .config import Settings, apply_settings, save_settings
+from .config import CONFIG_PATH, Settings, apply_settings, save_settings
 from .db import Store
 from .execution import ExecutionEngine
 from .experiments import ExperimentError, assert_parity, identity_from_feed
 from .market.feed import MarketFeed, build_feed
 from .models import Bar
 from .risk import RiskManager
-from .stats import compute_stats
+from .stats import compute_stats, historical_series
 from .strategy.strategy import PHASE_ORDER, Assess, ORBStrategy
 from .timeutil import et_date, et_date_str, et_hm, et_minutes, hm_to_minutes, local_dt
 
@@ -33,11 +34,20 @@ class TradingEngine:
     def __init__(self, store: Store, settings: Settings) -> None:
         self.store = store
         self.settings = settings
+        # La equity debe existir antes de ExecutionEngine: equity_source la lee.
+        self.equity = settings.risk.initial_capital
+        self.day_start_equity = self.equity
         self.events: deque[dict] = deque(maxlen=400)
         self._subs: set[asyncio.Queue] = set()
         self.risk = RiskManager(settings)
         self.strategy = ORBStrategy(settings)
-        self.execution = ExecutionEngine(settings, self._emit, mode="paper")
+        self.execution = ExecutionEngine(
+            settings,
+            self._emit,
+            mode="paper",
+            # M2: equity de la cuenta (restaurada de la DB), no la de la sesión.
+            equity_source=lambda: self.equity,
+        )
         self.status = "stopped"
         self._task: asyncio.Task | None = None
         self.feed: MarketFeed | None = None
@@ -71,16 +81,19 @@ class TradingEngine:
         self._session_smt: dict | None = None
         self._session_retest: dict | None = None
         self._session_markers: list[dict] = []
-        self.equity = settings.risk.initial_capital
-        self.day_start_equity = self.equity
         self.day_realized = 0.0
         self.trades_today = 0
         self.consecutive_losses = 0
         self._stats_cache: tuple[int, dict] = (0, {})
         self.started_at = int(time.time())
+        self.config_sha256 = self._config_file_sha256()
         self._restore()
         for ev in reversed(self.store.list_events(limit=60)):
             self.events.append(ev)
+        # El servicio arranca con el motor detenido. El kv puede conservar el
+        # `running` de la ejecución anterior; persistir aquí deja el estado
+        # coherente desde el arranque, antes de que la UI consulte el perfil.
+        self._persist_state()
 
     # ------------------------------------------------------------------- setup
     def _build_feed(self) -> None:
@@ -147,7 +160,14 @@ class TradingEngine:
         )
 
     # ------------------------------------------------------------------ control
-    async def start(self) -> tuple[bool, str]:
+    async def start(self, compare_dataset: bool = True) -> tuple[bool, str]:
+        """Arranca el motor.
+
+        ``compare_dataset=False`` lo usa el runner forward de una sesión: la DB
+        es continua y el dataset cambia cada día, pero configuración y código
+        deben seguir coincidiendo con el ancla. El 8765 y el backtest conservan
+        el valor por defecto ``True``.
+        """
         if self.settings.mode == "live":
             ok, msg = self._live_ready()
             if not ok:
@@ -175,7 +195,10 @@ class TradingEngine:
                 assert_parity(
                     identity,
                     anchor,
-                    compare_dataset=getattr(self.feed, "kind", None) != "live",
+                    compare_dataset=(
+                        bool(compare_dataset)
+                        and getattr(self.feed, "kind", None) != "live"
+                    ),
                     context="paper",
                 )
             self.store.set_kv("experiment.paper", identity.as_dict())
@@ -183,6 +206,7 @@ class TradingEngine:
             self._emit("ERROR", "config", str(exc))
             return False, str(exc)
         self.status = "running"
+        self.config_sha256 = self._config_file_sha256()
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._loop(), name="yedbot-engine")
         self._emit("SUCCESS", "system", "Motor iniciado")
@@ -212,6 +236,9 @@ class TradingEngine:
                 "Usa Iniciar para arrancarlo de nuevo"
             )
             self._emit("WARNING", "system", f"No se puede reanudar: {message}")
+            # El kv conserva el `running` del último `_process`; sin esto la UI
+            # seguiría ofreciendo Reanudar sobre un replay que ya no existe.
+            self._persist_state()
             self._broadcast()
             return False, message
         self.status = "running"
@@ -228,6 +255,9 @@ class TradingEngine:
                 pass
         self._task = None
         self._emit("WARNING", "system", "Motor detenido")
+        # Igual que en el fin de datos: el estado final debe quedar persistido
+        # antes de avisar a los suscriptores.
+        self._persist_state()
         self._broadcast()
         return True, "Motor detenido"
 
@@ -261,6 +291,9 @@ class TradingEngine:
             if tick is None:
                 self.status = "stopped"
                 self._emit("WARNING", "data", "Fin de los datos disponibles; motor detenido")
+                # Sin esto el kv se queda con el último `running` persistido
+                # por `_process` y la UI muestra un motor vivo que ya terminó.
+                self._persist_state()
                 self._broadcast()
                 return
             try:
@@ -291,6 +324,7 @@ class TradingEngine:
         self.last_tick_ts = nq_bar.ts
         self._last_received_wall = time.time()
 
+        self._cancel_pending_at_session_close(mnq_bar)
         self.execution.on_bar(mnq_bar)
         self._persist_new_trades()
 
@@ -302,6 +336,7 @@ class TradingEngine:
         self._broadcast()
 
     def _new_session(self, day, first_bar: Bar) -> None:
+        self.execution.cancel_all("Cambio de sesión")
         if self.execution.position:
             entry_day = et_date(self.execution.position.entry_ts, self.settings.orb.timezone)
             # Un replay puede rebobinar a una sesión anterior a la entrada.
@@ -389,7 +424,11 @@ class TradingEngine:
             if trade.id in self._persisted:
                 continue
             self._persisted.add(trade.id)
-            signal_id = str((trade.meta or {}).get("signal_id") or "")
+            meta = dict(trade.meta or {})
+            if self.config_sha256:
+                meta.setdefault("config_sha256", self.config_sha256)
+            trade.meta = meta
+            signal_id = str(meta.get("signal_id") or "")
             if signal_id and signal_id in self._traded_signals:
                 # Red de seguridad: nunca insertar dos operaciones para la misma
                 # señal ni sumar su P&L dos veces al capital.
@@ -419,6 +458,13 @@ class TradingEngine:
                 f"({trade.r_multiple:+.2f} R) · {trade.exit_reason}",
                 {"trade_id": trade.id},
             )
+
+    def _cancel_pending_at_session_close(self, bar: Bar) -> None:
+        rcfg = self.settings.risk
+        if not rcfg.close_at_session_end:
+            return
+        if et_hm(bar.ts, self.settings.orb.timezone) >= rcfg.session_close_time:
+            self.execution.cancel_all("Cierre de sesión")
 
     def _session_guard(self, bar: Bar) -> None:
         rcfg = self.settings.risk
@@ -490,6 +536,7 @@ class TradingEngine:
         self.risk.settings = new
         self.strategy = ORBStrategy(new)
         save_settings(new)
+        self.config_sha256 = self._config_file_sha256()
         if candidate is not None:
             was_running = self.status == "running"
             self.status = "paused"
@@ -597,10 +644,13 @@ class TradingEngine:
 
     # ------------------------------------------------------------------ events
     def _emit(self, level: str, category: str, message: str, meta: dict | None = None) -> None:
+        payload = dict(meta or {})
+        if getattr(self, "config_sha256", None):
+            payload.setdefault("config_sha256", self.config_sha256)
         try:
-            event = self.store.insert_event(level, category, message, meta)
+            event = self.store.insert_event(level, category, message, payload)
         except Exception:  # noqa: BLE001
-            event = {"id": int(time.time() * 1000), "ts": int(time.time() * 1000), "level": level, "category": category, "message": message, "meta": meta or {}}
+            event = {"id": int(time.time() * 1000), "ts": int(time.time() * 1000), "level": level, "category": category, "message": message, "meta": payload}
         self.events.append(event)
         if hasattr(self, "_subs"):
             payload = {"type": "event", "data": event}
@@ -807,6 +857,36 @@ class TradingEngine:
             self._stats_cache = (len(trades), cached)
         return cached
 
+    @staticmethod
+    def _config_file_sha256() -> str | None:
+        try:
+            return hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest()
+        except OSError:
+            return None
+
+    def paper_current(self) -> dict:
+        """Métricas del paper atribuidas exactamente a la config viva.
+
+        La identidad es el SHA-256 del archivo de configuración, guardado en el
+        meta de cada operación nueva. Las operaciones de perfiles anteriores no
+        tienen ese hash y nunca se suman a esta tarjeta.
+        """
+        sha = self.config_sha256
+        current = (
+            [
+                trade
+                for trade in self.store.all_closed_trades("paper")
+                if (trade.get("meta") or {}).get("config_sha256") == sha
+            ]
+            if sha
+            else []
+        )
+        return {
+            "config_sha256": sha,
+            "trades": len(current),
+            "stats": compute_stats(current, self.settings.risk.initial_capital),
+        }
+
     def _blocked_reason(self) -> str | None:
         if self.risk.emergency:
             return f"Parada de emergencia: {self.risk.emergency_reason}"
@@ -937,6 +1017,11 @@ class TradingEngine:
                 "initial_capital": self.settings.risk.initial_capital,
             },
             "stats": stats,
+            "historical_series": historical_series(
+                self.store.all_closed_trades(), self.settings
+            ),
+            "config_sha256": self.config_sha256,
+            "paper_current": self.paper_current(),
             "day_stats": day_stats,
             "recent_trades": self.store.list_trades(limit=6),
             "ambiguous_bars": {

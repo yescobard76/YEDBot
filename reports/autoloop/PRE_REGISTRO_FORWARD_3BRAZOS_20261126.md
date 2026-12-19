@@ -1,15 +1,16 @@
 # Pre-registro forward de tres brazos — original, viva(`next_open`) y P1
 
-**Versión:** 1.0  
-**Fecha:** 2026-11-26  
+**Versión:** 1.2  
+**Fecha:** 2026-11-26 · **Revisión:** 2026-11-27 — IC L−C reconciliado: 6 ventanas legacy vs sesión correcta  
 **Hipótesis:** `H-FWD-3ARM-ORIGINAL-LIVE-P1`  
 **Lock:** `reports/autoloop/pre_registro_forward_3brazos_20261126.lock.json`  
 **Estado:** `pre_registered_not_executed` — **no ejecutado**, `can_execute=false`.
 
 > Este documento congela el diseño de **un solo forward** con tres brazos. No
 > crea ventana, perfiles, captura, CSV, DB, replay ni análisis. No toca el
-> 8765, su configuración, su DB ni H1. No modifica locks ni documentos
-> existentes. No autoriza LIVE ni paper en tiempo real.
+> 8765, su configuración, su DB ni H1. No modifica otros locks ni documentos
+> existentes; esta revisión solo re-sella su propio lock y los artefactos de
+> potencia. No autoriza LIVE ni paper en tiempo real.
 
 ---
 
@@ -31,18 +32,19 @@ sesiones evaluadas, 6 bloques de 6 meses y 12 rolls excluidos.
 potenciado** para confirmar los deltas históricos. Con las tres series diarias
 exactas de 362 sesiones (cero si no hay operación):
 
-- `L − C`: MDE ≈ **9.227,56 USD** a 742 sesiones (α 0,05; 80 % de potencia).
-  Para detectar los +820,18 históricos harían falta **22.354,7 sesiones**
-  (≈ 90,4 años).
-- `P1 − C`: MDE ≈ **4.501,70 USD**. Para detectar los +1.330,82 históricos
-  harían falta **2.020,8 sesiones** (≈ 8,17 años).
+- `L − C`: MDE ≈ **10.154,53 USD** a 742 sesiones (α=0,025 bilateral,
+  Holm; 80 % de potencia). Para detectar los +820,18 históricos harían falta
+  **27.071,7 sesiones** (≈ 109,5 años).
+- `P1 − C`: MDE ≈ **4.953,93 USD** a 742 sesiones (α=0,025 bilateral, Holm;
+  80 % de potencia). Para detectar los +1.330,82 históricos harían falta
+  **2.447,2 sesiones** (≈ 9,9 años).
 - `L − P1`: el efecto histórico es **negativo** (−510,64); el N80 de
   **61.752,9 sesiones** (≈ 249,7 años) es solo para detectar `|Δ|`, no para
   superioridad de L.
 
 Por tanto, el forward de 36 meses solo puede detectar efectos grandes
-(≈ 4,5–9,5k USD) o certificar riesgo/operación. **No debe presentarse como
-prueba de que la viva o P1 baten a la original.** Si el requisito es probar un
+(≈ 5,0k/10,2k USD para P1/L y 9,5k para L−P1) o certificar riesgo/operación.
+**No debe presentarse como prueba de que la viva o P1 baten a la original.** Si el requisito es probar un
 efecto de ~0,8–1,3k USD con 80 % de potencia, el diseño es inviable en esta
 ventana y no debería ejecutarse como confirmatorio.
 
@@ -92,13 +94,15 @@ En una muestra forward independiente, con el mismo feed, los mismos costes y
 | `P1 − C` expectancy R | apoyo | sin alfa propio |
 
 Holm sobre dos contrastes confirmatorios: el menor p se compara con 0,025 y el
-siguiente con 0,05. El contraste `L − P1` no se usa para rescatar un fallo.
+siguiente con 0,05. Para el cálculo de potencia, ambos se dimensionan al umbral
+conservador α=0,025; el step-down real no cambia. El contraste `L − P1` no se
+usa para rescatar un fallo.
 
 **Justificación del primario:** la decisión inmediata es si el paquete vivo,
 con fill justo, supera a la original. P1 es la comparación limpia de estrategia
 (mismos 5 contratos, SL, TP y entrada), pero no es la configuración que está
 corriendo. Si el objetivo fuese una prueba limpia de la palanca de frecuencia,
-P1 sería el primario; el MDE sigue siendo grande (8,17 años para el efecto
+P1 sería el primario; el MDE sigue siendo grande (9,9 años para el efecto
 histórico), así que el problema de potencia no se resuelve cambiando el orden.
 
 ---
@@ -387,8 +391,10 @@ amplía la ventana ni se mezclan muestras.
   operaciones individuales.
 - **σ_d:** desviación típica muestral (`ddof=1`) de `d(s)` sobre las 362
   sesiones históricas, incluyendo los ceros. No se eliminan días sin trade.
-- **Potencia:** `α=0,05` bilateral, potencia `80 %`, `z_{1-α/2}=1,959964`,
-  `z_{1-β}=0,841621`. Fórmulas:
+- **Potencia:** `α=0,025` bilateral para `L−C` y `P1−C` (umbral conservador
+  de Holm), `α=0,05` para el descriptivo `L−P1`; potencia `80 %`.
+  `z_{1-0,025/2}=2,241403`, `z_{1-0,05/2}=1,959964`, `z_{1-β}=0,841621`.
+  Fórmulas, con el `z` del contraste:
 
 ```text
 N80 = ((z_{1-α/2} + z_{1-β}) · σ_d / |μ|)^2
@@ -424,13 +430,13 @@ replay:** solo se leen estos artefactos persistidos.
 Salida literal del script (bloque delimitado; `--check` lo compara):
 
 <!-- POWER_TABLE_START -->
-| Contraste | Δ total (USD) | μ/día (USD) | σ/día (USD) | N80 (sesiones) | Años | MDE a 742 (USD) | IC95 % | p unilateral |
-|---|---:|---:|---:|---:|---:|---:|---|---:|
-| L − C | +820,18 | +2,265691 | 120,915272 | 22.354,7 | 90,40 | 9.227,56 | [-3.695,94; 5.247,44] | 0,3644 (≤0) |
-| P1 − C | +1.330,82 | +3,676298 | 58,989026 | 2.020,8 | 8,17 | 4.501,70 | [-728,64; 3.633,94] | 0,1076 (≤0) |
-| L − P1 | -510,64 | -1,410608 | 125,121248 | 61.752,9* | 249,71 | 9.548,54 | [-5.190,38; 4.140,44] | 0,4150 (≥0) |
+| Contraste | α | Δ total (USD) | μ/día (USD) | σ/día (USD) | N80 (sesiones) | Años | MDE a 742 (USD) | IC95 % | p unilateral |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| L − C | 0,025 | +820,18 | +2,265691 | 120,915272 | 27.071,7 | 109,47 | 10.154,53 | [-3.695,94; 5.247,44] | 0,3644 (≤0) |
+| P1 − C | 0,025 | +1.330,82 | +3,676298 | 58,989026 | 2.447,2 | 9,90 | 4.953,93 | [-728,64; 3.633,94] | 0,1076 (≤0) |
+| L − P1 | 0,05 | -510,64 | -1,410608 | 125,121248 | 61.752,9* | 249,71 | 9.548,54 | [-5.190,38; 4.140,44] | 0,4150 (≥0) |
 
-\* N80 de L − P1 es para detectar |Δ| con dos colas; no es potencia de superioridad de L, cuyo signo histórico es negativo.
+\* L − P1 es descriptivo a α=0,05; su N80 es para detectar |Δ| con dos colas y no es potencia de superioridad de L, cuyo signo histórico es negativo.
 <!-- POWER_TABLE_END -->
 
 `N80` es el número **total** de sesiones necesarias para 80 % de potencia;
@@ -442,14 +448,14 @@ de §7.1; el cálculo usa doble precisión.
 
 ### 7.4 Lectura
 
-- A 742 sesiones, el forward solo distingue efectos de **≈ 9,2k USD** (L − C),
-  **≈ 4,5k** (P1 − C) o **≈ 9,5k** (L − P1, en valor absoluto). Los deltas
+- A 742 sesiones, el forward solo distingue efectos de **≈ 10,2k USD** (L − C),
+  **≈ 5,0k** (P1 − C) o **≈ 9,5k** (L − P1, en valor absoluto). Los deltas
   históricos (0,82k, 1,33k y −0,51k) quedan por debajo del MDE.
-- Para el efecto histórico de L − C harían falta ~22.355 sesiones (90 años);
-  para P1 − C, ~2.021 sesiones (8,2 años); para L − P1, ~61.753 sesiones
+- Para el efecto histórico de L − C harían falta ~27.072 sesiones (109,5 años);
+  para P1 − C, ~2.447 sesiones (9,9 años); para L − P1, ~61.753 sesiones
   (250 años) solo para detectar `|Δ|`. La ventana de 36 meses no se elige para
   alcanzar potencia; es el máximo operativo razonable.
-- P1 es el contraste con mejor resolución, pero 8,2 años siguen siendo más que
+- P1 es el contraste con mejor resolución, pero 9,9 años siguen siendo más que
   los 3 años del forward. Ninguno de los tres es confirmatorio a 3 años.
 - Un resultado con IC que incluye cero será lo más probable y **no** debe
   interpretarse como “no hay diferencia”: será `INCONCLUSO` por falta de
@@ -457,12 +463,28 @@ de §7.1; el cálculo usa doble precisión.
 - **No se alarga la ventana para cazar potencia.** Si se exige 80 % de
   potencia para 820 USD, este forward no debe ejecutarse como confirmatorio.
 
-### 7.5 IC histórico y discrepancias
+### 7.5 IC histórico de L − C: unidad, método y cuál se usa
 
-El IC previo de `L − C` citado en la auditoría de fills
-(`[−1.865,60, 3.018,68]`, p ≈ 0,501) **no se reproduce** con la serie diaria
-de 362 sesiones. El bootstrap por sesión de este pre-registro, semilla
-`20261201`, da:
+El IC antiguo `[−1.865,60; +3.018,68]` (p bilateral 0,501) **no es un
+bootstrap por sesión ni por operación**: es un **bootstrap de bloques por
+ventana** sobre los seis totales de W1–W6, con unidad = ventana de 6 meses,
+n = 6, 10.000 remuestreos y semilla `20251126`
+(`logs/current_next_open_significance_20261126.json`, SHA-256
+`fe0986222863c2f8bb28974f8965b3708bf00761672c8866079e695505986fd9`). Los
+seis deltas son `[-4,94; -196,92; -773,26; +567,86; +660,46; +566,98]`,
+suman +820,18 y su media bootstrap es 799,53. El p 0,501 es **bilateral**
+(2 × 0,2505); no es comparable con un p unilateral.
+
+El bootstrap de este pre-registro es distinto: unidad = **sesión** (362
+sesiones W1–W6, `d(s)=net_L(s)−net_C(s)`, 0 si no hay operación), pareado
+por fecha, 10.000 remuestreos de sesiones completas, semilla `20261201`,
+percentil 2,5/97,5. Da `[−3.695,94; +5.247,44]`, SE total 2.292,57 y
+p unilateral 0,3644 (bilateral derivado 0,7288).
+
+| Método | Unidad | n | Semilla | IC95 % | p | Uso |
+|---|---|---:|---:|---|---|---|
+| R2-S, bloque por ventana | ventana de 6 meses | 6 | 20251126 | `[−1.865,60; +3.018,68]` | 0,501 bilateral | **legacy / sensibilidad histórica** |
+| Power, sesión pareada | sesión | 362 | 20261201 | `[−3.695,94; +5.247,44]` | 0,3644 unilateral (0,7288 bilateral) | **correcto para el forward** |
 
 | Contraste | IC95 % | SE total | p unilateral |
 |---|---:|---:|---:|
@@ -470,14 +492,22 @@ de 362 sesiones. El bootstrap por sesión de este pre-registro, semilla
 | P1 − C | `[-728,64; 3.633,94]` | 1.107,83 | 0,1076 (≤0) |
 | L − P1 | `[-5.190,38; 4.140,44]` | 2.369,28 | 0,4150 (≥0) |
 
-La diferencia con el IC antiguo es **consistente con un cambio de unidad de
-remuestreo**: el script fija sesiones completas y no remuestrea operaciones.
-Este documento no usa el IC antiguo; fase 0 debe reconciliar el método del IC
-antiguo si se quiere citar. El bloque `not_statistically_significant` del lock P1
+**Cuál es correcto:** el de **sesión**. El endpoint del forward se define
+por sesión (`Δnet = Σ_s d(s)`, `d(s)` pareado, cero si no hay operación) y
+N80/MDE usan `σ_d` sobre esas 362 sesiones. El de 6 ventanas responde a otra
+pregunta —variabilidad entre seis bloques, con n=6—, no estima la
+variabilidad dentro de cada ventana y no puede sostener el MDE ni el N80 del
+forward; además su p es bilateral y no se mezcla con el p unilateral 0,3644.
+Se conserva como traza histórica, no como IC del forward.
+
+El IC de P1 − C y L − P1 es el de la tabla de §7.3. El bloque
+`not_statistically_significant` del lock P1
 (`docs/p1_5_200_210_24_forward.lock.json`, p 0,9978, IC
 `[−2.708,45, 2.540,14]`) tiene un centro de −84,16, compatible con
 `P1 − manual` (−30,68), **no** con `P1 − original` (+1.330,82); tampoco se
-hereda. El IC exacto de P1 − C es el de la tabla anterior.
+hereda. El IC exacto de P1 − C es `[−728,64; +3.633,94]` y su p unilateral
+0,1076; el de L − P1 es `[−5.190,38; +4.140,44]` y su p unilateral 0,4150
+(≥0).
 
 ---
 
@@ -605,7 +635,7 @@ para hacer pasar a L.
   reproduce la latencia ni el slippage real de la config viva con
   `signal_price`.
 - **No hay potencia para los efectos históricos.** El MDE a 742 sesiones es
-  9,2k (L − C), 4,5k (P1 − C) y 9,5k (L − P1, en valor absoluto); los deltas
+  10,2k (L − C), 5,0k (P1 − C) y 9,5k (L − P1, en valor absoluto); los deltas
   históricos son 0,82k, 1,33k y −0,51k. Un IC que incluye cero es lo esperado
   y no prueba ausencia de edge.
 - **Una sola ventana y un solo régimen.** 2026–2029 no cubre otras crisis ni
@@ -664,12 +694,11 @@ Este acto es solo de diseño:
 - No se tocó `profiles/live_8765`, `data/config.json` ni H1.
 - No se creó ventana, perfil, captura, CSV, DB ni análisis.
 - No se ejecutó forward, replay, backtest nuevo ni paper.
-- No se modificaron locks ni documentos existentes.
-- Los únicos artefactos nuevos están en `reports/autoloop/`.
-- El script, este documento, el JSON y el lock se versionan en un commit
-  acotado (`cadb6a2`); el repositorio tiene auto-push y lo publicó en
-  `origin/main`, sin `git push` manual. La corrección de esta nota va en un
-  commit de seguimiento igualmente acotado.
+- Esta revisión actualiza este protocolo, su lock, el generador y el JSON de
+  potencia; no toca el 8765, su config, su DB ni H1.
+- Los únicos archivos modificados están en `reports/autoloop/`.
+- La versión original se versionó en el commit `cadb6a2`; esta revisión no
+  hace commit ni push.
 
 La comprobación final de salud, PID, hashes de config/DB, HEAD y rutas fuera
 de `reports/` se hace al cerrar la misión, no dentro del protocolo.

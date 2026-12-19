@@ -108,11 +108,11 @@ export default function TopBar() {
         <span className={`tb-value ${(risk?.daily_pnl || 0) > 0 ? 'pos' : (risk?.daily_pnl || 0) < 0 ? 'neg' : ''}`}>
           {moneySigned(risk?.daily_pnl || 0)}
         </span>
-        <span className="tb-sub muted">Acumulado {moneySigned(risk?.cum_pnl || 0)}</span>
+        <span className="tb-sub muted">Acumulado histórico {moneySigned(risk?.cum_pnl || 0)}</span>
       </div>
 
       <div className="tb-section tb-dd">
-        <span className="tb-label">Drawdown máx.</span>
+        <span className="tb-label">Drawdown máx. histórico</span>
         <span className="tb-value sm neg">{pct(risk?.max_drawdown_pct || 0, 2)}</span>
         <span className="tb-sub muted">Riesgo abierto {pct(risk?.risk_open_pct || 0, 2)}</span>
       </div>

@@ -1,4 +1,10 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md` (§11, mapa documental).  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Configuración manual del 8765: rentabilidad frente a la original y mejoras priorizadas
+
+> **Nota de hash histórico.** El SHA-256 `9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f` identifica el snapshot histórico de `data/config.json` (10/300/210/24, TP 3, `or_mid`/`close`, `next_open`); en los análisis anteriores al cambio de perfil también fue el hash de la copia entonces viva. No es el hash del perfil vivo actual: `profiles/live_8765/config.json` es `1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c` (8/300/210/24, TP 2, `or_retracement`/`touch`, `signal_price`). Se conservan las cifras y los hashes citados; este documento no se reescribe ni se re-sella.
 
 **Fecha:** 2026-11-25  
 **Objeto:** configuración manual del bot en el puerto 8765 y comparación con la original establecida `5/200/150/12`.  

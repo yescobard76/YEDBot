@@ -306,6 +306,31 @@ export interface DatasetInfo {
   generator_version?: string;
 }
 
+export interface HistoricalSeriesRow {
+  key: 'bruto' | 'neto' | 'neto_doble';
+  label: string;
+  trades: number;
+  net_profit: number;
+  profit_factor: number | null;
+  win_rate: number;
+  wins: number;
+  losses: number;
+}
+
+export interface HistoricalSeries {
+  commission_per_contract_side: number;
+  slippage_ticks: number;
+  series: HistoricalSeriesRow[];
+  breakdown: {
+    bruto: number;
+    commission: number;
+    slippage: number;
+    entry_price: number;
+    neto: number;
+    neto_doble: number;
+  };
+}
+
 export interface Snapshot {
   server_time: number;
   status: 'running' | 'paused' | 'stopped';
@@ -361,6 +386,7 @@ export interface Snapshot {
     initial_capital: number;
   };
   stats: Stats;
+  historical_series: HistoricalSeries;
   day_stats: Stats;
   recent_trades: Trade[];
   ambiguous_bars: {
@@ -377,6 +403,12 @@ export interface Snapshot {
   };
   config: Record<string, unknown>;
   settings: Record<string, any>;
+  config_sha256: string | null;
+  paper_current: {
+    config_sha256: string | null;
+    trades: number;
+    stats: Stats;
+  };
 }
 
 export interface ForwardValidationMetrics {

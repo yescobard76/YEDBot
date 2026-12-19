@@ -5,6 +5,8 @@
 **Naturaleza:** nota de alineación; **no es un lock**, no crea captura, no modifica perfiles, configuración, DB, holdout ni los documentos/locks existentes.  
 **Decisión:** el filtro `risk.min_stop_or_ratio=0,25` **queda descartado** para el forward. El estudio se reorienta a una comparación de frecuencia: **original como control** y **P1 sin filtro como challenger**.
 
+**Actualización 2026-11-26:** el pre-registro queda materializado en `docs/p1_5_200_210_24_forward.lock.json` y `docs/P1_5_200_210_24_FORWARD.md`, con estado `pre_registered_not_executed` y `can_execute=false`. No se ha ejecutado nada; esta nota sigue siendo la decisión de brazos y el lock no autoriza LIVE.
+
 > Los planes `docs/VALIDACION_FILTRO_STOP_OR.md` y `docs/P2_FILTRO_STOP_OR_FORWARD.md` siguen existiendo como artefactos históricos congelados. No se editan porque sus SHA-256 están registrados en sus locks. Esta nota los sustituye **solo para la decisión de qué forward se quiere hacer**; no reescribe su historia ni reutiliza sus resultados como validación.
 
 ---

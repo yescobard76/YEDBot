@@ -7,12 +7,14 @@ IBKR, Rithmic) pueda sustituirlo sin tocar estrategia ni UI.
 
 from __future__ import annotations
 
+import math
 import time
 import uuid
 from typing import Callable
 
 from .config import Settings
 from .models import Order, Position, Signal, TradeRecord
+from .risk import RiskManager
 from .timeutil import et_minutes, hm_to_minutes
 
 
@@ -26,10 +28,23 @@ class ExecutionEngine:
         settings: Settings,
         emit: Callable[[str, str, str, dict | None], None] | None = None,
         mode: str = "paper",
+        equity_source: Callable[[], float] | None = None,
     ) -> None:
         self.settings = settings
         self.emit = emit or (lambda *a, **k: None)
         self.mode = mode
+        self.equity_source = equity_source
+        self._risk = RiskManager(settings)
+        # M2: en paper/live el sizing al fill exige la equity real de la
+        # cuenta. Reconstruirla con los trades de la sesión infravalora el
+        # capital tras un reinicio y dimensiona de más.
+        if mode != "backtest" and settings.risk.size_at_fill and equity_source is None:
+            raise ValueError(
+                "risk.size_at_fill en modo live/paper requiere equity_source "
+                "(equity real de la cuenta)"
+            )
+        # M2: cancelaciones al fill con qty 0, auditables una a una (gate E6).
+        self.size_at_fill_zero: list[dict] = []
         self.position: Position | None = None
         self.pending_entry: Signal | None = None
         self.pending_orders: list[Order] = []
@@ -57,6 +72,25 @@ class ExecutionEngine:
 
     def open_risk(self) -> float:
         return self.position.risk_amount if self.position else 0.0
+
+    def current_equity(self) -> float:
+        """Equity anterior al trade; en backtest, la simulada por la corrida."""
+        if self.equity_source is not None:
+            equity = float(self.equity_source())
+            if not math.isfinite(equity) or equity <= 0:
+                raise RuntimeError(
+                    f"equity_source no válida para sizing ({equity!r}): "
+                    "se aborta el sizing"
+                )
+            return equity
+        if self.mode != "backtest":
+            raise RuntimeError(
+                f"risk.size_at_fill sin equity real en modo {self.mode!r}: "
+                "se aborta el sizing"
+            )
+        return float(self.settings.risk.initial_capital) + sum(
+            trade.pnl for trade in self.closed_trades
+        )
 
     # -------------------------------------------------------------------- entry
     def arm(self, signal: Signal) -> None:
@@ -151,17 +185,46 @@ class ExecutionEngine:
         price = base + slip if sig.direction == "long" else base - slip
         price = round(price / self.tick) * self.tick
 
+        stop_ticks = abs(price - sig.stop) / self.tick
         qty = sig.qty
+        planned_qty = qty
+        if self.settings.risk.size_at_fill:
+            # M2: el tamaño se decide con el stop efectivo del fill, no con el
+            # de la señal. La equity es la anterior al trade (sin look-ahead).
+            equity = self.current_equity()
+            qty_fill, _, _ = self._risk.size(equity, stop_ticks)
+            if qty_fill < 1:
+                self._cancel_size_at_fill_zero(sig, bar.ts, price, stop_ticks, equity)
+                return
+            qty = qty_fill
+        else:
+            # El sizing de la señal usa el stop de la señal. Si el fill se
+            # aleja, el riesgo efectivo supera el %. Se recorta al presupuesto
+            # de la señal para respetar el riesgo por operación.
+            budget = float(sig.risk_amount) or (
+                sig.qty
+                * abs(sig.entry_price - sig.stop)
+                / self.tick
+                * self.settings.execution.tick_value
+            )
+            per_contract = stop_ticks * self.settings.execution.tick_value
+            max_qty = math.floor(budget / per_contract) if per_contract > 0 else 0
+            qty = min(sig.qty, max_qty)
+            if qty < 1:
+                self._cancel_size_at_fill_zero(
+                    sig, bar.ts, price, stop_ticks, self.current_equity()
+                )
+                return
         # El ratio modela el fill inicial, no cada tranche: el remanente se
         # llena entero para que la posición alcance el tamaño planificado.
         partial = (
             self.settings.execution.simulate_partial_fills
+            and not self.settings.risk.size_at_fill
             and qty >= 2
             and not sig.meta.get("partial")
         )
         filled_qty = max(1, int(qty * self.settings.execution.partial_fill_ratio)) if partial else qty
 
-        stop_ticks = abs(price - sig.stop) / self.tick
         # ``risk_amount`` de la posición es el riesgo efectivo al fill. El
         # planificado se conserva en ``meta`` para poder comparar ambos.
         risk_amount = round(filled_qty * stop_ticks * self.settings.execution.tick_value, 2)
@@ -198,7 +261,7 @@ class ExecutionEngine:
             mode=self.mode,
             meta={
                 **sig.meta,
-                "planned_qty": qty,
+                "planned_qty": planned_qty,
                 "planned_risk_amount": sig.risk_amount,
                 "signal_entry": sig.entry_price,
             },
@@ -238,6 +301,34 @@ class ExecutionEngine:
             f"Entrada ejecutada {sig.direction} {filled_qty} @ {price:.2f} · SL {sig.stop:.2f} · TP {sig.target:.2f}",
             {"signal_id": sig.id},
         )
+
+    def _cancel_size_at_fill_zero(
+        self,
+        sig: Signal,
+        ts: int,
+        price: float,
+        stop_ticks: float,
+        equity: float,
+    ) -> None:
+        """M2: cancela la entrada si el stop al fill deja qty < 1.
+
+        No se abre con 1 contrato y la señal no se re-arma; el slot queda
+        libre. El registro alimenta E6 y las sustituciones de slot.
+        """
+        self.size_at_fill_zero.append(
+            {
+                "signal_id": sig.id,
+                "ts": ts,
+                "fill_eff": round(price, 2),
+                "stop": round(sig.stop, 2),
+                "stop_ticks_fill": round(stop_ticks, 4),
+                "planned_qty": sig.qty,
+                "qty": 0,
+                "equity": round(equity, 2),
+                "fill_status": "size_at_fill_zero",
+            }
+        )
+        self._cancel_pending_entry("size_at_fill_zero: qty 0 al fill")
 
     def _manage_position(self, bar) -> None:
         pos = self.position

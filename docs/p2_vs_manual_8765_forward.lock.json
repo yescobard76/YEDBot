@@ -5,8 +5,18 @@
   "version": "1.0",
   "created": "2026-11-24",
   "status": "pre_registered_not_executed",
+  "historical": true,
+  "benchmark_scope": {
+    "kind": "historical_manual",
+    "settings": "10/300/210/24",
+    "historical_config_path": "data/config.json",
+    "historical_config_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "current_live_config_path": "profiles/live_8765/config.json",
+    "current_live_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "is_current_live": false
+  },
   "hypothesis_id": "H-P2-VS-MANUAL-8765-FORWARD",
-  "title": "Pre-registro forward de P2 10/200/210/24 frente al manual vivo 8765 10/300/210/24",
+  "title": "Pre-registro forward de P2 10/200/210/24 frente al manual histórico 8765 10/300/210/24 (no la viva 8/300)",
   "relation_to_existing_plans": {
     "separate_hypothesis": true,
     "modifies_existing_documents_or_locks": false,
@@ -22,13 +32,18 @@
   "arms": {
     "M": {
       "id": "M",
-      "label": "Manual 8765",
-      "role": "live_benchmark",
+      "label": "Manual 8765 histórico 10/300",
+      "role": "historical_benchmark",
+      "historical": true,
       "config_path": "data/config.json",
       "profile_copy": "profiles/live_8765/config.json",
       "config_sha256": "d3cff10d7842af4ab29c571c1fb8554841dfc128b9454df55eb53933286dcd10",
       "config_file_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
       "profile_copy_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+      "profile_copy_is_current": false,
+      "profile_copy_scope": "historical_snapshot",
+      "historical_sha256_scope": "9bf4f9c7... identifica el manual 10/300/210/24 pre-registrado; el perfil vivo 8/300/210/24 actual es 1b981d...",
+      "current_live_8765_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
       "read_only": true,
       "management": "none",
       "settings": {
@@ -507,7 +522,7 @@
     ]
   },
   "notes": [
-    "El benchmark es el manual vivo 10/300/210/24, no la configuracion original 5/200/150/12.",
+    "El benchmark es el manual histórico 10/300/210/24 de data/config.json, no la viva actual 8/300/210/24 (1b981d...), ni la configuracion original 5/200/150/12.",
     "P2 rechaza senales con stop >200; por eso M/C no es un contraste pareado.",
     "El filtro 0.25 no se activa en ningun brazo.",
     "El forward no ejecuta ni lee el holdout.",

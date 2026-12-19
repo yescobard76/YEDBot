@@ -1,0 +1,606 @@
+{
+  "schema": "manual-exclusion-1200-1400-forward-lock-v1",
+  "protocol": "docs/EXCL_1200_1400_FORWARD.md",
+  "protocol_sha256": "e35bccb49a6299a507f7ba9474360fdb8a4da9e7be4650d1468aed3ab73a393c",
+  "created": "2026-11-26",
+  "status": "pre_registered_not_executed",
+  "hypothesis_id": "H-MANUAL-EXCL-1200-1400-FORWARD",
+  "title": "Validación forward de la exclusión horaria 12:00-14:00 sobre la base manual 10/300/210/24",
+  "base_profile": {
+    "path": "data/config.json",
+    "file_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "canonical_sha256": "d3cff10d7842af4ab29c571c1fb8554841dfc128b9454df55eb53933286dcd10",
+    "identical_copy": null,
+    "live_8765_config_path": "profiles/live_8765/config.json",
+    "live_8765_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "description": "Base manual de investigación: max_contracts=10, max_sl_ticks=300, setup_validity_minutes=210, retest_tolerance_ticks=24, TP=3R, signal_mode=next_open, sin exclusiones, min_stop_or_ratio=0,0, live_enabled=false. NO es la configuración viva del 8765 (8/300, TP=2, signal_price); esa configuración no forma parte de este lock y no se modifica."
+  },
+  "execution_gate": {
+    "can_execute": false,
+    "phase0_implementation_authorized": false,
+    "requires_new_execution_lock": true,
+    "reasons": [
+      "No existe captura prospective diaria; CSVFeed reproduce un CSV estático.",
+      "server/market/databento_fetch.py fija QUARTERS/EXPECTED_CODES en H25-Z26 (24 contratos); este forward exige Z26-Z29 (39 contratos, 36 rolls). Hay que parametrizar el universo; añadir H27-Z29 a la lista global daría 60, no 39.",
+      "DATABENTO_API_KEY no está configurada.",
+      "No existe preflight ni runner de análisis one-shot para este lock.",
+      "No existe el CSV forward ni el directorio de salida.",
+      "La ventana 2026-12-01_p1_filter025 no se reutiliza: su captura es un esqueleto con 0 sesiones y su código T0 (6e23d4c6...) no coincide con el actual (998fd6ce...).",
+      "Este lock es de solo pre-registro: no interviene el 8765, no modifica data/config.json ni profiles/live_8765/config.json y no autoriza paper ni LIVE.",
+      "Pre-registro de contingencia: no asigna forward dedicado, no ejecuta ningun brazo y no promueve la candidata; can_execute sigue en false."
+    ],
+    "forward_allocation": "contingency_only_not_dedicated"
+  },
+  "hypothesis": "En una muestra forward independiente, la base manual 10/300/210/24 con exclusión de entradas 12:00-14:00 ET tiene mayor esperanza en R que la misma base sin exclusión, el cohorte horario excluido tiene R total <= 0, y la mejora se sostiene en al menos 5 de 6 bloques con costes exactos y con coste x2, sin degradar drawdown, concentración ni participación.",
+  "arms": {
+    "control": {
+      "id": "C",
+      "label": "Manual 10/300 sin exclusión",
+      "profile": "data/config.json",
+      "risk.entry_exclusion_start": "",
+      "risk.entry_exclusion_end": "",
+      "risk.min_stop_or_ratio": 0.0
+    },
+    "treatment": {
+      "id": "T",
+      "label": "Manual 10/300 con exclusión 12:00-14:00",
+      "profile": "data/config.json",
+      "risk.entry_exclusion_start": "12:00",
+      "risk.entry_exclusion_end": "14:00",
+      "risk.min_stop_or_ratio": 0.0
+    }
+  },
+  "only_change": "risk.entry_exclusion_start and risk.entry_exclusion_end",
+  "only_change_detail": {
+    "risk.entry_exclusion_start": {
+      "control": "",
+      "treatment": "12:00"
+    },
+    "risk.entry_exclusion_end": {
+      "control": "",
+      "treatment": "14:00"
+    }
+  },
+  "frozen": {
+    "profile": "data/config.json",
+    "settings": {
+      "strategy.setup_validity_minutes": 210,
+      "strategy.retest_tolerance_ticks": 24,
+      "risk.risk_per_trade_pct": 1.0,
+      "risk.max_sl_ticks": 300,
+      "risk.max_contracts": 10,
+      "risk.initial_capital": 25000.0,
+      "risk.min_stop_or_ratio_control": 0.0,
+      "risk.min_stop_or_ratio_treatment": 0.0,
+      "risk.entry_exclusion_start_control": "",
+      "risk.entry_exclusion_start_treatment": "12:00",
+      "risk.entry_exclusion_end_control": "",
+      "risk.entry_exclusion_end_treatment": "14:00",
+      "live.live_enabled": false
+    },
+    "execution_costs": {
+      "exact": {
+        "commission_per_side": 0.62,
+        "slippage_ticks_per_side": 1,
+        "tick_value": 0.5
+      },
+      "stress_x2": {
+        "commission_per_side": 1.24,
+        "slippage_ticks_per_side": 2,
+        "tick_value": 0.5
+      },
+      "note": "El régimen exacto es el primario; el x2 es la puerta P6. Ambos se ejecutan sobre el mismo dataset y los mismos timestamps."
+    },
+    "feed_overrides_common_to_both_arms": {
+      "provider": "csv",
+      "csv_path": "reports/backtest/excl_1200_1400_forward/bars_forward.csv",
+      "series_mode": "raw",
+      "exclude_roll_sessions": true,
+      "loop_sessions": false
+    },
+    "note": "El perfil manual de backtest usa data/bars.csv y adjusted; el forward usa raw. El override de feed es idéntico en ambos brazos. No hay ninguna otra diferencia entre brazos."
+  },
+  "sample": {
+    "kind": "prospective_capture_forward_replay",
+    "status": "pending",
+    "start": "2026-12-01",
+    "end": "2029-11-30",
+    "calendar_sessions": 754,
+    "roll_sessions": 12,
+    "evaluated_sessions": 742,
+    "blocks": [
+      {
+        "id": "F1",
+        "start": "2026-12-01",
+        "end": "2027-05-31",
+        "calendar_sessions": 124,
+        "roll_sessions": 2,
+        "evaluated_sessions": 122
+      },
+      {
+        "id": "F2",
+        "start": "2027-06-01",
+        "end": "2027-11-30",
+        "calendar_sessions": 127,
+        "roll_sessions": 2,
+        "evaluated_sessions": 125
+      },
+      {
+        "id": "F3",
+        "start": "2027-12-01",
+        "end": "2028-05-31",
+        "calendar_sessions": 125,
+        "roll_sessions": 2,
+        "evaluated_sessions": 123
+      },
+      {
+        "id": "F4",
+        "start": "2028-06-01",
+        "end": "2028-11-30",
+        "calendar_sessions": 127,
+        "roll_sessions": 2,
+        "evaluated_sessions": 125
+      },
+      {
+        "id": "F5",
+        "start": "2028-12-01",
+        "end": "2029-05-31",
+        "calendar_sessions": 124,
+        "roll_sessions": 2,
+        "evaluated_sessions": 122
+      },
+      {
+        "id": "F6",
+        "start": "2029-06-01",
+        "end": "2029-11-30",
+        "calendar_sessions": 127,
+        "roll_sessions": 2,
+        "evaluated_sessions": 125
+      }
+    ],
+    "burn_in": {
+      "start": "2026-11-23",
+      "end": "2026-11-30",
+      "excluded_from_analysis": true
+    },
+    "expected_counts": {
+      "baseline_trades": 148,
+      "eligible_trades": 94,
+      "rejected_trades": 54,
+      "treatment_trades": 94,
+      "basis": "Manual: 72/362 = 19,9%; manual+exclusión: 46/362 = 12,7%; cohorte excluido: 26/72 = 36,1% del baseline; 742 sesiones. Estimación de trabajo; el split exacto se calcula al analizar."
+    },
+    "minimums": {
+      "evaluated_sessions_min": 720,
+      "max_missing_month_share_pct": 20.0,
+      "max_consecutive_missing_sessions": 5,
+      "baseline_trades_min": 100,
+      "eligible_trades_min": 55,
+      "rejected_trades_min": 35,
+      "treatment_trades_min": 55,
+      "blocks_with_minimum": 5,
+      "block_baseline_min": 10,
+      "block_treatment_min": 4,
+      "treatment_shorts_min": 5
+    },
+    "cohort_definitions": {
+      "baseline": "Todas las operaciones del brazo control, sin exclusión horaria.",
+      "eligible": "Operaciones del brazo tratamiento con entry_ts fuera de [12:00,14:00) ET.",
+      "rejected": "Operaciones baseline con entry_ts en [12:00,14:00) ET.",
+      "partition": "baseline = eligible + rejected; intersección vacía."
+    },
+    "forbidden": [
+      {
+        "id": "W1-W6",
+        "start": "2025-01-10",
+        "end": "2026-06-30",
+        "reason": "Muestra usada para descubrir y elegir la exclusión; in-sample."
+      },
+      {
+        "id": "H1",
+        "start": "2026-07-01",
+        "end": "2026-10-30",
+        "reason": "Holdout sellado por el protocolo v1.2."
+      },
+      {
+        "id": "EXTERNAL_2024",
+        "start": "2024-01-02",
+        "end": "2024-12-30",
+        "reason": "Reservado por H-CONT-SELECTIVA-2024; no es independiente."
+      },
+      {
+        "id": "PILOT_10",
+        "start": "2025-01-16",
+        "end": "2025-01-30",
+        "reason": "Solapa W1-W6; no es independiente."
+      },
+      {
+        "id": "BURN_IN",
+        "start": "2026-11-23",
+        "end": "2026-11-30",
+        "reason": "Solo plomería de captura; excluido del análisis."
+      }
+    ]
+  },
+  "data_capture": {
+    "provider": "databento",
+    "dataset": "GLBX.MDP3",
+    "schema": "ohlcv-1m",
+    "roots": [
+      "MNQ",
+      "NQ",
+      "ES"
+    ],
+    "series_mode": "raw",
+    "timezone": "America/New_York",
+    "contracts_per_root": [
+      "Z26",
+      "H27",
+      "M27",
+      "U27",
+      "Z27",
+      "H28",
+      "M28",
+      "U28",
+      "Z28",
+      "H29",
+      "M29",
+      "U29",
+      "Z29"
+    ],
+    "contracts_total": 39,
+    "rolls_total": 36,
+    "roll_sessions_total": 12,
+    "roll_dates": [
+      "2026-12-10",
+      "2027-03-11",
+      "2027-06-09",
+      "2027-09-09",
+      "2027-12-09",
+      "2028-03-09",
+      "2028-06-08",
+      "2028-09-07",
+      "2028-12-07",
+      "2029-03-08",
+      "2029-06-07",
+      "2029-09-13"
+    ],
+    "capture_after_close_et": "16:05",
+    "same_day_only": true,
+    "allow_backfill": false,
+    "allow_synthetic": false,
+    "allow_adjusted_series": false,
+    "per_session_manifest": true,
+    "append_only": true,
+    "capture_shared_with": "docs/manual_filter_stop_or_025.lock.json",
+    "capture_share_note": "Misma ventana y mismo universo que el lock del filtro 0,25 sobre la manual. La misma captura validada puede alimentar ambos locks, pero cada uno se ata al sha256 del dataset y analiza por separado. No se comparten análisis, puertas ni resultados."
+  },
+  "analysis": {
+    "primary": {
+      "id": "E1",
+      "name": "delta_expectancy_r_treatment_vs_control",
+      "formula": "mean(r_multiple | arm = T) - mean(r_multiple | arm = C)",
+      "unit": "trade",
+      "cluster": "session",
+      "effect_min_r": 0.1,
+      "treatment_mean_min_r": 0.2,
+      "why_r_not_usd": "La exclusión horaria no debe confundirse con un cambio de tamaño ni con el filtro de ratio. R normaliza el riesgo y elimina ese confundido; el USD queda como métrica secundaria y de cartera."
+    },
+    "secondary": {
+      "delta_total_r": "sum(r_multiple | T) - sum(r_multiple | C)",
+      "rejected_cohort_r": "sum(r_multiple | entry_ts in [12:00,14:00) ET)",
+      "usd_metrics": [
+        "net_profit",
+        "profit_factor",
+        "max_drawdown",
+        "max_drawdown_pct"
+      ],
+      "block_consistency": "delta_r > 0 en >= 5/6 bloques",
+      "concentration": [
+        "drop_best_3_total_r",
+        "drop_best_month_total_r",
+        "top_trade_share_gross_r"
+      ],
+      "cost_stress": "repetir con coste x2 (1,24/lado, 2 ticks)"
+    },
+    "bootstrap": {
+      "method": "session_cluster_percentile",
+      "resamples": 10000,
+      "seed": 20261125,
+      "confidence": 0.95,
+      "min_valid_resamples": 9500,
+      "p_value": "one_sided_h0_delta_le_zero"
+    },
+    "gates": {
+      "integrity": [
+        "I1_protocol_lock_profile_hashes",
+        "I2_all_sessions_inside_allowed_window",
+        "I3_dataset_39_contracts_36_rolls_12_roll_sessions",
+        "I4_prospective_capture_manifest_no_backfill",
+        "I5_arms_differ_only_in_entry_exclusion_start_end",
+        "I6_entry_time_valid_and_partition_complete_for_100pct_baseline_trades",
+        "I7_no_lookahead_in_ratio",
+        "I8_deterministic_replay_10pct_sessions",
+        "I9_one_shot_analysis_output_absent"
+      ],
+      "sample": {
+        "S1": ">=720/742 evaluated sessions; no month <80%; no gap >5 consecutive",
+        "S2": ">=100 baseline trades",
+        "S3": ">=55 eligible and >=35 rejected in the baseline cohort",
+        "S4": ">=55 treatment trades",
+        "S5": ">=5/6 blocks with baseline >=10 and treatment >=4",
+        "S6": ">=5 treatment shorts; otherwise inconclusive_short"
+      },
+      "efficacy": {
+        "E1": "delta_r >= +0.10 R",
+        "E2": "session-cluster bootstrap 95% lower bound > 0",
+        "E3": "mean_r_treatment >= +0.20 R"
+      },
+      "portfolio": {
+        "P1": "sum_r_rejected <= 0",
+        "P2": "r_profit_factor_treatment >= 1.25",
+        "P3": "treatment USD drawdown <= min(2000, baseline USD drawdown) and treatment R drawdown <= min(8 R, baseline R drawdown)",
+        "P4": "delta_r > 0 in >=5/6 blocks",
+        "P5": "drop_best_3_total_r > 0, drop_best_month_total_r > 0, top_trade_share_gross_r <= 50%",
+        "P6": "cost stress x2: mean_r_treatment > 0 and r_profit_factor_treatment >= 1.10",
+        "P7": "treatment trades in >=12/36 months; max consecutive zero months <=4",
+        "P8": "if >=5 treatment shorts: short mean R >=0 and short total R >=0; else inconclusive_short",
+        "P9": "treatment total R >= baseline total R and treatment USD drawdown <= baseline USD drawdown"
+      }
+    },
+    "decision": {
+      "pass": "all I, S, E and P gates pass",
+      "fail": "I and S pass and at least one E/P gate fails with clear negative evidence",
+      "inconclusive": "I or S fails; or E2 includes zero without clear negative evidence and other gates do not fail; or fewer than 5 treatment shorts",
+      "no_promotion_on_fail_or_inconclusive": true,
+      "pass_does_not_authorize_live": true
+    },
+    "no_interim_efficacy_look": true,
+    "no_parameter_search": true,
+    "no_placebo_timing": true,
+    "no_multiple_comparisons_correction": true
+  },
+  "in_sample_motivation": {
+    "role": "in_sample_motivation_not_validation",
+    "delta_not_significant": true,
+    "manual_exact": {
+      "trades": 72,
+      "net_profit": 2022.94,
+      "profit_factor": 1.22,
+      "max_drawdown": 2891.66,
+      "avg_r": 0.18,
+      "source": "reports/autoloop/bootstrap_delta_candidates_20261126.json"
+    },
+    "treatment_exact": {
+      "trades": 46,
+      "net_profit": 3500.94,
+      "profit_factor": 1.65,
+      "max_drawdown": 1835.3,
+      "avg_r": 0.4,
+      "source": "reports/autoloop/bootstrap_delta_candidates_20261126.json"
+    },
+    "manual_costx2": {
+      "trades": 72,
+      "net_profit": 1436.88,
+      "profit_factor": 1.15,
+      "max_drawdown": 3023.82,
+      "avg_r": 0.16,
+      "source": "reports/autoloop/bootstrap_delta_candidates_20261126.json"
+    },
+    "treatment_costx2": {
+      "trades": 46,
+      "net_profit": 3186.38,
+      "profit_factor": 1.58,
+      "max_drawdown": 1880.1,
+      "avg_r": 0.38,
+      "source": "reports/autoloop/bootstrap_delta_candidates_20261126.json"
+    },
+    "delta_net": {
+      "exact": 1478.0,
+      "costx2": 1749.5
+    },
+    "delta_ops": -26,
+    "delta_avg_r": {
+      "exact": 0.22,
+      "costx2": 0.22
+    },
+    "bootstrap": {
+      "source": "reports/autoloop/bootstrap_delta_candidates_20261126.json",
+      "method": "session_cluster_percentile",
+      "resamples": 10000,
+      "seed": 20250102,
+      "ci95": {
+        "exact": [
+          -1275.88,
+          4157.26
+        ],
+        "costx2": [
+          -993.33,
+          4460.26
+        ]
+      },
+      "p_two_sided": {
+        "exact": 0.2794,
+        "costx2": 0.208
+      },
+      "ci_includes_zero": {
+        "exact": true,
+        "costx2": true
+      }
+    },
+    "reality_check": {
+      "source": "reports/autoloop/reality_check_25.json",
+      "family_n": 25,
+      "p_value": 0.547,
+      "bonferroni_p": 1.0,
+      "note": "La candidata es la mejor nominal de 25, pero no supera ninguna puerta de selección múltiple."
+    },
+    "positive_windows": {
+      "count": 4,
+      "total": 6,
+      "exact": 4,
+      "costx2": 4
+    },
+    "best_block_share_of_delta_pct": {
+      "exact": 63.22,
+      "costx2": 55.51
+    },
+    "rejected_cohort": {
+      "trades_removed": 26,
+      "share_of_baseline_pct": 36.1,
+      "note": "El P1 forward exige que este cohorte tenga R total <= 0; no se ha medido en forward."
+    },
+    "gate_status": "NOT_EXECUTED",
+    "caution": "Delta historico NO significativo: IC95% incluye cero en ambos regimenes, p bilateral 0,2794/0,2080, p individual recienteado 0,2838 y Reality Check de familia p=0,5470; Bonferroni 1,0. Solo 4/6 ventanas positivas y mas de la mitad del delta en un bloque. La LOO (6/6 retiradas conservan delta positivo; peor margen 543,68 exacto y 778,36 x2) solo muestra que el signo no depende de una ventana. Es motivacion in-sample, no validacion, no autoriza LIVE, no asigna forward dedicado y no se ejecuta en este lock.",
+    "selection_context": {
+      "best_positioned_by": [
+        "individual_p_two_sided",
+        "leave_one_window_out"
+      ],
+      "best_positioned_by_p_and_loo": true,
+      "statistically_significant": false,
+      "p_individual_two_sided": {
+        "reality_check_recentered": 0.2838,
+        "bootstrap_blocks": 0.2794
+      },
+      "p_family_reality_check_n25": 0.547,
+      "bonferroni_p_n25": 1.0,
+      "ci95_delta_net_includes_zero": {
+        "exact": true,
+        "costx2": true
+      },
+      "leave_one_window_out": {
+        "exact": {
+          "survives_every_window_removed": true,
+          "worst_margin": 543.68
+        },
+        "costx2": {
+          "survives_every_window_removed": true,
+          "worst_margin": 778.36
+        }
+      },
+      "promotion_status": "not_promoted",
+      "note": "Ser la mejor situada por p y LOO no equivale a significación ni a promoción."
+    }
+  },
+  "separation_from_existing_protocol": {
+    "existing_locks": [
+      "docs/filtro_stop_or_forward.lock.json",
+      "docs/manual_filter_stop_or_025.lock.json",
+      "docs/p2_filtro_stop_or_forward.lock.json",
+      "docs/p2_be_1r_forward.lock.json",
+      "docs/p2_vs_manual_8765_forward.lock.json"
+    ],
+    "existing_lock_modified": false,
+    "threshold_source": {
+      "lock": "docs/manual_filter_stop_or_025.lock.json",
+      "lock_sha256": "9b172eca1154cae9b29e6c05cc24eb8f519b150f6290393e2c0d63e4ae6d006d",
+      "protocol": "docs/MANUAL_FILTER_STOP_OR_025_FORWARD.md",
+      "protocol_sha256": "cecbebc5b69e5b051dc2dc48a7c4d32892a27ec35e2750b8c1c8d34f68c95047",
+      "relation": "Misma base manual 10/300/210/24 y los mismos umbrales E1-E3, S1-S6, P1-P9 y bootstrap. Cambia el lever: min_stop_or_ratio=0,25 -> exclusion horaria 12:00-14:00; el cohorte rechazado por ratio se sustituye por el cohorte horario excluido."
+    },
+    "other_locks_note": "El lock del filtro sobre la config original usa otra base (5/200/150/12); el de P2 usa max_sl_ticks=200; el de BE usa otro lever; el de P2 vs manual no aplica este filtro. No se mezclan resultados.",
+    "shared_capture_allowed": true,
+    "shared_capture_with": "docs/manual_filter_stop_or_025.lock.json",
+    "shared_capture_note": "Misma ventana y mismo universo. La captura validada puede compartirse, pero cada lock se ata al sha256 del dataset y analiza por separado.",
+    "reopens_prior_decision": false,
+    "no_8765_interaction": true,
+    "no_config_change": true,
+    "no_holdout_access": true
+  },
+  "one_shot": {
+    "analysis_output": "reports/backtest/excl_1200_1400_forward/analysis.json",
+    "must_not_exist_before_start": true,
+    "efficacy_analyses_allowed": 1,
+    "rerun_only_for_technical_failure_before_metrics": true,
+    "output_hash_required": true
+  },
+  "no_live_authorization": true,
+  "no_sample_substitution": true,
+  "no_8765_interaction": true,
+  "holdout_access": false,
+  "notes": "Lock de diseno, pre-registrado como contingencia y NO ejecutado. No se ha leido ninguna barra forward, no se ha ejecutado ningun paper, no se ha creado el CSV de captura y no se ha tocado data/config.json, profiles/live_8765/config.json, la DB, el proceso del 8765 ni el holdout. La base es la manual de investigacion 10/300/210/24, no la viva 8/300. La candidata es la mejor situada por p individual y LOO, pero el delta in-sample NO es significativo (IC95 contiene cero, p 0,2794/0,2080; Reality Check p 0,5470; Bonferroni 1,0). El lock no la promueve por si solo, no asigna forward dedicado y PASS no autoriza LIVE. La ejecucion requiere un lock de ejecucion posterior y la fase 0 de captura/preflight.",
+  "lock_version": "1.1",
+  "protocol_sha256_previous": "918c8729b5f60b3d31fd8b8cad82110a166fb2d1439dd30f4131040b245738fd",
+  "amended": "2026-11-26",
+  "amendment_note": "Congela explícitamente la evidencia de selección: mejor situada por p individual y LOO, sin significación, y sin promoción. No se ejecuta ni se asigna forward dedicado.",
+  "selection_evidence": {
+    "family_size": 25,
+    "best_positioned_by": [
+      "individual_p_two_sided",
+      "leave_one_window_out"
+    ],
+    "best_positioned_by_p_and_loo": true,
+    "statistically_significant": false,
+    "promotes_candidate": false,
+    "promotion_status": "not_promoted",
+    "forward_allocation": "contingency_only_not_dedicated",
+    "p_individual_two_sided": {
+      "reality_check_recentered": 0.2838,
+      "bootstrap_blocks": 0.2794,
+      "note": "Dos métodos/estadísticos distintos; ambos >0,05. No se elige el más favorable."
+    },
+    "p_family_reality_check_n25": 0.547,
+    "bonferroni_p_n25": 1.0,
+    "ci95_delta_net": {
+      "exact": [
+        -1275.88,
+        4157.26
+      ],
+      "costx2": [
+        -993.33,
+        4460.26
+      ],
+      "both_include_zero": true
+    },
+    "leave_one_window_out": {
+      "exact": {
+        "windows_removed": 6,
+        "survives_every_window_removed": true,
+        "worst_margin": 543.68,
+        "delta_without_window": {
+          "W1": 1984.18,
+          "W2": 1539.2,
+          "W3": 1128.98,
+          "W4": 1253.8,
+          "W5": 940.16,
+          "W6": 543.68
+        }
+      },
+      "costx2": {
+        "windows_removed": 6,
+        "survives_every_window_removed": true,
+        "worst_margin": 778.36,
+        "delta_without_window": {
+          "W1": 2160.36,
+          "W2": 1766.9,
+          "W3": 1351.46,
+          "W4": 1514.6,
+          "W5": 1175.82,
+          "W6": 778.36
+        }
+      },
+      "note": "LOO in-sample: dice que el signo no depende de una sola ventana; no es significación ni validación forward."
+    },
+    "positive_windows": {
+      "count": 4,
+      "total": 6,
+      "exact": 4,
+      "costx2": 4,
+      "best_window_share_pct": {
+        "exact": 63.22,
+        "costx2": 55.51
+      }
+    },
+    "conclusion": "Mejor situada por p individual y LOO de la familia, pero sin significación (RC p=0,5470; Bonferroni=1,0; IC95 del delta incluye cero). El lock no la promueve por sí solo."
+  },
+  "promotion": {
+    "status": "not_promoted",
+    "reason": "Mejor posición nominal y LOO, pero sin significación estadística; el pre-registro no es una promoción.",
+    "forward_allocation": "contingency_only_not_dedicated",
+    "no_live_authorization": true,
+    "pass_does_not_authorize_live": true,
+    "pass_is_necessary_but_not_sufficient_for_adoption": true,
+    "requires_new_decision_after_forward": true
+  }
+}

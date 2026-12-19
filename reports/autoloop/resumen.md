@@ -1,15 +1,19 @@
+> **OBSOLETO — 2026-11-28.** Sustituido por `reports/autoloop/INFORME_FINAL_8765_MANUAL_VS_ORIGINAL_20261128.md`, el único informe autoritativo de esta valoración. No usar sus cifras para decisiones; se conserva por trazabilidad.
+
 # Informe consolidado — config viva del 8765 vs original, y mejoras
 
 **Generado:** 2026-11-25T01:55:09+00:00  
 **Alcance:** W1, W2, W3, W4, W5, W6 · 362 sesiones · `2025-01-10 09:00` → `2026-06-30 15:59` · CSV `adjusted` · capital inicial 25.000 USD.  
 **Naturaleza:** backtest in-sample reproducible. Holdout no leído. Ningún cambio aplicado al 8765.
 
+**Actualización (2026-11-26):** las tres ventanas horarias se retiran de la lista de propuestas por sobreajuste; `12:00–12:30` queda solo como diagnóstico. Las secciones 2b–4 se conservan como registro histórico, no como recomendaciones.
+
 ## Resumen
 
 - La viva gana **+1.361,50 USD** y +0,09 de PF frente a la original, pero con **+923,84 USD más de drawdown**; el IC95 % del bootstrap incluye cero (p=0,6544).
-- Las **4** ventanas de exclusión de fase 3: **4** mejoran neto y DD; el efecto no depende del encuadre exacto.
-- **Candidato a forward:** `excl_1130_1330` (36 ops, RDD 2,327).
-- **Concentración:** el candidato debe 104,6 % del neto a 5 operaciones; sin ellas, -146,74. Confianza baja-media.
+- Las cuatro ventanas de exclusión de fase 3 mejoran en bloque, pero **no son evidencia independiente**: cubren el mismo bloque de 9 stops (12:00–12:30) y el placebo de ±30 min cambia el signo. Se descartan por sobreajuste.
+- **Sin candidato a forward:** `excl_1130_1330` y las otras dos ventanas se retiran; `12:00–12:30` solo es diagnóstico y no se lleva a forward.
+- **Concentración de la variante descartada:** debe 104,6 % del neto a 5 operaciones; sin ellas, -146,74. No la resucita: sigue descartada por sobreajuste.
 - **Nada aplicado al 8765**: mismo PID, mismos hashes, misma config.
 
 ## 1. Config viva vs original establecida
@@ -101,7 +105,7 @@ RDD = neto / drawdown máximo. Todas las filas usan la misma muestra; **es una s
 | 11 | rr_3_5 | 72 | 977,44 | 1,10 | 3.635,80 | 0,269 | -1.045,50 | `strategy.tp_rr` → 3.5 |
 | 12 | sl_250 | 60 | 728,06 | 1,08 | 3.186,32 | 0,229 | -1.294,88 | `risk.max_sl_ticks` → 250 |
 
-## 2b. Robustez de la exclusión horaria (fase 3)
+## 2b. Robustez aparente de la exclusión horaria (fase 3; descartada)
 
 Misma muestra; cambia solo la ventana de exclusión. Si el efecto es real, las ventanas vecinas también deben mejorar neto y DD frente a la base. Si solo funciona la ventana exacta, es sobreajuste.
 
@@ -112,11 +116,11 @@ Misma muestra; cambia solo la ventana de exclusión. Si el efecto es real, las v
 | excl_1130_1230 | 48 | 3.340,90 | 1,67 | 1.259,18 | 2,653 | +1.317,96 |
 | excl_1130_1330+validity_180 | 31 | 2.025,98 | 1,62 | 1.351,58 | 1,499 | +3,04 |
 
-**4 de 4** ventanas vecinas mejoran neto y DD frente a la base. La familia de exclusión es robusta al encuadre; el candidato sigue en pie.
+Las cuatro ventanas vecinas mejoran neto y DD frente a la base, pero **no son una familia robusta**: cubren el mismo bloque de 9 stops (12:00–12:30) y el placebo de ±30 min cambia el signo. El candidato **no sigue en pie**; las tres ventanas se descartan por sobreajuste y `12:00–12:30` queda solo como diagnóstico (§12.4 de `reports/informe_8765_rentabilidad.md`).
 
 `excl_1130_1330+validity_180` apenas mejora el neto (+3,04); su aporte es de riesgo (DD), no de rentabilidad.
 
-La mejor de la extensión es `excl_1100_1300` (26 ops, RDD 4,981). No se re-selecciona como candidato: elegir el máximo de 4 ventanas después de ver el resultado es doble in-sample. Vale como confirmación de familia, no como nueva promesa.
+La mejor de la extensión es `excl_1100_1300` (26 ops, RDD 4,981). No se re-selecciona como candidato: elegir el máximo de 4 ventanas después de ver el resultado es doble in-sample. **No es confirmación de familia:** las ventanas comparten el mismo bloque; se descarta como propuesta.
 
 ## 2c. Sensibilidad a costes (estrés)
 
@@ -128,8 +132,7 @@ Base: comisión 0,62 USD/lado y slippage 1 tick/lado. Estrés: se duplican ambos
 | excl_1130_1330+cost_x2 | 36 | 2.975,14 | 1,81 | 1.421,08 | 2,094 | +952,20 |
 | excl_1130_1330+sl_200+cost_x2 | 17 | 2.638,54 | 2,56 | 843,22 | 3,129 | +615,60 |
 
-El candidato `excl_1130_1330` **sigue ganando a la base incluso con el doble de costes**: el edge no depende de un reprecio optimista.
-El estrés resta 228,68 USD al candidato (3.203,82 → 2.975,14), pero conserva +952,20 frente a la base.
+La variante descartada `excl_1130_1330` sigue ganando a la base en la muestra incluso con doble coste, pero **eso no la valida**: el delta sigue concentrado en el mismo bloque de 9 stops y el placebo cambia el signo; no es un edge. El estrés resta 228,68 USD a la variante (3.203,82 → 2.975,14), pero conserva +952,20 frente a la base solo en esta muestra.
 
 ## 2d. Concentración y estabilidad temporal (W1–W6)
 
@@ -175,7 +178,7 @@ La base está aún más concentrada (178,2 %; sin top-5, -1.581,40) y el origina
 | excl_1130_1330+daily_loss_2 | 36 | 3.203,82 | 1,90 | 1.376,54 | 2,327 |
 
 
-## 3. Mejoras priorizadas por impacto en rentabilidad
+## 3. Mejoras priorizadas por impacto en rentabilidad (histórico; ventanas retiradas)
 
 Ordenadas por Δneto medido frente a la base. El RDD y el DD indican el coste en riesgo; ninguna está aplicada. **3** variantes superan a la base en neto; se listan las 3 mejores. `daily_loss_2`, `range_min_15` salen idénticas a la base en neto y DD: no llegaron a activarse en esta muestra, así que no son una palanca demostrada.
 
@@ -184,12 +187,12 @@ Ordenadas por Δneto medido frente a la base. El RDD y el DD indican el coste en
 - El stop es la palanca que separa directamente la viva de la original. La fila `sl_200` aísla el cambio 300→200: +448,84 USD de neto y -587,20 USD de DD frente a la viva. Volver a 200 es la primera acción de parámetro; la exclusión horaria puede dar más Δneto, pero es una selección in-sample más frágil.
 - El sizing de la viva (10 contratos) no se reduce: `contracts_7` mide -353,46 USD de neto y -110,46 USD de DD frente a la base. Menos contratos recorta algo de dolor, pero sacrifica más rentabilidad.
 
-**Lectura de confianza:** el candidato `excl_1130_1330` debe 104,6 % del neto a 5 operaciones; sin ellas, -146,74. La mejora #1 es `excl_1130_1330` (+1.180,88 USD), con confianza baja-media; es la mayor de la muestra, pero frágil.
+**Lectura de confianza de la variante descartada:** `excl_1130_1330` debe 104,6 % del neto a 5 operaciones; sin ellas, -146,74. Fue la mayor magnitud puntual de la muestra (+1.180,88 USD), pero está **retirada de propuestas por sobreajuste**. Las filas de ventanas de la tabla siguiente se conservan solo como registro histórico y no son recomendaciones.
 
 | # | Regla / parámetro | Valor propuesto | Δ neto esperado | Δ DD | Confianza | Riesgo | Verificación |
 |---:|---|---|---:|---:|---|---|---|
-| 1 | `excl_1130_1330` | `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30 | +1.180,88 | -1.515,12 | baja-media | Menos oportunidades y dependencia de un horario elegido in-sample. Top-5 = 104,6 % del neto; sin ellas, -146,74. | `verify_variant.py --id excl_1130_1330` + forward |
-| 2 | `excl_1130_1330+sl_200` | `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30; `risk.max_sl_ticks` → 200 | +782,58 | -2.077,80 | muy baja (17 ops) | Menos oportunidades y dependencia de un horario elegido in-sample. Recorta stops profundos: menos operaciones y posible sesgo a stops que el mercado habría respetado. Muestra insuficiente (17 ops): no promover. | `verify_variant.py --id excl_1130_1330+sl_200`; no promover |
+| 1 | `excl_1130_1330` | `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30 | +1.180,88 | -1.515,12 | **retirada** | Menos oportunidades y dependencia de un horario elegido in-sample. Top-5 = 104,6 % del neto; sin ellas, -146,74. | Retirada por sobreajuste; no forward |
+| 2 | `excl_1130_1330+sl_200` | `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30; `risk.max_sl_ticks` → 200 | +782,58 | -2.077,80 | **retirada** | Menos oportunidades y dependencia de un horario elegido in-sample. Recorta stops profundos: menos operaciones y posible sesgo a stops que el mercado habría respetado. Muestra insuficiente (17 ops): no promover. | Retirada por sobreajuste; no forward |
 | 3 | `sl_200` | `risk.max_sl_ticks` → 200 | +448,84 | -587,20 | media | Recorta stops profundos: menos operaciones y posible sesgo a stops que el mercado habría respetado. | `verify_variant.py --id sl_200` + forward |
 
 Detalle y verificación de cada una:
@@ -199,7 +202,7 @@ Detalle y verificación de cada una:
 - **Cambio exacto:** `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30.
 - **Efecto medido:** 36 ops, neto 3.203,82 (Δ 1.180,88), PF 1,90, DD 1.376,54 (Δ -1.515,12), RDD 2,327.
 - **Riesgo:** Menos oportunidades y dependencia de un horario elegido in-sample. Top-5 = 104,6 % del neto; sin ellas, -146,74.
-- **Verificado:** re-ejecutado en un proceso aparte; ops, neto, PF y DD coinciden. La comprobación debe dar 36 ops, 3.203,82, PF 1,90 y DD 1.376,54. Después, forward mínimo con muestra prospectiva.
+- **Estado:** retirada por sobreajuste; no se lleva a forward. La comprobación histórica dio 36 ops, 3.203,82, PF 1,90 y DD 1.376,54, pero no valida la regla.
 
 - **Confianza condicionada:** top-5 = 104,6 % del neto; sin esas cinco, -146,74. Edge de pocos eventos, no una ventaja frecuente.
 
@@ -229,17 +232,17 @@ Re-ejecutado con la ejecución exacta de `data/config.json`: comisión 0,62 USD/
 
 Con estos costes, la variante queda en +1.180,88 USD de neto y -1.515,12 USD de DD frente a la base, con 36 operaciones y RDD 2,3274. Es la misma muestra in-sample; no valida forward ni autoriza tocar el 8765.
 
-## 4. Candidato a forward
+## 4. Candidato a forward retirado — sin propuesta
 
-El mejor RDD absoluto de `resultados.jsonl` es `excl_1100_1300` (4,981; 26 ops); es una ventana de robustez de fase 3; elegirla como candidato sería doble in-sample.
+El mejor RDD absoluto de `resultados.jsonl` es `excl_1100_1300` (4,981; 26 ops); es una ventana de la extensión, no evidencia independiente; elegirla como candidato sería doble in-sample.
 
-**excl_1130_1330** — `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30.
+**excl_1130_1330** — `risk.entry_exclusion_start` → 11:30; `risk.entry_exclusion_end` → 13:30. **Retirada por sobreajuste; se conserva solo como registro histórico.**
 
 - Muestra: 36 operaciones, neto 3.203,82 USD (Δ +1.180,88 vs base), PF 1,90, DD 1.376,54, RDD 2,327.
 - **Concentración:** top-5 = 104,6 % del neto; sin esas cinco, -146,74; racha perdedora 7; el DD máximo tardó 182,0 días en recuperarse. Confianza baja-media.
-- **Robustez:** 4/4 ventanas de exclusión mejoran neto y DD.
-- **Qué falta:** un lock forward propio, muestra prospectiva y diluir la dependencia de 5 operaciones antes de subir tamaño. El holdout sigue sellado.
-- **No hacer:** aplicarlo al 8765 ni promoverlo a tamaño pleno; solo forward mínimo con muestra prospectiva.
+- **Robustez aparente, no real:** las cuatro ventanas de exclusión mejoran neto y DD, pero cubren el mismo bloque de 9 stops; el placebo de ±30 min cambia el signo. **Descartada por sobreajuste.**
+- **Qué falta:** no hay forward que justifique; para reabrir haría falta un pre-registro independiente y una muestra nueva. El holdout sigue sellado.
+- **No hacer:** aplicarlo al 8765 ni promoverlo a tamaño pleno; no hay forward mínimo para esta regla.
 
 ### Reproducción independiente
 
@@ -278,8 +281,8 @@ Al arrancar ocupa unos 240 MB; corre a prioridad idle y se autopausa si la RAM l
 - La ventaja es **cobertura de señales + sizing**, no una mejora de la expectancy por operación; la tabla agregada no aísla la ejecución por señal. El Stop 200 → 300 es el lastre (-448,84 de neto y +587,20 de DD).
 - **No cambiar el 8765 hoy.** No hay forward de ninguna de las dos, el holdout está sellado y la muestra es de 72/38 ops in-sample.
 
-- La mejora de mayor Δneto es `excl_1130_1330` (+1.180,88 USD; confianza baja-media).
-- **Candidato a forward:** `excl_1130_1330` (36 ops, RDD 2,327).
-- **Mejor RDD absoluto:** `excl_1100_1300` (4,981; es una ventana de robustez de fase 3; elegirla como candidato sería doble in-sample.)
+- La mayor magnitud puntual sigue siendo `excl_1130_1330` (+1.180,88 USD), pero está **retirada de propuestas por sobreajuste**: no es una mejora validada.
+- **Sin candidato a forward:** las tres ventanas se retiran; `12:00–12:30` solo diagnóstico.
+- **Mejor RDD absoluto (registro histórico, no candidato):** `excl_1100_1300` (4,981) es una ventana de la extensión; elegirla como candidato sería doble in-sample.
 
-Ninguna se despliega sin forward.
+Ninguna ventana se despliega: no hay forward para una regla descartada por sobreajuste.

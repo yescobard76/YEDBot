@@ -90,9 +90,20 @@ def market_holidays(year: int) -> frozenset[date]:
     return frozenset(holidays)
 
 
+# Cierres extraordinarios del mercado de futuros de índices. No son feriados
+# recurrentes: se declaran una sola vez y no se extrapolan a otros años.
+SPECIAL_CLOSURES = frozenset({
+    date(2025, 1, 9),  # luto nacional por Jimmy Carter: sin sesión RTH
+})
+
+
 def is_market_holiday(day: date) -> bool:
     # El Año Nuevo observado puede caer el 31 de diciembre del año anterior.
-    return day in market_holidays(day.year) or day in market_holidays(day.year + 1)
+    return (
+        day in market_holidays(day.year)
+        or day in market_holidays(day.year + 1)
+        or day in SPECIAL_CLOSURES
+    )
 
 
 def is_trading_day(day: date) -> bool:

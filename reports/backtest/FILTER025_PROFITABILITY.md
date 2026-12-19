@@ -1,3 +1,7 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md` (§11, mapa documental).  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Rentabilidad comparada — filtro 0,25, P2, manual 8765 y original
 
 **Estado:** histórico in-sample. **No es promoción.**

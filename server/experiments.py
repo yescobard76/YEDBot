@@ -266,11 +266,17 @@ def canonical_config(settings: Settings) -> dict[str, Any]:
     ``dataset_sha256`` y el modo no cambia las decisiones de la estrategia.
     """
     payload = settings.model_dump(mode="json")
-    return {
+    out = {
         key: value
         for key, value in payload.items()
         if key not in NON_PARITY_CONFIG_KEYS
     }
+    # `size_at_fill=false` es el comportamiento histórico: se omite del hash
+    # para no cambiar la identidad de configuraciones ya selladas. Activado sí
+    # entra, porque cambia la regla de sizing.
+    if out["risk"].get("size_at_fill") is False:
+        del out["risk"]["size_at_fill"]
+    return out
 
 
 def config_sha256(settings: Settings) -> str:

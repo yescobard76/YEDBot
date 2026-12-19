@@ -529,6 +529,7 @@ class Snapshot(BaseModel):
     orders: list[Order]
     risk: SnapshotRisk
     stats: Stats
+    historical_series: dict[str, Any]
     day_stats: Stats
     recent_trades: list[Trade]
     ambiguous_bars: SnapshotAmbiguous

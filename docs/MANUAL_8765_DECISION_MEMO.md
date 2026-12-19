@@ -1,3 +1,7 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md` (§11, mapa documental).  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Memo de decisión — bot manual del puerto 8765
 
 **Fecha de cierre:** 2026-11-24 (instantánea `2026-11-24T06:26:30Z`).

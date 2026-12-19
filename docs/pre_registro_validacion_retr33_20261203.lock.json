@@ -1,0 +1,781 @@
+{
+  "schema": "forward-grid33-preregistration-lock-v1",
+  "protocol": "docs/PRE_REGISTRO_VALIDACION_RETR33_2026-12-03.md",
+  "protocol_sha256": "2beceeef302c3da3b4fe850255491d0802073219adb336a52ffe13e4aa82f28c",
+  "lock_version": "1.0",
+  "created": "2026-12-03",
+  "status": "pre_registered_not_executed",
+  "can_execute": false,
+  "execution_authorized": false,
+  "live_enabled": false,
+  "mode": "design_only",
+  "hypothesis_id": "H-FWD-GRID33-01",
+  "title": "Validacion forward post-742 de 0,33 en la rejilla 0,28-0,34, con ledger ejecutable y parada por futilidad",
+  "nature": "Prospective forward pre-registration only. No window, profile, capture, CSV, database, replay, backtest, forward or order has been created or executed.",
+  "relation_to_existing_plans": {
+    "modifies_existing_documents_or_locks": false,
+    "edits_existing_profiles": false,
+    "supersedes_for_execution": [
+      "reports/pre_registro_retr30_20261130/pre_registro_retr30_20261130.lock.json"
+    ],
+    "supersedes_note": "Si este plan se autoriza y ejecuta, sustituye la ejecucion del forward retr30 sobre post-742. No edita ni reescribe el lock; solo declara que no pueden ejecutarse ambos sobre la misma muestra. El brazo 0,30 se conserva y su contraste R30-L pasa a secundario/descriptivo.",
+    "shared_window_allowed": false,
+    "overlaps_with": [
+      "reports/pre_registro_retr30_20261130/pre_registro_retr30_20261130.lock.json"
+    ],
+    "disjoint_from": [
+      "reports/autoloop/pre_registro_forward_3brazos_20261126.lock.json",
+      "H1_2026-07-01_2026-10-30",
+      "W1-W6_2025-01-10_2026-06-30",
+      "EXTERNAL_2024"
+    ],
+    "independence_note": "Post-742 es disjunta de la ventana de 742, de H1, de W1-W6 y de 2024. El plan de tres brazos usa 742 y puede ejecutarse por separado. Cualquier otro lock que consuma post-742 anula este plan por muestra compartida.",
+    "h1_status": "sealed_not_executed",
+    "prior_742_status": "reserved_not_executed",
+    "retr30_v1_status": "superseded_by_retr30_post742"
+  },
+  "source_profiles": {
+    "live": {
+      "path": "profiles/live_8765/config.json",
+      "file_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+      "role": "Base de los ocho brazos; solo lectura. No se edita.",
+      "read_only": true
+    }
+  },
+  "grid": {
+    "historical": [
+      0.28,
+      0.29,
+      0.3,
+      0.31,
+      0.32,
+      0.33,
+      0.34
+    ],
+    "forward_thresholds": [
+      0.28,
+      0.29,
+      0.3,
+      0.31,
+      0.32,
+      0.33,
+      0.34,
+      0.382
+    ],
+    "step": 0.01,
+    "primary": "R33",
+    "control": "R30",
+    "contrast": "R34",
+    "live_reference": "L382",
+    "descriptive": [
+      "R28",
+      "R29",
+      "R31",
+      "R32"
+    ],
+    "arms": {
+      "R28": {
+        "threshold": 0.28,
+        "role": "descriptive",
+        "confirmatory": false,
+        "planned_path": "profiles/fwd_grid33_028/config.json"
+      },
+      "R29": {
+        "threshold": 0.29,
+        "role": "descriptive",
+        "confirmatory": false,
+        "planned_path": "profiles/fwd_grid33_029/config.json"
+      },
+      "R30": {
+        "threshold": 0.3,
+        "role": "control",
+        "confirmatory": true,
+        "planned_path": "profiles/fwd_grid33_030/config.json"
+      },
+      "R31": {
+        "threshold": 0.31,
+        "role": "descriptive",
+        "confirmatory": false,
+        "planned_path": "profiles/fwd_grid33_031/config.json"
+      },
+      "R32": {
+        "threshold": 0.32,
+        "role": "descriptive",
+        "confirmatory": false,
+        "planned_path": "profiles/fwd_grid33_032/config.json"
+      },
+      "R33": {
+        "threshold": 0.33,
+        "role": "primary_treatment",
+        "confirmatory": true,
+        "planned_path": "profiles/fwd_grid33_033/config.json"
+      },
+      "R34": {
+        "threshold": 0.34,
+        "role": "robustness_contrast",
+        "confirmatory": false,
+        "planned_path": "profiles/fwd_grid33_034/config.json"
+      },
+      "L382": {
+        "threshold": 0.382,
+        "role": "live_reference",
+        "confirmatory": false,
+        "planned_path": "profiles/fwd_grid33_live382/config.json"
+      }
+    },
+    "fixed_before_execution": true,
+    "full_grid_planned": true,
+    "one_capture_eight_replays": true,
+    "no_best_cell_promotion": true,
+    "note": "La rejilla se fija antes de la primera captura. 0,33 es la unica celda confirmatoria. 0,34 es contraste pre-especificado, no un segundo intento. Si 0,33 falla, 0,34 no se promociona."
+  },
+  "common_override": {
+    "execution.fill_model": "next_open",
+    "mode": "paper",
+    "live.live_enabled": false,
+    "live.broker": "none",
+    "feed.provider": "csv",
+    "feed.csv_path": "data/forward/post742_1287/bars_forward.csv",
+    "feed.series_mode": "raw",
+    "feed.exclude_roll_sessions": true,
+    "feed.loop_sessions": false,
+    "feed.replay_speed": 1.0,
+    "feed.start_date": "",
+    "execution.tick_size": 0.25,
+    "execution.tick_value": 0.5,
+    "execution.point_value": 2.0,
+    "execution.slippage_ticks": 1,
+    "execution.commission_per_contract_side": 0.62,
+    "execution.max_slippage_ticks": 4
+  },
+  "only_difference": {
+    "R33_vs_R30": [
+      {
+        "path": "strategy.or_retracement_pct",
+        "R30": 0.3,
+        "R33": 0.33
+      }
+    ],
+    "scope": "Despues del override comun de feed, mode=paper, live.live_enabled=false y fill_model=next_open. R33 y R30 difieren exactamente en una clave."
+  },
+  "historical_evidence": {
+    "role": "in_sample_motivation_not_validation",
+    "window": "W1-W6 2025-01-10 -> 2026-06-30",
+    "sessions": 362,
+    "fill": "next_open",
+    "holdout_used": false,
+    "used_for_selection": true,
+    "sources": {
+      "reprice_json": "reports/reprice_retr33_34_20261202/reprice_retr33_34_20261202.json",
+      "reprice_json_sha256": "810b15eb58392898f6dea504b4241dafb59b1698329350036034cc3bf18564ac",
+      "neighborhood_json": "reports/dictamen_8765_20261202/retr_neighborhood_20261202.json",
+      "neighborhood_json_sha256": "f5346857575acf3d1a08747b67a7a9e7d62fe9749cfab53c96d7006a4df07cc6",
+      "original_ledger": "reports/autoloop/_fresh_original_1x.json",
+      "original_ledger_sha256": "c6092b31233dc67dc0195c65439de6d8701af66fe7b456dd9b26c0fb4708767b"
+    },
+    "arms_executable_1x": {
+      "R30": {
+        "signals": 68,
+        "ops": 64,
+        "net_usd": 3200.96,
+        "pf": 1.4978,
+        "dd_usd": 1913.68,
+        "oos_net_usd": 610.04,
+        "w4_share_of_net": 1.1202,
+        "w4_net_usd": 3585.78,
+        "ex_w4_net_usd": -384.82,
+        "at_fill_only_net_usd": 776.44,
+        "at_fill_only_ops": 41,
+        "later_fills_net_usd": 2424.52,
+        "later_fills_ops": 23,
+        "allin_executable_net_usd": 3047.96,
+        "allin_executable_dd_usd": 1790.68
+      },
+      "R33": {
+        "signals": 72,
+        "ops": 65,
+        "net_usd": 4406.18,
+        "pf": 1.6575,
+        "dd_usd": 1724.38,
+        "oos_net_usd": 509.28,
+        "w4_share_of_net": 0.8586,
+        "w4_net_usd": 3783.32,
+        "ex_w4_net_usd": 622.86,
+        "at_fill_only_net_usd": 4287.92,
+        "at_fill_only_ops": 54,
+        "later_fills_net_usd": 118.26,
+        "later_fills_ops": 11,
+        "allin_executable_net_usd": 3908.68,
+        "allin_executable_dd_usd": 1640.88
+      },
+      "R34": {
+        "signals": 73,
+        "ops": 65,
+        "net_usd": 3748.36,
+        "pf": 1.584,
+        "dd_usd": 1809.62,
+        "oos_net_usd": 543.3,
+        "w4_share_of_net": 0.8299,
+        "w4_net_usd": 3110.76,
+        "ex_w4_net_usd": 637.6,
+        "at_fill_only_net_usd": 1857.5,
+        "at_fill_only_ops": 49,
+        "later_fills_net_usd": 1890.86,
+        "later_fills_ops": 16,
+        "allin_executable_net_usd": 3201.36,
+        "allin_executable_dd_usd": 1766.62
+      }
+    },
+    "grid_all_record": {
+      "source": "retr_neighborhood_20261202.json",
+      "note": "Neto all-record, no ejecutable. La columna W4 es all-record; no mezclar con la lente ejecutable.",
+      "rows": [
+        {
+          "threshold": 0.28,
+          "net_1x": 3521.18,
+          "net_2x": 3218.86,
+          "oos_1x": 141.46,
+          "w4_share_1x": 1.0251,
+          "executable_1x": null
+        },
+        {
+          "threshold": 0.29,
+          "net_1x": 4185.24,
+          "net_2x": 3869.98,
+          "oos_1x": 779.72,
+          "w4_share_1x": 0.8726,
+          "executable_1x": null
+        },
+        {
+          "threshold": 0.3,
+          "net_1x": 4291.1,
+          "net_2x": 3951.7,
+          "oos_1x": 610.04,
+          "w4_share_1x": 0.8356,
+          "executable_1x": 3200.96
+        },
+        {
+          "threshold": 0.31,
+          "net_1x": 5910.48,
+          "net_2x": 5541.46,
+          "oos_1x": 484.3,
+          "w4_share_1x": 0.6854,
+          "executable_1x": null
+        },
+        {
+          "threshold": 0.32,
+          "net_1x": 6168.82,
+          "net_2x": 5777.64,
+          "oos_1x": 77.8,
+          "w4_share_1x": 0.6646,
+          "executable_1x": null
+        },
+        {
+          "threshold": 0.33,
+          "net_1x": 6429.92,
+          "net_2x": 6146.82,
+          "oos_1x": 509.28,
+          "w4_share_1x": 0.6435,
+          "executable_1x": 4406.18
+        },
+        {
+          "threshold": 0.34,
+          "net_1x": 6268.62,
+          "net_2x": 5863.74,
+          "oos_1x": 543.3,
+          "w4_share_1x": 0.5528,
+          "executable_1x": 3748.36
+        }
+      ]
+    },
+    "deltas_executable_1x": {
+      "R33_minus_R30": {
+        "point_usd": 1205.22,
+        "ci95": [
+          -747.03,
+          3619.55
+        ],
+        "p_two_sided": 0.2754,
+        "includes_zero": true
+      },
+      "R33_minus_R34": {
+        "point_usd": 657.82,
+        "ci95": [
+          -1053.74,
+          2483.46
+        ],
+        "p_two_sided": 0.475,
+        "includes_zero": true
+      },
+      "R33_minus_live": {
+        "point_usd": 5212.42,
+        "ci95": [
+          2456.59,
+          8178.83
+        ],
+        "p_two_sided": 0.0,
+        "includes_zero": false
+      }
+    },
+    "context": {
+      "live_executable_net_usd": -806.24,
+      "live_executable_ops": 63,
+      "live_executable_pf": 0.908,
+      "live_executable_dd_usd": 2676.36,
+      "original_executable_net_usd": 670.14,
+      "original_executable_ops": 37,
+      "original_executable_pf": 1.1348,
+      "original_executable_dd_usd": 1967.82,
+      "live_minus_original_executable_usd": -1476.38,
+      "live_minus_original_p_two_sided": 0.496
+    },
+    "caveats": [
+      "W1-W6 se usaron para seleccionar; no es holdout virgen.",
+      "W5-W6 no es un holdout limpio.",
+      "0,33 se eligio por maximo puntual; el p 0,2754 no corrige el escaneo de siete umbrales.",
+      "La ventaja de 0,33 sobre 0,34 es W4-dependiente: +672,56 en W4 y -14,74 ex-W4.",
+      "El ledger ejecutable de 0,28, 0,29, 0,31 y 0,32 no esta medido.",
+      "La original es un backtest historico, no una cuenta viva."
+    ]
+  },
+  "sample": {
+    "kind": "prospective_capture_forward_replay",
+    "id": "post742_1287",
+    "status": "pending",
+    "warmup": {
+      "start": "2029-12-03",
+      "end": "2029-12-14",
+      "included": false
+    },
+    "first_target_session": "2029-12-17",
+    "target_sessions": 1287,
+    "end_rule": "cierre de la sesion elegible 1287",
+    "blocks": [
+      214,
+      215,
+      214,
+      215,
+      214,
+      215
+    ],
+    "interim_session": 644,
+    "duration_approx_years": 5.2,
+    "rolls_excluded": true,
+    "holidays_excluded": true,
+    "incomplete_session_counts": false,
+    "data_exists": false,
+    "feed_exists": false,
+    "bars_read": false,
+    "excluded_windows": [
+      {
+        "id": "H1",
+        "start": "2026-07-01",
+        "end": "2026-10-30",
+        "reason": "holdout sellado; no se lee ni se ejecuta"
+      },
+      {
+        "id": "W1-W6",
+        "start": "2025-01-10",
+        "end": "2026-06-30",
+        "reason": "in-sample; solo motivacion"
+      },
+      {
+        "id": "EXTERNAL_2024",
+        "start": "2024-01-02",
+        "end": "2024-12-30",
+        "reason": "reservado por otra hipotesis"
+      },
+      {
+        "id": "BURN_IN",
+        "start": "2026-11-23",
+        "end": "2026-11-30",
+        "reason": "plomeria; excluido"
+      },
+      {
+        "id": "PRIOR_742",
+        "start": "2026-12-01",
+        "end": "2029-11-30",
+        "reason": "reservado por el plan de tres brazos; no se usa"
+      },
+      {
+        "id": "RETR30_V1",
+        "start": "2026-12-01",
+        "end": "2029-11-30",
+        "reason": "v1.0 superseded; no se usa"
+      }
+    ],
+    "prior_742": {
+      "start": "2026-12-01",
+      "end": "2029-11-30",
+      "sessions": 742,
+      "used": false,
+      "disjoint": true,
+      "reserved_by": "reports/autoloop/pre_registro_forward_3brazos_20261126.lock.json"
+    },
+    "shared_sample_policy": "ANULA si otro lock consume la misma muestra post-742; solo una ejecucion.",
+    "expected_trades": {
+      "signals": {
+        "R28": 241.8,
+        "R29": 238.2,
+        "R30": 241.8,
+        "R31": 252.4,
+        "R32": 263.1,
+        "R33": 256.0,
+        "R34": 259.6,
+        "L382": 256.0
+      },
+      "exec_ops": {
+        "R30": 227.6,
+        "R33": 231.2,
+        "R34": 231.2,
+        "L382": 224.0
+      },
+      "basis": "tasas historicas de senales/fills sobre 362 sesiones; estimaciones, no promesas"
+    }
+  },
+  "holdout": {
+    "id": "POST_742_1287",
+    "kind": "prospective_forward_post_742",
+    "status": "not_started",
+    "first_target_session": "2029-12-17",
+    "target_sessions": 1287,
+    "used_for_decision": false,
+    "bars_read": false,
+    "clean": true,
+    "h1_used": false,
+    "h1_status": "sealed_not_executed",
+    "w1_w6_used": false,
+    "prior_742_used": false,
+    "external_2024_used": false,
+    "burn_in_used": false,
+    "clean_note": "Empieza despues de 2029-11-30 y no reutiliza H1, W1-W6, 2024, burn-in ni 742. No hay datos forward disponibles hoy."
+  },
+  "ledger": {
+    "primary": {
+      "name": "executable_1x",
+      "formula": "next_open - never_fillable_before_exit",
+      "level": "meta.signal_entry",
+      "long_fill": "low <= level",
+      "short_fill": "high >= level",
+      "fill_window": "entry_ts y entry_ts+60 .. exit_ts+60",
+      "no_fill": "se elimina; no se imputa ni se convierte en trade",
+      "resimulated": false,
+      "commission_per_contract_side": 0.62,
+      "slippage_ticks": 1,
+      "initial_capital_per_block": 25000,
+      "compounding_between_blocks": false,
+      "unit": "USD",
+      "pnl_formula": "(exit - next_open) * direction * qty * 2.0 - fees"
+    },
+    "secondary": {
+      "name": "executable_2x",
+      "commission_per_contract_side": 1.24,
+      "slippage_ticks": 2,
+      "same_signals": true,
+      "same_fills": true,
+      "role": "gate de costes y DD"
+    },
+    "allin": {
+      "name": "allin_executable",
+      "latency_bars": 1,
+      "extra_slippage_ticks": 2,
+      "moc_ticks": 2,
+      "commission_per_contract_side": 1.24,
+      "role": "gate de estres"
+    },
+    "at_fill_only": {
+      "name": "at_fill_only",
+      "include": [
+        "fillable_at_fill_bar"
+      ],
+      "exclude": [
+        "fillable_later",
+        "never_fillable_before_exit"
+      ],
+      "role": "gate de dependencia de fills"
+    },
+    "no_fill_accounting": {
+      "groups": [
+        "fillable_at_fill_bar",
+        "fillable_later",
+        "never_fillable_before_exit"
+      ],
+      "must_sum_to_signal_count": true,
+      "imputed": 0,
+      "artificial_conversions": 0,
+      "role": "gate de integridad"
+    }
+  },
+  "power": {
+    "historical_effect_usd": 1205.22,
+    "historical_ci95": [
+      -747.03,
+      3619.55
+    ],
+    "historical_p_two_sided": 0.2754,
+    "se_historical_implied_usd": 1113.94,
+    "se_at_1287_usd": 590.78,
+    "alpha_one_sided": 0.025,
+    "mde_80_usd": 1655.13,
+    "power_at_historical_effect": 0.5319,
+    "n80_sessions": 2427.23,
+    "n80_years_approx": 9.8,
+    "method": "aproximacion normal a partir de la SE implicita del IC bootstrap; no medido, no garantia",
+    "confirmatory_80": false,
+    "role": "pilot_with_futility_stop",
+    "warning": "La muestra de 1.287 sesiones no esta potenciada al 80 % para el delta historico. Un PASS es evidencia, no confirmacion definitiva; un fallo no prueba ausencia de edge."
+  },
+  "analysis": {
+    "unit": "session",
+    "zero_if_no_trade": true,
+    "paired_by_session": true,
+    "primary": {
+      "id": "E1",
+      "name": "delta_net_usd_r33_minus_r30",
+      "formula": "sum_sessions(net_R33(s) - net_R30(s))",
+      "alpha_one_sided": 0.025,
+      "bootstrap": {
+        "method": "session_cluster_percentile",
+        "resamples": 10000,
+        "seed": 20261203,
+        "block": 20,
+        "confidence": 0.95,
+        "one_sided_null": "delta <= 0",
+        "min_valid_resamples": 9500
+      },
+      "pass": "delta > 0, p_one_sided < 0.025 y limite inferior del IC95% > 0"
+    },
+    "secondary": {
+      "id": "E2",
+      "name": "delta_net_usd_r33_minus_live382",
+      "role": "deployment_gate_descriptive",
+      "gatekeeping": false,
+      "tested_only_if_primary_passes": false,
+      "alpha_one_sided": null,
+      "pass": "delta > 0 en el punto; se reporta el IC; no se usa para rescatar el primario"
+    },
+    "descriptive": [
+      "E3: delta_net_usd_r34_minus_r33",
+      "E4: delta_net_usd_each_grid_cell_minus_r30",
+      "E5: delta_net_usd_r33_minus_original_historical (contexto, no misma muestra)",
+      "E6: delta_net_usd_r30_minus_live382 (contraste del lock retr30 sustituido; descriptivo, sin alfa)"
+    ],
+    "multiplicity": "Un solo contraste confirmatorio (E1). E2 y la rejilla son descriptivos. Sin Holm.",
+    "no_parameter_search": true,
+    "no_subgroup_rescue": true,
+    "no_interim_efficacy": true
+  },
+  "gates": {
+    "primary": {
+      "delta_positive": true,
+      "alpha_one_sided": 0.025,
+      "ci_lower_positive": true
+    },
+    "deployment": {
+      "r33_net_positive": true,
+      "r33_minus_live_point_positive": true,
+      "significance_required_for_live": false
+    },
+    "risk": {
+      "dd_max_usd": 2000,
+      "both_1x_and_2x": true
+    },
+    "cost": {
+      "net_2x_positive": true
+    },
+    "quality": {
+      "pf_min": 1.1,
+      "expectancy_positive": true,
+      "drop_best_3_positive": true,
+      "top_trade_share_gross_max_pct": 50.0
+    },
+    "fills": {
+      "at_fill_only_positive": true
+    },
+    "concentration": {
+      "w4_share_of_net_max_pct": 70.0,
+      "blocks_positive_min": 5,
+      "delta_blocks_positive_min": 4
+    },
+    "grid": {
+      "positive_cells_min": 4,
+      "r33_not_sole_positive": true,
+      "r32_and_r34_not_both_negative": true
+    },
+    "integrity": {
+      "sessions": 1287,
+      "ops_min_per_arm": 60,
+      "coverage_min_pct": 80.0,
+      "max_consecutive_missing_sessions": 5,
+      "no_fill_accounting_complete": true,
+      "cost_2x_complete": true
+    }
+  },
+  "decision": {
+    "states": {
+      "PASA_A_CONFIRMATORIO": {
+        "condition": "Todos los gates definidos en el objeto gates",
+        "action": "Habilita un nuevo pre-registro confirmatorio; no adopta ni toca el 8765"
+      },
+      "NO_CONFIRMADO": {
+        "condition": "Primario positivo pero p >= 0,025 o IC incluye cero; o falla el gate de despliegue, calidad o concentracion",
+        "action": "No se adopta; no se alarga la muestra"
+      },
+      "DESCARTA": {
+        "condition": "Delta 1x <= 0 con IC superior < 0; o DD >= 2.000; o net_2x <= 0; o at-fill-only <= 0",
+        "action": "Se retira la variante; no se rescata"
+      },
+      "INCONCLUSO": {
+        "condition": "Muestra incompleta, < 60 ops/brazo, 2x ausente, cobertura < 80 %, no-fills no conciliados o p no evaluable",
+        "action": "No se adopta; no se amplia"
+      },
+      "ANULA": {
+        "condition": "H1/W1-W6/742/2024/burn-in, backfill, cambio de config/feed/coste, analisis multiple o muestra compartida",
+        "action": "Se detiene y documenta; no se rescata"
+      }
+    },
+    "precedence": [
+      "ANULA",
+      "INCONCLUSO",
+      "DESCARTA",
+      "NO_CONFIRMADO",
+      "PASA_A_CONFIRMATORIO"
+    ],
+    "pass_enables": "solo un nuevo pre-registro confirmatorio; no deployment",
+    "no_best_cell_promotion": true,
+    "no_subgroup_rescue": true,
+    "no_sample_extension": true
+  },
+  "stopping": {
+    "interim": {
+      "session": 644,
+      "fraction": 0.5,
+      "efficacy_look": false,
+      "harm_dd_usd": 2000,
+      "futility_cp_max": 0.2,
+      "cp_formula": "z_obs = delta_1 / SE_1; CP = Phi(z_obs * sqrt(1287/644) - 1.959964); stop if CP < 0.20",
+      "directional_rule": "delta_1 <= 0 y p_one_sided > 0.50",
+      "integrity_rule": "cobertura < 80 %, > 5 sesiones consecutivas faltantes, cambio de hash/feed o no-fills no conciliados",
+      "action_harm": "DESCARTA",
+      "reason_harm": "riesgo",
+      "action_futility": "INCONCLUSO",
+      "reason_futility": "futilidad"
+    },
+    "final": {
+      "session": 1287,
+      "extension": false,
+      "action_if_incomplete": "INCONCLUSO"
+    },
+    "max_looks": 2,
+    "efficacy_looks": 0,
+    "alpha_spending": false,
+    "no_success_stop": true
+  },
+  "phase0": {
+    "required": true,
+    "materialized": false,
+    "profiles_planned": 8,
+    "planned_profiles_dir": "profiles/fwd_grid33_*",
+    "planned_feed": "data/forward/post742_1287/bars_forward.csv",
+    "feed_exists": false,
+    "harness_ready": false,
+    "ledger_ready": false,
+    "offline_replays": true,
+    "orders": false,
+    "http_8765": false,
+    "verification_required": true,
+    "can_execute_after_phase0_only": true,
+    "checks": [
+      "Los ocho perfiles difieren de la fuente solo en las claves permitidas.",
+      "R33 - R30 es exactamente or_retracement_pct 0,30 -> 0,33.",
+      "Todos usan el mismo csv_path, next_open, paper y live=false.",
+      "El hash de profiles/live_8765/config.json no cambio.",
+      "La captura empieza en 2029-12-17 y no contiene H1/W1-W6/742/2024/burn-in.",
+      "El ledger clasifica el 100 % de las senales y cuadra los fills conservados.",
+      "Los ocho brazos tienen >= 60 ops esperadas y el 2x es reproducible."
+    ]
+  },
+  "prohibitions": [
+    "No ejecutar backtest, replay, forward, paper ni LIVE en este acto.",
+    "No crear ventana, perfil, captura, CSV, DB ni orden.",
+    "No consultar el 8765 por HTTP ni tocar su proceso.",
+    "No modificar profiles/live_8765/config.json, su DB, data/, H1, 742, W1-W6, 2024 ni burn-in.",
+    "No modificar ningun lock o documento previo.",
+    "No promocionar 0,33 ni autorizar LIVE.",
+    "No hacer commit ni push.",
+    "No reejecutar reprice_retr33_34_20261202.py ni la vecindad."
+  ],
+  "sources": {
+    "config": {
+      "path": "profiles/live_8765/config.json",
+      "sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c"
+    },
+    "reprice_json": {
+      "path": "reports/reprice_retr33_34_20261202/reprice_retr33_34_20261202.json",
+      "sha256": "810b15eb58392898f6dea504b4241dafb59b1698329350036034cc3bf18564ac"
+    },
+    "reprice_script": {
+      "path": "reports/reprice_retr33_34_20261202/reprice_retr33_34_20261202.py",
+      "sha256": "6ae7d710997523b6df2989fb328069b866c9bef0ec5c6200126d6ec25d6f50be"
+    },
+    "reprice_report": {
+      "path": "reports/reprice_retr33_34_20261202/REPRECIO_RETR33_34_20261202.md",
+      "sha256": "3f1b5cab330d7ecbb3c974719eb1afe5b8338b73b912a9015eb542d62ef7d610"
+    },
+    "neighborhood_json": {
+      "path": "reports/dictamen_8765_20261202/retr_neighborhood_20261202.json",
+      "sha256": "f5346857575acf3d1a08747b67a7a9e7d62fe9749cfab53c96d7006a4df07cc6"
+    },
+    "original_ledger": {
+      "path": "reports/autoloop/_fresh_original_1x.json",
+      "sha256": "c6092b31233dc67dc0195c65439de6d8701af66fe7b456dd9b26c0fb4708767b"
+    },
+    "retr30_post742_lock": {
+      "path": "reports/pre_registro_retr30_20261130/pre_registro_retr30_20261130.lock.json",
+      "sha256": "75607effe99e64bf4ff0142deb8fb2a316ef94204b15edf45a659c9fa6b06d97"
+    },
+    "three_arm_protocol": {
+      "path": "reports/autoloop/PRE_REGISTRO_FORWARD_3BRAZOS_20261126.md",
+      "sha256": "f5723b4b913e285d063647f3286b549f07aaad09dde7bc872331a3b15367486c"
+    },
+    "three_arm_lock": {
+      "path": "reports/autoloop/pre_registro_forward_3brazos_20261126.lock.json",
+      "sha256": "ea3c4ceedb676fb36142b45818e9828d37cec14a094e6ac8fa9ba9a5a485d09d"
+    },
+    "retr30_v1_lock": {
+      "path": "reports/autoloop/pre_registro_forward_retr30_20261128.lock.json",
+      "sha256": "1ebcf375c560a65bd3a6368f495b32e164e5aeb0340a363dc784fc4e451b2b24"
+    }
+  },
+  "limitations": [
+    "0,33 se eligio in-sample; el forward es la unica validacion limpia.",
+    "El 85,86 % del neto ejecutable historico viene de W4; el gate del 70 % puede fallar.",
+    "El ledger ejecutable de 0,28, 0,29, 0,31 y 0,32 no esta medido.",
+    "Potencia proyectada ~53 %, no 80 %; el plan es un pilot con futilidad.",
+    "El holdout limpio empieza en 2029-12-17; no hay respuesta confirmatoria antes.",
+    "La original es un backtest historico, no una cuenta viva.",
+    "Post-742 esta reservada por el lock de retr30; este plan lo sustituye para ejecucion.",
+    "No hay feed, CSV, perfiles ni harness; can_execute=false.",
+    "El contraste con la original no es de una sola palanca y no se mezcla.",
+    "Un PASS solo habilita un nuevo pre-registro; no toca el 8765."
+  ],
+  "integrity": {
+    "read_only": true,
+    "config_written": false,
+    "db_opened": false,
+    "process_touched": false,
+    "holdout_accessed": false,
+    "backtest_executed": false,
+    "forward_executed": false,
+    "orders_sent": false,
+    "commit_made": false,
+    "config_sha256_before": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "config_sha256_after": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "listener_8765": {
+      "address": "127.0.0.1:8765",
+      "pid": 16016,
+      "checked_at": "2026-12-03",
+      "status": "listening_unchanged"
+    }
+  }
+}

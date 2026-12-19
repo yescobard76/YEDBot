@@ -1,0 +1,391 @@
+{
+  "schema": "candidate-3keys-run-20261205-v1",
+  "generated_at": "2026-12-05T03:16:05.266729+00:00",
+  "purpose": "evaluacion aislada del candidato de 3 claves; no promocion",
+  "status": "corrida_aprobada",
+  "inputs": {
+    "live_config": {
+      "path": "profiles/live_8765/config.json",
+      "sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c"
+    },
+    "control_patch": {
+      "execution": {
+        "fill_model": "next_open"
+      }
+    },
+    "candidate_patch": {
+      "execution": {
+        "fill_model": "next_open"
+      },
+      "risk": {
+        "max_contracts": 5,
+        "min_stop_or_ratio": 0.25
+      }
+    },
+    "candidate_config_sha256": "388d144bb2403ddffae4afa7001a40263a8a5b9700bd0902d07c0749d2f8f7e2",
+    "candidate_config": {
+      "instrument": "MNQ",
+      "reference_symbol": "NQ",
+      "comparison_symbol": "ES",
+      "mode": "paper",
+      "orb": {
+        "start": "09:00",
+        "end": "10:00",
+        "timezone": "America/New_York",
+        "max_width_pct": 1.2
+      },
+      "smt": {
+        "enabled": true,
+        "pivot_depth": 5,
+        "window_minutes": 60,
+        "tolerance_ticks": 8,
+        "min_break_ticks": 2,
+        "validity_minutes": 120,
+        "detect_tf": "1m",
+        "require_recovery": true
+      },
+      "strategy": {
+        "name": "YED ORB+SMT",
+        "confirm_tf": "15m",
+        "require_close_breakout": true,
+        "breakout_buffer_ticks": 2,
+        "min_range_ticks": 10,
+        "setup_validity_minutes": 210,
+        "use_smt": true,
+        "allow_reentry_after_false_breakout": false,
+        "entry_reference": "or_retracement",
+        "or_retracement_pct": 0.382,
+        "retest_depth": 1.0,
+        "retest_tolerance_ticks": 24,
+        "require_recovery_close": true,
+        "entry_trigger": "touch",
+        "sl_mode": "structural",
+        "sl_buffer_ticks": 4,
+        "atr_period": 14,
+        "atr_sl_mult": 1.2,
+        "tp_rr": 2.0,
+        "structural_depth": 3
+      },
+      "risk": {
+        "initial_capital": 25000.0,
+        "risk_per_trade_pct": 1.0,
+        "max_daily_loss_pct": 3.0,
+        "max_daily_profit_pct": 0.0,
+        "max_trades_per_day": 3,
+        "max_concurrent_positions": 1,
+        "max_contracts": 5,
+        "max_sl_ticks": 300,
+        "min_stop_or_ratio": 0.25,
+        "trade_window_start": "09:00",
+        "trade_window_end": "15:30",
+        "entry_exclusion_start": "",
+        "entry_exclusion_end": "",
+        "close_at_session_end": true,
+        "session_close_time": "15:55",
+        "cooldown_minutes": 5,
+        "no_trade_after_consecutive_losses": 0
+      },
+      "execution": {
+        "tick_size": 0.25,
+        "tick_value": 0.5,
+        "point_value": 2.0,
+        "slippage_ticks": 1,
+        "commission_per_contract_side": 0.62,
+        "fill_model": "next_open",
+        "simulate_partial_fills": false,
+        "partial_fill_ratio": 0.6,
+        "max_slippage_ticks": 4
+      },
+      "feed": {
+        "provider": "csv",
+        "csv_path": "data/bars.csv",
+        "series_mode": "adjusted",
+        "exclude_roll_sessions": true,
+        "replay_speed": 8.0,
+        "loop_sessions": true,
+        "start_date": "",
+        "forward_window": false,
+        "latency_ms": 0
+      },
+      "live": {
+        "broker": "none",
+        "environment": "demo",
+        "account_ref": "",
+        "data_feed": "",
+        "live_enabled": false,
+        "live_confirmation": ""
+      }
+    },
+    "feed": {
+      "dataset_base": "data/config.json",
+      "provider": "csv",
+      "csv_path": "data/bars.csv",
+      "series_mode": "adjusted"
+    },
+    "windows": [
+      "W1",
+      "W2",
+      "W3",
+      "W4",
+      "W5",
+      "W6"
+    ],
+    "sessions": 362
+  },
+  "control_expected": {
+    "trades": 72,
+    "net": 1481.62,
+    "dd": 2054.46,
+    "oos": -668.0
+  },
+  "control_reproduced": {
+    "trades": true,
+    "net": true,
+    "dd": true,
+    "oos": true,
+    "sessions": true
+  },
+  "control": {
+    "stats": {
+      "trades": 72,
+      "net_profit": 1481.62,
+      "profit_factor": 1.17,
+      "max_drawdown": 2054.46,
+      "max_drawdown_pct": 7.784,
+      "win_rate": 47.22,
+      "expectancy": 20.58,
+      "avg_r": 0.15,
+      "fees": 262.88
+    },
+    "oos": {
+      "windows": [
+        "W5",
+        "W6"
+      ],
+      "net": -668.0,
+      "trades": 17
+    },
+    "ex_w4": -1120.36,
+    "w4": 2601.98,
+    "by_window": [
+      {
+        "window": "W1",
+        "sessions": 54,
+        "first": "2025-01-10 09:00",
+        "last": "2025-03-31 15:59",
+        "net": 359.88,
+        "trades": 19,
+        "dd": 1391.8,
+        "pf": 1.13
+      },
+      {
+        "window": "W2",
+        "sessions": 61,
+        "first": "2025-04-01 09:00",
+        "last": "2025-06-30 15:59",
+        "net": 71.48,
+        "trades": 8,
+        "dd": 673.56,
+        "pf": 1.07
+      },
+      {
+        "window": "W3",
+        "sessions": 63,
+        "first": "2025-07-01 09:00",
+        "last": "2025-09-30 15:59",
+        "net": -883.72,
+        "trades": 18,
+        "dd": 1816.06,
+        "pf": 0.65
+      },
+      {
+        "window": "W4",
+        "sessions": 63,
+        "first": "2025-10-01 09:00",
+        "last": "2025-12-31 15:59",
+        "net": 2601.98,
+        "trades": 10,
+        "dd": 120.96,
+        "pf": 22.51
+      },
+      {
+        "window": "W5",
+        "sessions": 60,
+        "first": "2026-01-02 09:00",
+        "last": "2026-03-31 15:59",
+        "net": -376.06,
+        "trades": 5,
+        "dd": 515.62,
+        "pf": 0.43
+      },
+      {
+        "window": "W6",
+        "sessions": 61,
+        "first": "2026-04-01 09:00",
+        "last": "2026-06-30 15:59",
+        "net": -291.94,
+        "trades": 12,
+        "dd": 787.36,
+        "pf": 0.82
+      }
+    ],
+    "worst_trade": {
+      "pnl": -456.72,
+      "qty": 3,
+      "risk_pct": 1.806,
+      "exit_reason": "stop_loss"
+    },
+    "risk": {
+      "basis": "initial_capital",
+      "max_pct": 2.625,
+      "max_planned_pct": 1.002,
+      "max_realized_vs_planned": 2.808,
+      "over_1pct": 26,
+      "over_2pct": 3
+    },
+    "max_qty": 8,
+    "ops_over_5": 7,
+    "exit_reasons": {
+      "session_close": 10,
+      "stop_loss": 36,
+      "take_profit": 26
+    }
+  },
+  "candidate": {
+    "stats": {
+      "trades": 43,
+      "net_profit": 1853.58,
+      "profit_factor": 1.42,
+      "max_drawdown": 1698.28,
+      "max_drawdown_pct": 6.356,
+      "win_rate": 48.84,
+      "expectancy": 43.11,
+      "avg_r": 0.25,
+      "fees": 102.92
+    },
+    "oos": {
+      "windows": [
+        "W5",
+        "W6"
+      ],
+      "net": -681.66,
+      "trades": 6
+    },
+    "ex_w4": -450.32,
+    "w4": 2303.9,
+    "by_window": [
+      {
+        "window": "W1",
+        "sessions": 54,
+        "first": "2025-01-10 09:00",
+        "last": "2025-03-31 15:59",
+        "net": 1050.16,
+        "trades": 8,
+        "dd": 384.96,
+        "pf": 2.73
+      },
+      {
+        "window": "W2",
+        "sessions": 61,
+        "first": "2025-04-01 09:00",
+        "last": "2025-06-30 15:59",
+        "net": -52.88,
+        "trades": 6,
+        "dd": 797.92,
+        "pf": 0.93
+      },
+      {
+        "window": "W3",
+        "sessions": 63,
+        "first": "2025-07-01 09:00",
+        "last": "2025-09-30 15:59",
+        "net": -765.94,
+        "trades": 15,
+        "dd": 1698.28,
+        "pf": 0.64
+      },
+      {
+        "window": "W4",
+        "sessions": 63,
+        "first": "2025-10-01 09:00",
+        "last": "2025-12-31 15:59",
+        "net": 2303.9,
+        "trades": 8,
+        "dd": 0.0,
+        "pf": null
+      },
+      {
+        "window": "W5",
+        "sessions": 60,
+        "first": "2026-01-02 09:00",
+        "last": "2026-03-31 15:59",
+        "net": -139.24,
+        "trades": 1,
+        "dd": 139.24,
+        "pf": 0.0
+      },
+      {
+        "window": "W6",
+        "sessions": 61,
+        "first": "2026-04-01 09:00",
+        "last": "2026-06-30 15:59",
+        "net": -542.42,
+        "trades": 5,
+        "dd": 804.18,
+        "pf": 0.33
+      }
+    ],
+    "worst_trade": {
+      "pnl": -371.2,
+      "qty": 5,
+      "risk_pct": 1.45,
+      "exit_reason": "stop_loss"
+    },
+    "risk": {
+      "basis": "initial_capital",
+      "max_pct": 1.488,
+      "max_planned_pct": 1.0,
+      "max_realized_vs_planned": 1.583,
+      "over_1pct": 9,
+      "over_2pct": 0
+    },
+    "max_qty": 5,
+    "ops_over_5": 0,
+    "exit_reasons": {
+      "session_close": 9,
+      "stop_loss": 21,
+      "take_profit": 13
+    }
+  },
+  "deltas": {
+    "trades": -29,
+    "net": 371.96,
+    "dd": -356.18,
+    "pf": 0.25,
+    "win_rate": 1.62,
+    "oos": -13.66,
+    "ex_w4": 670.04,
+    "worst": 85.52,
+    "max_risk": -1.137
+  },
+  "verdict": {
+    "run_approved": true,
+    "promotion_approved": false,
+    "blockers": [
+      "OOS interno W5+W6 negativo (-681.66)",
+      "riesgo maximo por trade 1.488 % > 1 %",
+      "W5+W6 no es holdout limpio: ya se uso para analisis",
+      "DD 2x no recalculado en esta corrida"
+    ]
+  },
+  "constraints": {
+    "live_config_written": false,
+    "db_opened": false,
+    "api_called": false,
+    "process_8765_touched": false,
+    "orders_sent": false,
+    "holdout_accessed": false,
+    "canonical_modified": false
+  },
+  "elapsed_s": 303.3
+}

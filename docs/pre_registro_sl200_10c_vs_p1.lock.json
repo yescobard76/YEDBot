@@ -5,8 +5,18 @@
   "version": "1.0",
   "created": "2026-11-24",
   "status": "pre_registered_not_executed",
+  "historical": true,
+  "benchmark_scope": {
+    "kind": "historical_manual",
+    "settings": "10/300/210/24",
+    "historical_config_path": "data/config.json",
+    "historical_config_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "current_live_config_path": "profiles/live_8765/config.json",
+    "current_live_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "is_current_live": false
+  },
   "hypothesis_id": "H-SL200-10C-VS-P1-FORWARD",
-  "title": "Pre-registro forward de bajar max_sl_ticks 300 -> 200 con 10 contratos, frente al manual 8765 y frente a P1",
+  "title": "Pre-registro forward de bajar max_sl_ticks 300 -> 200 con 10 contratos, frente al manual histórico 8765 10/300 y frente a P1 (no la viva 8/300)",
   "relation_to_existing_plans": {
     "separate_hypothesis": false,
     "modifies_existing_documents_or_locks": false,
@@ -25,13 +35,19 @@
   "arms": {
     "M": {
       "id": "M",
-      "label": "Manual 8765",
-      "role": "control_live_benchmark",
-      "config_path": "profiles/live_8765/config.json",
-      "config_copy_path": "data/config.json",
+      "label": "Manual 8765 histórico 10/300",
+      "role": "control_historical_benchmark",
+      "historical": true,
+      "config_path": "data/config.json",
+      "config_path_is_current": false,
+      "config_copy_path": "profiles/live_8765/config.json",
+      "config_copy_is_current": false,
+      "config_copy_scope": "historical_snapshot",
       "config_sha256": "d3cff10d7842af4ab29c571c1fb8554841dfc128b9454df55eb53933286dcd10",
       "config_file_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
       "config_copy_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+      "historical_sha256_scope": "9bf4f9c7... identifica el manual 10/300/210/24 pre-registrado; el perfil vivo 8/300/210/24 actual es 1b981d...",
+      "current_live_8765_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
       "read_only": true,
       "management": "none",
       "settings": {
@@ -405,7 +421,7 @@
     "integrity": [
       {
         "id": "G0",
-        "condition": "hash del protocolo, lock, perfiles M/T/P1, codigo y ventana verificados; 8765 con PID 15108 y hash 9bf4 sin cambios",
+        "condition": "hash del protocolo, lock, perfiles M/T/P1, codigo y ventana verificados contra sus snapshots historicos; data/config.json conserva 9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f; el perfil vivo actual 1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c queda fuera de este lock",
         "failure": "abort"
       },
       {
@@ -521,10 +537,10 @@
   ],
   "stopping": {
     "before_start": [
-      "Falla G0-G2, suite no verde, lock ausente o can_execute=false, feed ausente, perfiles con diff no permitido, puertos ocupados, 8765 con PID/hash distinto o ventana ya existente -> STOP; no crear ventana, no capturar, no replay."
+      "Falla G0-G2, suite no verde, lock ausente o can_execute=false, feed ausente, perfiles con diff no permitido, puertos ocupados, intento de usar el 8765 actual en vez de los snapshots historicos o ventana ya existente -> STOP; no crear ventana, no capturar, no replay."
     ],
     "during_capture": [
-      "Manifiesto invalido, cadena de hash rota, duplicado/faltante >0.1%, roll no marcado, gap >5 sesiones, cobertura mensual <80%, cambio de codigo/config/snapshot, 8765 cambia, retraso >2 sesiones, backfill/sintetico -> STOP/ANULA; marcar NO_VALIDA; no reparar editando."
+      "Manifiesto invalido, cadena de hash rota, duplicado/faltante >0.1%, roll no marcado, gap >5 sesiones, cobertura mensual <80%, cambio de codigo/config/snapshot historico, retraso >2 sesiones, backfill/sintetico -> STOP/ANULA; marcar NO_VALIDA; no reparar editando."
     ],
     "during_replay": [
       "verify_snapshot no vacio, SHA del feed distinto, error de motor, no determinismo, pairing T/P1 <99%, diferencia M/T no explicable, holdout, >0.5% barras ambiguas -> ANULA; no emitir decision."
@@ -580,7 +596,7 @@
     ]
   },
   "notes": [
-    "El control es el manual vivo 10/300/210/24, no la configuracion original 5/200/150/12.",
+    "El control es el manual histórico 10/300/210/24 de data/config.json, no la viva actual 8/300/210/24 (1b981d...), ni la configuracion original 5/200/150/12.",
     "T es el perfil P2 10/200/210/24; P1 es 5/200/210/24. T vs P1 mide sizing/edge, no superioridad de neto.",
     "M y T no son pareados: T rechaza senales con stop >200 que M acepta.",
     "El filtro 0.25 no se activa en ningun brazo.",

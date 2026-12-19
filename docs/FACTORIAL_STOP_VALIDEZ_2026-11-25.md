@@ -1,5 +1,7 @@
 # Paso 3 — Factorial stop × frecuencia con qty=1 y métricas en R
 
+> **Nota de hash histórico.** El SHA-256 `9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f` identifica el snapshot histórico de `data/config.json` (10/300/210/24, TP 3, `or_mid`/`close`, `next_open`); en los análisis anteriores al cambio de perfil también fue el hash de la copia entonces viva. No es el hash del perfil vivo actual: `profiles/live_8765/config.json` es `1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c` (8/300/210/24, TP 2, `or_retracement`/`touch`, `signal_price`). Se conservan las cifras y los hashes citados; este documento no se reescribe ni se re-sella.
+
 **Fecha:** 2026-11-25
 **Objeto:** re-rankear los levers de stop, contratos y frecuencia con **qty fija de 1 contrato** y **R por operación**, mediante un factorial 2×2 stop × frecuencia, para separar el efecto del stop del de contratos y del de frecuencia.
 **Naturaleza:** análisis de desarrollo. Las celdas A, B y D se reconstruyen desde operaciones ya medidas; la celda C se ejecuta nueva a qty=1. No se modifica ninguna configuración, no se toca el 8765, no se abren locks y no se lee ni ejecuta el holdout.

@@ -44,6 +44,21 @@ logs/
 *.db-wal
 *.db-shm
 data/backups/
+.publish/
+var/
+screenshots/
+research-kit/
 
 # Binarios locales de túnel (cloudflared)
 tools/
+
+# Archivo de evidencia local: copias de forwards y locks revisados (~156 MB).
+# Los originales siguen en su sitio; esto evita que un `git add -A` los versiones.
+/archive/
+
+# Evidencia operativa local (contiene rutas personales y estado de ejecución)
+data/forward/*/capture/
+data/forward/*/arms/
+data/forward/*/autorun.jsonl
+data/forward/*/autorun_state.json
+*preview_report.md

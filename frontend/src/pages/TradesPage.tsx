@@ -90,7 +90,7 @@ export default function TradesPage() {
             value={moneySigned(risk.daily_pnl)}
             sub={
               <span className="vstack" style={{ gap: 2, alignItems: 'flex-start' }}>
-                <span>Acumulado {moneySigned(risk.cum_pnl)} · {pct(risk.daily_pnl_pct, 2, true)}</span>
+                <span>Acumulado histórico {moneySigned(risk.cum_pnl)} · {pct(risk.daily_pnl_pct, 2, true)}</span>
                 <span className="mono" style={{ fontSize: 9.5 }}>{accumulationPeriod || 'Sin periodo acumulado'}</span>
               </span>
             }

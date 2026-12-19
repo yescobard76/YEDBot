@@ -1,0 +1,303 @@
+{
+  "schema": "manual-filter-stop-or-forward-lock-v1",
+  "protocol": "docs/MANUAL_FILTER_STOP_OR_025_FORWARD.md",
+  "protocol_sha256": "cecbebc5b69e5b051dc2dc48a7c4d32892a27ec35e2750b8c1c8d34f68c95047",
+  "created": "2026-11-25",
+  "status": "pre_registered_not_executed",
+  "historical": true,
+  "benchmark_scope": {
+    "kind": "historical_manual",
+    "settings": "10/300/210/24",
+    "historical_config_path": "data/config.json",
+    "historical_config_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "current_live_config_path": "profiles/live_8765/config.json",
+    "current_live_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "is_current_live": false
+  },
+  "hypothesis_id": "H-LIVE-FILTER-STOP-OR-025",
+  "title": "Validación forward del filtro stop/ORB 0,25 sobre la configuración manual histórica 10/300 (no la viva 8/300)",
+  "base_profile": {
+    "path": "data/config.json",
+    "file_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "canonical_sha256": "d3cff10d7842af4ab29c571c1fb8554841dfc128b9454df55eb53933286dcd10",
+    "identical_copy": null,
+    "historical_identical_copy": "profiles/live_8765/config.json",
+    "current_live_8765_config_path": "profiles/live_8765/config.json",
+    "current_live_8765_config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "historical": true,
+    "description": "Configuración manual histórica 10/300/210/24 de data/config.json; no es el perfil vivo actual 8/300/210/24 (1b981d...). La copia profiles/live_8765/config.json fue idéntica al pre-registrar este lock, pero hoy ya no lo es."
+  },
+  "execution_gate": {
+    "can_execute": false,
+    "phase0_implementation_authorized": false,
+    "requires_new_execution_lock": true,
+    "reasons": [
+      "No existe captura prospective diaria; CSVFeed reproduce un CSV estático.",
+      "server/market/databento_fetch.py fija QUARTERS/EXPECTED_CODES en H25-Z26 (24 contratos); este forward exige Z26-Z29 (39 contratos, 36 rolls). Hay que parametrizar el universo; añadir H27-Z29 a la lista global daría 60, no 39.",
+      "DATABENTO_API_KEY no está configurada.",
+      "No existe preflight ni runner de análisis one-shot para este lock.",
+      "No existe el CSV forward ni el directorio de salida.",
+      "La ventana 2026-12-01_p1_filter025 no se reutiliza: su captura es un esqueleto con 0 sesiones y su código T0 (6e23d4c6...) no coincide con el actual (998fd6ce...)."
+    ]
+  },
+  "hypothesis": "En una muestra forward independiente, la configuración manual con min_stop_or_ratio=0,25 tiene mayor esperanza en R que la manual sin filtro, el cohorte rechazado tiene R total <= 0, y la mejora se sostiene en al menos 5 de 6 bloques con costes exactos y con coste x2, sin degradar drawdown, concentración ni participación.",
+  "arms": {
+    "control": {
+      "id": "C",
+      "label": "Manual sin filtro",
+      "profile": "data/config.json",
+      "risk.min_stop_or_ratio": 0.0
+    },
+    "treatment": {
+      "id": "T",
+      "label": "Manual con filtro 0,25",
+      "profile": "data/config.json",
+      "risk.min_stop_or_ratio": 0.25
+    }
+  },
+  "only_change": "risk.min_stop_or_ratio",
+  "frozen": {
+    "profile": "data/config.json",
+    "settings": {
+      "strategy.setup_validity_minutes": 210,
+      "strategy.retest_tolerance_ticks": 24,
+      "risk.risk_per_trade_pct": 1.0,
+      "risk.max_sl_ticks": 300,
+      "risk.max_contracts": 10,
+      "risk.initial_capital": 25000.0,
+      "risk.min_stop_or_ratio_control": 0.0,
+      "risk.min_stop_or_ratio_treatment": 0.25,
+      "live.live_enabled": false
+    },
+    "execution_costs": {
+      "exact": {"commission_per_side": 0.62, "slippage_ticks_per_side": 1, "tick_value": 0.5},
+      "stress_x2": {"commission_per_side": 1.24, "slippage_ticks_per_side": 2, "tick_value": 0.5},
+      "note": "El régimen exacto es el primario; el x2 es la puerta P6. Ambos se ejecutan sobre el mismo dataset y los mismos timestamps."
+    },
+    "feed_overrides_common_to_both_arms": {
+      "provider": "csv",
+      "csv_path": "reports/backtest/live_filter_stop_or_025_forward/bars_forward.csv",
+      "series_mode": "raw",
+      "exclude_roll_sessions": true,
+      "loop_sessions": false
+    },
+    "note": "El perfil manual de backtest usa data/bars.csv y adjusted; el forward usa raw. El override de feed es idéntico en ambos brazos."
+  },
+  "sample": {
+    "kind": "prospective_capture_forward_replay",
+    "status": "pending",
+    "start": "2026-12-01",
+    "end": "2029-11-30",
+    "calendar_sessions": 754,
+    "roll_sessions": 12,
+    "evaluated_sessions": 742,
+    "blocks": [
+      {"id": "F1", "start": "2026-12-01", "end": "2027-05-31", "calendar_sessions": 124, "roll_sessions": 2, "evaluated_sessions": 122},
+      {"id": "F2", "start": "2027-06-01", "end": "2027-11-30", "calendar_sessions": 127, "roll_sessions": 2, "evaluated_sessions": 125},
+      {"id": "F3", "start": "2027-12-01", "end": "2028-05-31", "calendar_sessions": 125, "roll_sessions": 2, "evaluated_sessions": 123},
+      {"id": "F4", "start": "2028-06-01", "end": "2028-11-30", "calendar_sessions": 127, "roll_sessions": 2, "evaluated_sessions": 125},
+      {"id": "F5", "start": "2028-12-01", "end": "2029-05-31", "calendar_sessions": 124, "roll_sessions": 2, "evaluated_sessions": 122},
+      {"id": "F6", "start": "2029-06-01", "end": "2029-11-30", "calendar_sessions": 127, "roll_sessions": 2, "evaluated_sessions": 125}
+    ],
+    "burn_in": {
+      "start": "2026-11-23",
+      "end": "2026-11-30",
+      "excluded_from_analysis": true
+    },
+    "expected_counts": {
+      "baseline_trades": 148,
+      "eligible_trades": 88,
+      "rejected_trades": 60,
+      "treatment_trades": 88,
+      "basis": "Manual: 72/362 = 19,9%; manual+filtro: 43/362 = 11,9%; elegibles 43/72 = 59,7%; 742 sesiones. Estimación de trabajo; el split exacto se calcula al analizar."
+    },
+    "minimums": {
+      "evaluated_sessions_min": 720,
+      "max_missing_month_share_pct": 20.0,
+      "max_consecutive_missing_sessions": 5,
+      "baseline_trades_min": 100,
+      "eligible_trades_min": 55,
+      "rejected_trades_min": 35,
+      "treatment_trades_min": 55,
+      "blocks_with_minimum": 5,
+      "block_baseline_min": 10,
+      "block_treatment_min": 4,
+      "treatment_shorts_min": 5
+    },
+    "forbidden": [
+      {"id": "W1-W6", "start": "2025-01-10", "end": "2026-06-30", "reason": "Muestra usada para descubrir y elegir el filtro; in-sample."},
+      {"id": "H1", "start": "2026-07-01", "end": "2026-10-30", "reason": "Holdout sellado por el protocolo v1.2."},
+      {"id": "EXTERNAL_2024", "start": "2024-01-02", "end": "2024-12-30", "reason": "Reservado por H-CONT-SELECTIVA-2024; no es independiente."},
+      {"id": "PILOT_10", "start": "2025-01-16", "end": "2025-01-30", "reason": "Solapa W1-W6; no es independiente."},
+      {"id": "BURN_IN", "start": "2026-11-23", "end": "2026-11-30", "reason": "Solo plomería de captura; excluido del análisis."}
+    ]
+  },
+  "data_capture": {
+    "provider": "databento",
+    "dataset": "GLBX.MDP3",
+    "schema": "ohlcv-1m",
+    "roots": ["MNQ", "NQ", "ES"],
+    "series_mode": "raw",
+    "timezone": "America/New_York",
+    "contracts_per_root": ["Z26", "H27", "M27", "U27", "Z27", "H28", "M28", "U28", "Z28", "H29", "M29", "U29", "Z29"],
+    "contracts_total": 39,
+    "rolls_total": 36,
+    "roll_sessions_total": 12,
+    "roll_dates": ["2026-12-10", "2027-03-11", "2027-06-09", "2027-09-09", "2027-12-09", "2028-03-09", "2028-06-08", "2028-09-07", "2028-12-07", "2029-03-08", "2029-06-07", "2029-09-13"],
+    "capture_after_close_et": "16:05",
+    "same_day_only": true,
+    "allow_backfill": false,
+    "allow_synthetic": false,
+    "allow_adjusted_series": false,
+    "per_session_manifest": true,
+    "append_only": true,
+    "capture_shared_with": "docs/p2_filtro_stop_or_forward.lock.json",
+    "capture_share_note": "Misma ventana y mismo universo. La misma captura validada puede alimentar ambos locks, pero cada uno se ata al sha256 del dataset y analiza por separado. No se comparten análisis, puertas ni resultados."
+  },
+  "analysis": {
+    "primary": {
+      "id": "E1",
+      "name": "delta_expectancy_r_treatment_vs_control",
+      "formula": "mean(r_multiple | arm = T) - mean(r_multiple | arm = C)",
+      "unit": "trade",
+      "cluster": "session",
+      "effect_min_r": 0.10,
+      "treatment_mean_min_r": 0.20,
+      "why_r_not_usd": "El filtro rechaza todas las operaciones con qty > 5; comparar USD mezclaría selección con tamaño. R es riesgo normalizado y elimina ese confundido."
+    },
+    "secondary": {
+      "delta_total_r": "sum(r_multiple | T) - sum(r_multiple | C)",
+      "rejected_cohort_r": "sum(r_multiple | ratio < 0.25)",
+      "usd_metrics": ["net_profit", "profit_factor", "max_drawdown", "max_drawdown_pct"],
+      "block_consistency": "delta_r > 0 en >= 5/6 bloques",
+      "concentration": ["drop_best_3_total_r", "drop_best_month_total_r", "top_trade_share_gross_r"],
+      "cost_stress": "repetir con coste x2 (1,24/lado, 2 ticks)"
+    },
+    "bootstrap": {
+      "method": "session_cluster_percentile",
+      "resamples": 10000,
+      "seed": 20261125,
+      "confidence": 0.95,
+      "min_valid_resamples": 9500,
+      "p_value": "one_sided_h0_delta_le_zero"
+    },
+    "gates": {
+      "integrity": ["I1_protocol_lock_profile_hashes", "I2_all_sessions_inside_allowed_window", "I3_dataset_39_contracts_36_rolls_12_roll_sessions", "I4_prospective_capture_manifest_no_backfill", "I5_arms_differ_only_in_min_stop_or_ratio", "I6_ratio_valid_for_100pct_baseline_trades", "I7_no_lookahead_in_ratio", "I8_deterministic_replay_10pct_sessions", "I9_one_shot_analysis_output_absent"],
+      "sample": {
+        "S1": ">=720/742 evaluated sessions; no month <80%; no gap >5 consecutive",
+        "S2": ">=100 baseline trades",
+        "S3": ">=55 eligible and >=35 rejected in the baseline cohort",
+        "S4": ">=55 treatment trades",
+        "S5": ">=5/6 blocks with baseline >=10 and treatment >=4",
+        "S6": ">=5 treatment shorts; otherwise inconclusive_short"
+      },
+      "efficacy": {
+        "E1": "delta_r >= +0.10 R",
+        "E2": "session-cluster bootstrap 95% lower bound > 0",
+        "E3": "mean_r_treatment >= +0.20 R"
+      },
+      "portfolio": {
+        "P1": "sum_r_rejected <= 0",
+        "P2": "r_profit_factor_treatment >= 1.25",
+        "P3": "treatment USD drawdown <= min(2000, baseline USD drawdown) and treatment R drawdown <= min(8 R, baseline R drawdown)",
+        "P4": "delta_r > 0 in >=5/6 blocks",
+        "P5": "drop_best_3_total_r > 0, drop_best_month_total_r > 0, top_trade_share_gross_r <= 50%",
+        "P6": "cost stress x2: mean_r_treatment > 0 and r_profit_factor_treatment >= 1.10",
+        "P7": "treatment trades in >=12/36 months; max consecutive zero months <=4",
+        "P8": "if >=5 treatment shorts: short mean R >=0 and short total R >=0; else inconclusive_short",
+        "P9": "treatment total R >= baseline total R and treatment USD drawdown <= baseline USD drawdown"
+      }
+    },
+    "decision": {
+      "pass": "all I, S, E and P gates pass",
+      "fail": "I and S pass and at least one E/P gate fails with clear negative evidence",
+      "inconclusive": "I or S fails; or E2 includes zero without clear negative evidence and other gates do not fail; or fewer than 5 treatment shorts",
+      "no_promotion_on_fail_or_inconclusive": true,
+      "pass_does_not_authorize_live": true
+    },
+    "no_interim_efficacy_look": true,
+    "no_parameter_search": true,
+    "no_placebo_timing": true,
+    "no_multiple_comparisons_correction": true
+  },
+  "in_sample_motivation": {
+    "role": "in_sample_motivation_not_validation",
+    "manual_exact": {
+      "trades": 72,
+      "net_profit": 2022.94,
+      "profit_factor": 1.22,
+      "max_drawdown": 2891.66,
+      "max_drawdown_pct": 9.793,
+      "avg_r": 0.18,
+      "total_r": 13.19,
+      "source": "reports/backtest/_live_filter025_w1_w6.json"
+    },
+    "manual_filter_exact": {
+      "trades": 43,
+      "net_profit": 3809.6,
+      "profit_factor": 1.92,
+      "max_drawdown": 1660.04,
+      "max_drawdown_pct": 5.805,
+      "avg_r": 0.48,
+      "total_r": 20.48,
+      "source": "reports/backtest/_live_filter025_w1_w6.json"
+    },
+    "manual_costx2": {
+      "trades": 72,
+      "net_profit": 1436.88,
+      "profit_factor": 1.15,
+      "max_drawdown": 3023.82,
+      "max_drawdown_pct": 10.386,
+      "avg_r": 0.16,
+      "total_r": 11.75,
+      "source": "reports/backtest/_manual_stopor025_costx2_w1_w6.json"
+    },
+    "manual_filter_costx2": {
+      "trades": 43,
+      "net_profit": 3630.2,
+      "profit_factor": 1.86,
+      "max_drawdown": 1706.58,
+      "max_drawdown_pct": 5.984,
+      "avg_r": 0.46,
+      "total_r": 19.95,
+      "source": "reports/backtest/_manual_stopor025_costx2_w1_w6.json"
+    },
+    "delta_net": {"exact": 1786.66, "costx2": 2193.32},
+    "delta_avg_r": {"exact": 0.30, "costx2": 0.30},
+    "w5_share_of_delta_pct": {"exact": 83.8, "costx2": 71.9},
+    "sizing": {"max_qty_accepted": 5, "accepted_qty_gt5": 0},
+    "gate_status": "INCONCLUSO",
+    "caution": "43 operaciones, un solo régimen de mercado y concentración extrema en W5. La mejora agregada es in-sample; no es validación y no se promueve sin forward."
+  },
+  "separation_from_existing_protocol": {
+    "existing_locks": [
+      "docs/filtro_stop_or_forward.lock.json",
+      "docs/p2_filtro_stop_or_forward.lock.json",
+      "docs/p2_be_1r_forward.lock.json",
+      "docs/p2_vs_manual_8765_forward.lock.json"
+    ],
+    "existing_lock_modified": false,
+    "prior_decision": {
+      "document": "docs/FORWARD_ORIGINAL_VS_P1.md",
+      "date": "2026-11-24",
+      "decision": "El filtro 0,25 queda descartado para el forward original vs P1.",
+      "reopens_prior_decision": false,
+      "reuses_p1_filter025_window": false,
+      "p1_filter025_note": "data/forward/2026-12-01_p1_filter025: captura esqueleto con 0 sesiones; código T0 6e23d4c6... distinto del actual 998fd6ce..."
+    },
+    "shared_capture_allowed": true,
+    "note": "El lock del filtro sobre la config original usa otra base (5/200/150/12); el de P2 usa max_sl_ticks=200; el de BE usa otro lever; el de P2 vs manual no aplica filtro. Este lock es la manual histórica 10/300/210/24 (no la viva 8/300) con min_stop_or_ratio=0,25. Son hipótesis separadas y no se mezclan resultados."
+  },
+  "one_shot": {
+    "analysis_output": "reports/backtest/live_filter_stop_or_025_forward/analysis.json",
+    "must_not_exist_before_start": true,
+    "efficacy_analyses_allowed": 1,
+    "rerun_only_for_technical_failure_before_metrics": true,
+    "output_hash_required": true
+  },
+  "no_live_authorization": true,
+  "no_sample_substitution": true,
+  "no_8765_interaction": true,
+  "holdout_access": false,
+  "notes": "Lock de diseño. No se ha leído ninguna barra nueva y no se ha ejecutado ningún paper forward de este lock; el 8765 no se ha tocado y el holdout sigue sellado. La captura propia no existe; el esqueleto 2026-12-01_p1_filter025 (0 sesiones, otro plan) no se reutiliza. La ejecución requiere un lock de ejecución posterior y la fase 0 de captura/preflight."
+}

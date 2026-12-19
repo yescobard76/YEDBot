@@ -23,6 +23,8 @@ def test_known_market_holidays_are_not_trading_days():
     assert is_market_holiday(date(2025, 7, 4))       # Independencia
     assert is_market_holiday(date(2025, 11, 27))     # Thanksgiving
     assert is_market_holiday(date(2025, 12, 25))     # Navidad
+    assert is_market_holiday(date(2025, 1, 9))       # luto nacional (cierre extraordinario)
+    assert not is_trading_day(date(2025, 1, 9))
     assert not is_trading_day(date(2025, 7, 4))
     assert not is_trading_day(date(2025, 12, 25))
 

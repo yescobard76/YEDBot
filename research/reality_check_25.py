@@ -22,6 +22,9 @@ Método:
 
 Uso:
     python research/reality_check_25.py
+
+Validación sintética aislada (no lee artefactos, holdout, 8765 ni config):
+    python research/reality_check_25.py --synthetic-validation
 """
 
 from __future__ import annotations
@@ -58,6 +61,13 @@ ALPHA = (1.0 - CONFIDENCE) / 2.0
 EXPECTED_VARIANTS = 25
 EXPECTED_SESSIONS = 362
 HOLDOUT_START = "2026-07-01"
+
+# Validación sintética: 25 estrategias con 362 sesiones y el mismo bootstrap.
+SYNTHETIC_NULL_SEED = 42
+SYNTHETIC_EDGE_SEED = 43
+SYNTHETIC_EDGE_MEAN = 0.50  # media por sesión, en unidades de desviación típica
+SYNTHETIC_EDGE_ID = "synth_edge"
+SYNTHETIC_ALPHA = 0.05
 
 
 def sha256_file(path: Path) -> str:
@@ -145,6 +155,64 @@ def reality_check(
     }
 
 
+def synthetic_validation() -> dict:
+    """Comprueba el p de familia con un nulo de 25 estrategias y un edge plantado.
+
+    No accede a ``progreso.json``, ``resultados.jsonl``, ``_delta_calendar.json``,
+    la DB del 8765, ``profiles/live_8765``, ``data/config.json`` ni el holdout.
+    """
+    n_strategies = EXPECTED_VARIANTS
+    sessions = EXPECTED_SESSIONS
+    null_ids = [BASE_ID] + [f"synth_{i:02d}" for i in range(1, n_strategies)]
+    edge_ids = [*null_ids[:-1], SYNTHETIC_EDGE_ID]
+    if len(null_ids) != n_strategies or len(edge_ids) != n_strategies:
+        raise AssertionError(
+            f"ids sintéticos={len(null_ids)}/{len(edge_ids)}, se esperaban {n_strategies}"
+        )
+    edge_row = len(edge_ids) - 1
+    block_length = int(math.ceil(math.sqrt(sessions)))
+    indices = block_indices(sessions, RESAMPLES, block_length, SEED)
+
+    null_rng = np.random.default_rng(SYNTHETIC_NULL_SEED)
+    null_series = null_rng.normal(0.0, 1.0, size=(n_strategies, sessions))
+    null_rc = reality_check(null_series, null_ids, 0, indices, None, benchmark=True)
+
+    edge_rng = np.random.default_rng(SYNTHETIC_EDGE_SEED)
+    edge_series = edge_rng.normal(0.0, 1.0, size=(n_strategies, sessions))
+    edge_series[edge_row] += SYNTHETIC_EDGE_MEAN
+    edge_rc = reality_check(edge_series, edge_ids, 0, indices, None, benchmark=True)
+
+    null_pass = null_rc["p_value"] > SYNTHETIC_ALPHA
+    edge_pass = edge_rc["p_value"] < SYNTHETIC_ALPHA and edge_rc["best_id"] == SYNTHETIC_EDGE_ID
+    return {
+        "case": "synthetic-validation",
+        "n_strategies": n_strategies,
+        "sessions": sessions,
+        "block_length": block_length,
+        "resamples": RESAMPLES,
+        "bootstrap_seed": SEED,
+        "alpha": SYNTHETIC_ALPHA,
+        "null": {**null_rc, "case": "null_25", "pass": null_pass},
+        "edge": {
+            **edge_rc,
+            "case": "planted_edge",
+            "planted_id": SYNTHETIC_EDGE_ID,
+            "edge_mean": SYNTHETIC_EDGE_MEAN,
+            "edge_seed": SYNTHETIC_EDGE_SEED,
+            "pass": edge_pass,
+        },
+        "null_seed": SYNTHETIC_NULL_SEED,
+        "null_family_p": null_rc["p_value"],
+        "edge_family_p": edge_rc["p_value"],
+        "pass": bool(null_pass and edge_pass),
+        "checks": {
+            "null_not_significant": null_pass,
+            "edge_significant": edge_rc["p_value"] < SYNTHETIC_ALPHA,
+            "edge_best_is_planted": edge_rc["best_id"] == SYNTHETIC_EDGE_ID,
+        },
+    }
+
+
 def load_inputs() -> tuple[dict, dict, list[str], np.ndarray]:
     progress = json.loads(PROGRESO.read_text(encoding="utf-8"))
     rows = [
@@ -175,6 +243,11 @@ def load_inputs() -> tuple[dict, dict, list[str], np.ndarray]:
 
 
 def main() -> int:
+    if "--synthetic-validation" in sys.argv:
+        result = synthetic_validation()
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["pass"] else 1
+
     progress, published, sessions, calendar = load_inputs()
     ids = list(progress)
     base_row = ids.index(BASE_ID)

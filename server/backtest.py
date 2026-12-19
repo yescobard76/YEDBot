@@ -624,7 +624,18 @@ def _simulate(
                 and execution.position
                 and et_hm(nq_bar.ts, settings.orb.timezone) >= settings.risk.session_close_time
             ):
-                execution.close(mnq_bar.close, nq_bar.ts + 60, "session_close")
+                # Cierre en MNQ (no NQ) y con el mismo deslizamiento adverso
+                # que una salida a mercado.
+                slip = min(
+                    settings.execution.slippage_ticks,
+                    settings.execution.max_slippage_ticks,
+                ) * settings.execution.tick_size
+                close_price = mnq_bar.close
+                if execution.position.direction == "long":
+                    close_price -= slip
+                else:
+                    close_price += slip
+                execution.close(close_price, nq_bar.ts + 60, "session_close")
                 collect(day_pnl, day_trades)
 
             if execution.position or execution.pending_entry:
@@ -681,7 +692,17 @@ def _simulate(
             seen.add(signal.id)
 
         if execution.position:
-            execution.close(nq_all[-1].close, nq_all[-1].ts + 60, "session_close")
+            # Mismo cierre de fin de sesión, en MNQ y con deslizamiento.
+            slip = min(
+                settings.execution.slippage_ticks,
+                settings.execution.max_slippage_ticks,
+            ) * settings.execution.tick_size
+            close_price = mnq_all[-1].close
+            if execution.position.direction == "long":
+                close_price -= slip
+            else:
+                close_price += slip
+            execution.close(close_price, mnq_all[-1].ts + 60, "session_close")
             collect(day_pnl, day_trades)
 
         funnel.finish(day, nq_all)
@@ -761,6 +782,7 @@ def _simulate(
         "metrics": metrics,
         "diagnostics": diagnostics,
         "trades": trades,
+        "size_at_fill_zero": list(execution.size_at_fill_zero),
         "equity": metrics["equity_curve"],
         "days_detail": day_records,
         "funnel": {

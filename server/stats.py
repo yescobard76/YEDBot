@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import statistics
 from datetime import date, datetime
@@ -227,4 +228,98 @@ def compute_stats(
         "by_signal": by_signal,
         "by_weekday": by_weekday,
         "distribution": {"wins": len(wins), "losses": len(losses), "breakeven": total - len(wins) - len(losses)},
+    }
+
+
+NET_COMMISSION_PER_CONTRACT_SIDE = 0.94
+
+
+def historical_series(trades: list[dict], settings) -> dict[str, Any]:
+    """Serie histórica en bruto y neta con el coste de la medición sellada.
+
+    El bruto usa el precio de señal sin comisión ni deslizamiento. El neto
+    sustituye la entrada por el open de la vela siguiente, cobra 0,94 USD por
+    contrato y lado y aplica un tick de deslizamiento por lado. La tercera
+    serie duplica el deslizamiento. El fill registrado ya coincide con el open
+    siguiente más un tick, así que la diferencia de precio de entrada es 0.
+    """
+    tick_size = float(settings.execution.tick_size)
+    tick_value = float(settings.execution.tick_value)
+    slip_ticks = int(settings.execution.slippage_ticks)
+    slip_price = tick_size * slip_ticks
+    slip_per_contract = tick_value * slip_ticks * 2.0
+    series_pnls: dict[str, list[float]] = {"bruto": [], "neto": [], "neto_doble": []}
+    commission_total = 0.0
+    slippage_total = 0.0
+    entry_total = 0.0
+    for trade in trades:
+        qty = float(trade.get("qty") or 0)
+        gross = trade.get("gross_pnl")
+        if gross is None:
+            gross = float(trade.get("pnl") or 0) + float(trade.get("fees") or 0)
+        gross = float(gross)
+        direction = 1.0 if trade.get("direction") == "long" else -1.0
+        # Precio armado: cierre de la vela del toque (meta.signal_entry). El
+        # open siguiente se obtiene del fill registrado, que ya lleva su tick.
+        meta = trade.get("meta") or {}
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except json.JSONDecodeError:
+                meta = {}
+        signal_price = meta.get("signal_entry") if isinstance(meta, dict) else None
+        entry_effect = 0.0
+        if signal_price is not None and trade.get("entry_price") is not None:
+            next_open = float(trade["entry_price"]) - direction * slip_price
+            # Efecto en P&L de entrar al open siguiente en vez de al precio armado.
+            entry_effect = -direction * (next_open - float(signal_price)) * 2.0 * qty
+        slip = qty * slip_per_contract
+        commission = qty * NET_COMMISSION_PER_CONTRACT_SIDE * 2.0
+        # El bruto quita comisión y los dos ticks de deslizamiento; el efecto
+        # de entrada se separa para verlo en el desglose.
+        series_pnls["bruto"].append(gross + slip - entry_effect)
+        series_pnls["neto"].append(gross - commission)
+        series_pnls["neto_doble"].append(gross - commission - slip)
+        commission_total += commission
+        slippage_total += slip
+        entry_total += entry_effect
+
+    labels = {
+        "bruto": "Bruto (precio de señal)",
+        "neto": "Neto (next open + costes)",
+        "neto_doble": "Neto 2× (next open + costes)",
+    }
+    series = []
+    for key in ("bruto", "neto", "neto_doble"):
+        pnls = series_pnls[key]
+        wins = [p for p in pnls if p > 0]
+        losses = [p for p in pnls if p < 0]
+        profit_factor = (
+            round(sum(wins) / abs(sum(losses)), 2) if losses and sum(losses) else None
+        )
+        series.append(
+            {
+                "key": key,
+                "label": labels[key],
+                "trades": len(pnls),
+                "net_profit": round(sum(pnls), 2),
+                "profit_factor": profit_factor,
+                "win_rate": round(len(wins) / len(pnls) * 100, 2) if pnls else 0.0,
+                "wins": len(wins),
+                "losses": len(losses),
+            }
+        )
+
+    return {
+        "commission_per_contract_side": NET_COMMISSION_PER_CONTRACT_SIDE,
+        "slippage_ticks": slip_ticks,
+        "series": series,
+        "breakdown": {
+            "bruto": round(sum(series_pnls["bruto"]), 2),
+            "commission": round(-commission_total, 2),
+            "slippage": round(-slippage_total, 2),
+            "entry_price": round(entry_total, 2),
+            "neto": round(sum(series_pnls["neto"]), 2),
+            "neto_doble": round(sum(series_pnls["neto_doble"]), 2),
+        },
     }

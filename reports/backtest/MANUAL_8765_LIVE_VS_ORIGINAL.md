@@ -1,6 +1,10 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md` (§11, mapa documental).  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Veredicto medido: config viva 8765 frente a la original
 
-**Generado:** 2026-11-24T17:26:04.604870+00:00  
+**Generado:** 2026-11-26T00:14:49.992096+00:00  
 **Alcance:** W1–W6, 362 sesiones, 2025-01-10 → 2026-06-30.  
 **Datos:** `data/bars.csv` (adjusted), el mismo CSV que usa el 8765; no se abrió 2024, no se abrió H1 y no se capturó nada nuevo.  
 **Naturaleza:** backtest in-sample reproducible; no es forward.

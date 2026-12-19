@@ -61,6 +61,12 @@ from ..timeutil import et_date, et_minutes, hm_to_minutes, local_dt, timestamp_f
 from .contracts import CODE_MONTHS, MONTH_CODES
 from .csv_data import HOLDOUT_END, HOLDOUT_START, REQUIRED_SYMBOLS, inspect_csv
 from .sessions import early_close_time, is_trading_day
+from .windows import (
+    FORWARD_END,
+    FORWARD_START,
+    guard_forward_day,
+    guard_forward_window,
+)
 
 DATASET = "GLBX.MDP3"
 DEFINITION_LEAD_DAYS = 120
@@ -80,6 +86,23 @@ EXPECTED_CODES: tuple[str, ...] = tuple(
     for root in ROOTS
     for year, month in QUARTERS
 )
+
+# Calendario propio del forward: Z26..Z29 cubre del roll de diciembre de 2026
+# al de diciembre de 2029. Son 13 contratos por raíz (39) y 12 rolls por raíz
+# (36) dentro de la ventana 2026-12-01..2029-11-30.
+FORWARD_QUARTERS: tuple[tuple[int, int], ...] = tuple(
+    (year, month)
+    for year in range(2026, 2030)
+    for month in (3, 6, 9, 12)
+    if (year, month) >= (2026, 12)
+)
+FORWARD_EXPECTED_CODES: tuple[str, ...] = tuple(
+    f"{root}{CODE_MONTHS[month]}{year % 100:02d}"
+    for root in ROOTS
+    for year, month in FORWARD_QUARTERS
+)
+FORWARD_CONTRACTS = len(FORWARD_EXPECTED_CODES)
+FORWARD_ROLLS = len(FORWARD_QUARTERS[:-1]) * len(ROOTS)
 DEFAULT_START = date(2025, 1, 10)
 DEFAULT_END = date(2026, 6, 30)
 DEFAULT_OUT = Path("data/real/bars_mnq_nq_es_1m.csv")
@@ -253,9 +276,12 @@ def roll_out(expiry: date) -> date:
     return day
 
 
-def parse_definitions(records: Iterable[dict[str, Any]]) -> dict[str, Definition]:
-    """Selecciona exactamente los 24 contratos del protocolo."""
-    expected = set(EXPECTED_CODES)
+def parse_definitions(
+    records: Iterable[dict[str, Any]],
+    expected_codes: Sequence[str] = EXPECTED_CODES,
+) -> dict[str, Definition]:
+    """Selecciona exactamente los contratos del calendario solicitado."""
+    expected = set(expected_codes)
     found: dict[str, Definition] = {}
     for record in records:
         raw = _definition_symbol(record)
@@ -269,8 +295,8 @@ def parse_definitions(records: Iterable[dict[str, Any]]) -> dict[str, Definition
         month = MONTH_CODES[match.group("month")]
         year_digits = match.group("year")
         # Databento usa un dígito para la década actual (NQH5 = 2025) y el
-        # proyecto exige dos en el CSV (NQH25). Los contratos del protocolo
-        # están todos en 2025-2026.
+        # proyecto exige dos en el CSV (NQH25). El desarrollo llega a 2026 y
+        # el forward añade Z26..Z29.
         year = 2020 + int(year_digits) if len(year_digits) == 1 else 2000 + int(year_digits)
         code = f"{root}{CODE_MONTHS[month]}{year % 100:02d}"
         if code not in expected:
@@ -302,12 +328,12 @@ def parse_definitions(records: Iterable[dict[str, Any]]) -> dict[str, Definition
             expiry=expiry,
             instrument_id=instrument_id,
         )
-    missing = [code for code in EXPECTED_CODES if code not in found]
+    missing = [code for code in expected_codes if code not in found]
     if missing:
         raise ValueError(
             "Faltan definiciones para los contratos del protocolo: " + ", ".join(missing)
         )
-    return {code: found[code] for code in EXPECTED_CODES}
+    return {code: found[code] for code in expected_codes}
 
 
 def roll_dates_for_window(
@@ -530,6 +556,8 @@ def convert(
     end: date,
     *,
     dates: Sequence[date] | None = None,
+    expected_codes: Sequence[str] = EXPECTED_CODES,
+    forward: bool = False,
 ) -> ConversionResult:
     """Normaliza, valida cobertura y rellena una descarga ya obtenida.
 
@@ -538,7 +566,9 @@ def convert(
     """
     if start > end:
         raise ValueError("start no puede ser posterior a end")
-    definitions = parse_definitions(definition_records)
+    if forward:
+        guard_forward_window(start, end)
+    definitions = parse_definitions(definition_records, expected_codes)
     rolls = roll_dates_for_window(definitions, start, end)
     rows = _normalize_bars(bar_records, definitions, start, end)
 
@@ -577,6 +607,8 @@ def convert(
     summary = {
         "start": start.isoformat(),
         "end": end.isoformat(),
+        "mode": "forward" if forward else "development",
+        "expected_contracts": len(expected_codes),
         "expected_sessions": len(expected),
         "session_count": len(actual_days),
         "first_session": actual_days[0].isoformat() if actual_days else None,
@@ -793,9 +825,12 @@ def download_definitions(
     dataset: str,
     start: date,
     end: date,
+    *,
+    allow_future: bool = False,
 ) -> list[dict[str, Any]]:
     definition_start = start - timedelta(days=DEFINITION_LEAD_DAYS)
-    definition_end = min(end + timedelta(days=DEFINITION_LEAD_DAYS), date.today())
+    requested_end = end + timedelta(days=DEFINITION_LEAD_DAYS)
+    definition_end = requested_end if allow_future else min(requested_end, date.today())
     if definition_end < definition_start:
         definition_end = date.today()
     # Con stype_in="parent" Databento solo admite stype_out="instrument_id"
@@ -818,6 +853,8 @@ def download_bars(
     definitions: dict[str, Definition],
     start: date,
     end: date,
+    *,
+    request_end: str | None = None,
 ) -> list[dict[str, Any]]:
     # Igual que arriba: raw_symbol como entrada solo admite instrument_id como
     # salida. ``to_df()`` vuelve a mapear cada instrument_id al símbolo pedido.
@@ -828,7 +865,9 @@ def download_bars(
         stype_in="raw_symbol",
         symbols=[definition.raw_symbol for definition in definitions.values()],
         start=_request_start(start),
-        end=_request_end(end),
+        # ``request_end`` permite pedir el instante exacto cuando el dataset
+        # termina a media jornada y ``end + 1 dia`` daria 422.
+        end=request_end or _request_end(end),
     )
     frame = data.to_df()
     # ``to_df()`` deja ``ts_event`` como índice; sin reset_index las velas
@@ -937,12 +976,23 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Activa el CSV en data/config.json solo si la validación es correcta.",
     )
+    parser.add_argument(
+        "--forward",
+        action="store_true",
+        help=(
+            "Usa el calendario forward Z26..Z29 (39 contratos/36 rolls), exige "
+            "la ventana 2026-12-01..2029-11-30 y nunca activa data/config.json."
+        ),
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if args.forward and args.activate:
+        parser.error("el forward no puede usar --activate; revisa el CSV antes")
 
     dates: list[date] | None = None
     if args.dates:
@@ -976,18 +1026,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.summary is None:
             args.summary = DEFAULT_SUMMARY
 
+    if args.forward and args.out == DEFAULT_OUT:
+        args.out = Path("data/real/bars_mnq_nq_es_1m_forward.csv")
+
     payload = load_fixture(args.fixture) if args.fixture is not None else None
     if dates is not None:
         start, end = dates[0], dates[-1]
     elif payload is not None:
         start = args.start or date.fromisoformat(payload.get("start", DEFAULT_START.isoformat()))
         end = args.end or date.fromisoformat(payload.get("end", DEFAULT_END.isoformat()))
+    elif args.forward:
+        start = args.start or FORWARD_START
+        end = args.end or FORWARD_END
     else:
         start = args.start or DEFAULT_START
         end = args.end or DEFAULT_END
     if start > end:
         parser.error("--start no puede ser posterior a --end")
-    if end >= HOLDOUT_START:
+    expected_codes = FORWARD_EXPECTED_CODES if args.forward else EXPECTED_CODES
+    if args.forward:
+        try:
+            if dates is not None:
+                for day in dates:
+                    guard_forward_day(day)
+            else:
+                guard_forward_window(start, end)
+        except Exception as exc:  # ForwardWindowError/ValueError
+            parser.error(str(exc))
+    elif end >= HOLDOUT_START:
         parser.error(
             "La ventana termina dentro del holdout sellado (2026-07-01 -> 2026-10-30). "
             "Usa --end 2026-06-30 para el dataset de desarrollo."
@@ -1008,9 +1074,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             client = db.Historical(api_key)
             definition_records = download_definitions(
-                client, args.dataset, start, end
+                client,
+                args.dataset,
+                start,
+                end,
+                allow_future=args.forward,
             )
-            definitions = parse_definitions(definition_records)
+            definitions = parse_definitions(definition_records, expected_codes)
             if dates is not None:
                 bar_records = []
                 for day in dates:
@@ -1028,7 +1098,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise SystemExit(message)
         source = f"databento:{args.dataset}"
 
-    result = convert(definition_records, bar_records, start, end, dates=dates)
+    result = convert(
+        definition_records,
+        bar_records,
+        start,
+        end,
+        dates=dates,
+        expected_codes=expected_codes,
+        forward=args.forward,
+    )
     summary = dict(result.summary)
     summary.update(
         {
@@ -1045,7 +1123,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if dates is None:
         try:
             report = inspect_csv(
-                tmp, REQUIRED_SYMBOLS, series_mode="raw", exclude_roll_sessions=True
+                tmp,
+                REQUIRED_SYMBOLS,
+                series_mode="raw",
+                exclude_roll_sessions=True,
+                allow_forward=args.forward,
             )
         except Exception:
             tmp.unlink(missing_ok=True)

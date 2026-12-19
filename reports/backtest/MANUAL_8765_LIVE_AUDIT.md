@@ -1,3 +1,7 @@
+> **DOCUMENTO HISTÓRICO — NO ES LA FUENTE CANÓNICA.**  
+> La referencia vigente es `docs/CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md` (§11, mapa documental).  
+> Se conserva por trazabilidad; sus cifras y conclusiones pueden estar superadas. No actualizar aquí.
+
 # Auditoría de la instancia viva 8765 y comparación con el baseline original
 
 **Corte de la muestra:** 2026-11-24T03:40:03Z (2026-11-23 21:40, America/Chicago)

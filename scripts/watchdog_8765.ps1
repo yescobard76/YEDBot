@@ -92,55 +92,34 @@ function Get-ListenerPid {
 
 function Test-Instance {
     param([Nullable[int]]$ExpectedPid)
-    $process = $null
-    if ($null -ne $ExpectedPid) {
-        $process = Get-Process -Id $ExpectedPid -ErrorAction SilentlyContinue
-    }
-    $listenerPid = Get-ListenerPid
 
     if ($null -eq $ExpectedPid) {
-        return [pscustomobject]@{
-            Healthy = $false
-            ExpectedPid = $null
-            ProcessAlive = $false
-            ListenerPid = $listenerPid
-            Reason = "no hay PID en $PidFile"
-        }
+        return [pscustomobject]@{ Healthy = $false; Reason = "no hay PID en $PidFile" }
     }
-    if ($null -eq $process) {
-        return [pscustomobject]@{
-            Healthy = $false
-            ExpectedPid = $ExpectedPid
-            ProcessAlive = $false
-            ListenerPid = $listenerPid
-            Reason = "el proceso $ExpectedPid ya no existe"
-        }
+    if ($null -eq (Get-Process -Id $ExpectedPid -ErrorAction SilentlyContinue)) {
+        return [pscustomobject]@{ Healthy = $false; Reason = "el proceso $ExpectedPid ya no existe" }
     }
+
+    $listenerPid = Get-ListenerPid
     if ($listenerPid -ne $ExpectedPid) {
-        $detail = if ($null -eq $listenerPid) { "nadie escucha en ${Address}:$Port" } else { "el listener pertenece al PID $listenerPid" }
-        return [pscustomobject]@{
-            Healthy = $false
-            ExpectedPid = $ExpectedPid
-            ProcessAlive = $true
-            ListenerPid = $listenerPid
-            Reason = $detail
+        $detail = if ($null -eq $listenerPid) {
+            "nadie escucha en ${Address}:$Port"
+        } else {
+            "el listener pertenece al PID $listenerPid"
         }
+        return [pscustomobject]@{ Healthy = $false; Reason = $detail }
     }
-    return [pscustomobject]@{
-        Healthy = $true
-        ExpectedPid = $ExpectedPid
-        ProcessAlive = $true
-        ListenerPid = $listenerPid
-        Reason = "PID y listener correctos"
-    }
+
+    return [pscustomobject]@{ Healthy = $true; Reason = "PID y listener correctos" }
 }
 
 function Write-AlertFile {
-    param([string]$Reason)
+    param([string]$Reason, [Nullable[int]]$ExpectedPid)
+    $expectedText = if ($null -eq $ExpectedPid) { 'desconocido' } else { [string]$ExpectedPid }
     $text = @(
         "ALERTA - 8765 sin servicio",
         "Fecha: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
-        "PID esperado: $(if ($null -eq (Get-ExpectedPid)) { 'desconocido' } else { Get-ExpectedPid })",
+        "PID esperado: $expectedText",
         "Motivo: $Reason",
         "Listener esperado: ${Address}:$Port",
         "",
@@ -149,14 +128,25 @@ function Write-AlertFile {
         "Para relanzarlo: usar el lanzador del perfil profiles/live_8765.",
         "Este watchdog NO reinicia nada por si solo."
     ) -join [Environment]::NewLine
+
+    $tmp = "$AlertFile.tmp.$PID"
     try {
-        Set-Content -Path $AlertFile -Value $text -Encoding UTF8
-    } catch { }
+        $dir = Split-Path -Parent $AlertFile
+        if ($dir -and -not (Test-Path $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop | Out-Null
+        }
+        Set-Content -LiteralPath $tmp -Value $text -Encoding UTF8 -ErrorAction Stop
+        Move-Item -LiteralPath $tmp -Destination $AlertFile -Force -ErrorAction Stop
+        return $true
+    } catch {
+        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        return $false
+    }
 }
 
 function Remove-AlertFile {
-    if (Test-Path $AlertFile) {
-        try { Remove-Item -Path $AlertFile -Force -ErrorAction Stop } catch { }
+    if (Test-Path -LiteralPath $AlertFile) {
+        try { Remove-Item -LiteralPath $AlertFile -Force -ErrorAction Stop } catch { }
     }
 }
 
@@ -177,32 +167,36 @@ function Show-AlertPopup {
 function Invoke-Alert {
     param([string]$Reason)
     Write-WatchdogLog "ERROR" "ALERTA: $Reason"
-    Write-AlertFile -Reason $Reason
+    if (-not (Write-AlertFile -Reason $Reason -ExpectedPid (Get-ExpectedPid))) {
+        Write-WatchdogLog "ERROR" "No se pudo escribir el fichero de alerta $AlertFile"
+    }
     Show-AlertPopup -Reason $Reason
 }
 
-$mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList $false, "Local\YEDBot-8765-Watchdog"
+$mutex = $null
 $hasMutex = $false
-try {
-    try { $hasMutex = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $hasMutex = $true }
-} catch { }
-if (-not $hasMutex) {
-    Write-Host "Otra instancia del watchdog 8765 ya esta en ejecucion."
-    exit 0
+if (-not $Once) {
+    $mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList $false, "Local\YEDBot-8765-Watchdog"
+    try {
+        try { $hasMutex = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $hasMutex = $true }
+    } catch { }
+    if (-not $hasMutex) {
+        Write-Host "Otra instancia del watchdog 8765 ya esta en ejecucion."
+        exit 0
+    }
 }
 
 $exitCode = 0
 try {
     Initialize-WatchdogLog
 
-    if (Test-Path $StopFile) {
-        Write-WatchdogLog "INFO" "Stop file presente; watchdog termina"
-        $exitCode = 0
-    }
-    elseif ($Once) {
-        $state = Test-Instance -ExpectedPid (Get-ExpectedPid)
+    if ($Once) {
+        # -Once no usa mutex ni stop file: es una comprobacion idempotente y debe
+        # alertar aunque otro watchdog este en ejecucion o haya un stop file viejo.
+        $expectedPid = Get-ExpectedPid
+        $state = Test-Instance -ExpectedPid $expectedPid
         if ($state.Healthy) {
-            Write-WatchdogLog "INFO" "OK: PID $($state.ExpectedPid), listener $Address`:$Port"
+            Write-WatchdogLog "INFO" "OK: PID $expectedPid, listener $Address`:$Port"
             Remove-AlertFile
             $exitCode = 0
         } else {
@@ -212,45 +206,52 @@ try {
         }
     }
     else {
-        Write-WatchdogLog "INFO" "Watchdog iniciado (PID $PID, fichero $PidFile, listener $Address`:$Port, intervalo ${IntervalSeconds}s, umbral $FailureThreshold)"
-        $consecutiveFailures = 0
-        $wasHealthy = $null
-        $lastAlert = [datetime]::MinValue
-        $lastHeartbeat = Get-Date
+        if (Test-Path $StopFile) {
+            Write-WatchdogLog "INFO" "Stop file presente; watchdog termina"
+            $exitCode = 0
+        }
+        else {
+            Write-WatchdogLog "INFO" "Watchdog iniciado (PID $PID, fichero $PidFile, listener $Address`:$Port, intervalo ${IntervalSeconds}s, umbral $FailureThreshold)"
+            $consecutiveFailures = 0
+            $wasHealthy = $null
+            $lastAlert = [datetime]::MinValue
+            $lastHeartbeat = Get-Date
 
-        while ($true) {
-            if (Test-Path $StopFile) {
-                Write-WatchdogLog "INFO" "Stop file detectado; watchdog termina"
-                break
-            }
+            while ($true) {
+                if (Test-Path $StopFile) {
+                    Write-WatchdogLog "INFO" "Stop file detectado; watchdog termina"
+                    break
+                }
 
-            $state = Test-Instance -ExpectedPid (Get-ExpectedPid)
-            if ($state.Healthy) {
-                if ($wasHealthy -eq $false) {
-                    Write-WatchdogLog "INFO" "Recuperado: PID $($state.ExpectedPid) escuchando en $Address`:$Port"
-                    Remove-AlertFile
+                $expectedPid = Get-ExpectedPid
+                $state = Test-Instance -ExpectedPid $expectedPid
+                if ($state.Healthy) {
+                    if ($wasHealthy -eq $false) {
+                        Write-WatchdogLog "INFO" "Recuperado: PID $expectedPid escuchando en $Address`:$Port"
+                        Remove-AlertFile
+                    }
+                    $wasHealthy = $true
+                    $consecutiveFailures = 0
+                    if (((Get-Date) - $lastHeartbeat).TotalMinutes -ge 15) {
+                        Write-WatchdogLog "INFO" "Heartbeat: PID $expectedPid y listener OK"
+                        $lastHeartbeat = Get-Date
+                    }
+                } else {
+                    $consecutiveFailures++
+                    if ($wasHealthy -ne $false) {
+                        Write-WatchdogLog "WARN" "Fallo ($consecutiveFailures/$FailureThreshold): $($state.Reason)"
+                    } elseif (($consecutiveFailures % 10) -eq 0) {
+                        Write-WatchdogLog "WARN" "Sigue caido ($consecutiveFailures comprobaciones): $($state.Reason)"
+                    }
+                    $wasHealthy = $false
+                    $alertDue = ((Get-Date) - $lastAlert).TotalMinutes -ge $PopupEveryMinutes
+                    if ($consecutiveFailures -eq $FailureThreshold -or ($consecutiveFailures -gt $FailureThreshold -and $alertDue)) {
+                        Invoke-Alert -Reason $state.Reason
+                        $lastAlert = Get-Date
+                    }
                 }
-                $wasHealthy = $true
-                $consecutiveFailures = 0
-                if (((Get-Date) - $lastHeartbeat).TotalMinutes -ge 15) {
-                    Write-WatchdogLog "INFO" "Heartbeat: PID $($state.ExpectedPid) y listener OK"
-                    $lastHeartbeat = Get-Date
-                }
-            } else {
-                $consecutiveFailures++
-                if ($wasHealthy -ne $false) {
-                    Write-WatchdogLog "WARN" "Fallo ($consecutiveFailures/$FailureThreshold): $($state.Reason)"
-                } elseif (($consecutiveFailures % 10) -eq 0) {
-                    Write-WatchdogLog "WARN" "Sigue caido ($consecutiveFailures comprobaciones): $($state.Reason)"
-                }
-                $wasHealthy = $false
-                $alertDue = ((Get-Date) - $lastAlert).TotalMinutes -ge $PopupEveryMinutes
-                if ($consecutiveFailures -eq $FailureThreshold -or ($consecutiveFailures -gt $FailureThreshold -and $alertDue)) {
-                    Invoke-Alert -Reason $state.Reason
-                    $lastAlert = Get-Date
-                }
+                Start-Sleep -Seconds $IntervalSeconds
             }
-            Start-Sleep -Seconds $IntervalSeconds
         }
     }
 } catch {
@@ -260,6 +261,6 @@ try {
     if ($hasMutex) {
         try { $mutex.ReleaseMutex() } catch { }
     }
-    $mutex.Dispose()
+    if ($null -ne $mutex) { $mutex.Dispose() }
 }
 exit $exitCode
