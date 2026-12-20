@@ -104,7 +104,7 @@ EXCLUDE_SPECS=(
 # Patrones de secretos (se aplican al contenido staged).
 SECRET_RE='(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(DATABENTO_API_KEY|MASSIVE_API_KEY|TRADOVATE_SECRET|TRADOVATE_PASSWORD|RITHMIC_PASSWORD|IBKR_ACCOUNT)[[:space:]]*=[[:space:]]*[^[:space:]]+)'
 # Rutas personales de Windows que no deben publicarse.
-PERSONAL_RE='(C:\\\\Users\\\\[A-Za-z0-9._-]+|C:/Users/[A-Za-z0-9._-]+|/c/Users/[A-Za-z0-9._-]+)'
+PERSONAL_RE='(C:[\\/]+Users[\\/]+[A-Za-z0-9._-]+|/c/Users/[A-Za-z0-9._-]+|[Uu]sers[\\/]+[y]esco([^A-Za-z0-9]|$)|(^|[^A-Za-z0-9])[y]esco([^A-Za-z0-9]|$))'
 
 # 1) Añadir solo archivos publicables.
 git add -A -- "${INCLUDE_PATHS[@]}" "${EXCLUDE_SPECS[@]}" 2>/dev/null
