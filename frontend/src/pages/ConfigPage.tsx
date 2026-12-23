@@ -11,6 +11,7 @@ import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
 import { LanguageSwitch, useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
+import { renderUiMessage, uiKey, uiServer, type UiMessage } from '../uiMessage';
 import { applyConfigFilter, normalizeSearch } from '../configFilter';
 import styles from './ConfigPage.module.css';
 
@@ -132,8 +133,8 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
   const [tab, setTab] = useState<Tab>(() => (takePendingSection() === 'avanzado' ? 'avanzado' : 'estrategia'));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<UiMessage | null>(null);
+  const [message, setMessage] = useState<UiMessage | null>(null);
   const [forceNeeded, setForceNeeded] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [statsResetOpen, setStatsResetOpen] = useState(false);
@@ -142,9 +143,9 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
   const [confirmDeleteBacktests, setConfirmDeleteBacktests] = useState(false);
   const [archiveBackup, setArchiveBackup] = useState(true);
   const [statsPreview, setStatsPreview] = useState<any | null>(null);
-  const [statsPreviewError, setStatsPreviewError] = useState<string | null>(null);
+  const [statsPreviewError, setStatsPreviewError] = useState<UiMessage | null>(null);
   const [csvReport, setCsvReport] = useState<any>(null);
-  const [csvError, setCsvError] = useState<string | null>(null);
+  const [csvError, setCsvError] = useState<UiMessage | null>(null);
   const [csvChecking, setCsvChecking] = useState(false);
   const [query, setQuery] = useState('');
   const [resultCount, setResultCount] = useState(0);
@@ -158,7 +159,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
     api
       .config()
       .then((res) => setSettings(res.settings))
-      .catch((e) => setError(e?.message || t('No se pudo cargar la configuración')));
+      .catch((e) => setError(uiServer(e?.message, 'No se pudo cargar la configuración')));
   };
 
   useEffect(() => {
@@ -176,7 +177,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         if (!cancelled) setStatsPreview(preview);
       })
       .catch((e) => {
-        if (!cancelled) setStatsPreviewError(e?.message || t('No se pudieron calcular los conteos'));
+        if (!cancelled) setStatsPreviewError(uiServer(e?.message, 'No se pudieron calcular los conteos'));
       });
     return () => {
       cancelled = true;
@@ -202,7 +203,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
           <div className="banner danger" role="alert">
             <Icon name="alert" size={15} />
             <div>
-              {translateServerMessage(error, lang)}
+              {renderUiMessage(error, lang, t)}
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn sm" onClick={loadConfig}>
                   {t('Reintentar')}
@@ -257,9 +258,9 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
       setSettings(res.settings);
       setDirty(false);
       setForceNeeded(false);
-      setMessage(res.message || t('Configuración guardada'));
+      setMessage(uiServer(res.message, 'Configuración guardada'));
     } catch (e: any) {
-      setError(e.message || t('No se pudo guardar'));
+      setError(uiServer(e.message, 'No se pudo guardar'));
       if (String(e.message || '').toLowerCase().includes('posición abierta')) setForceNeeded(true);
     } finally {
       setSaving(false);
@@ -279,7 +280,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         ),
       );
     } catch (e: any) {
-      setCsvError(e?.message || t('No se pudo validar el CSV'));
+      setCsvError(uiServer(e?.message, 'No se pudo validar el CSV'));
     } finally {
       setCsvChecking(false);
     }
@@ -314,11 +315,12 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         confirmDeleteBacktests,
         archive: archiveBackup,
       });
-      const suffix = res.archive_path ? t(' · copia previa en {path}', { path: res.archive_path }) : '';
-      setMessage((translateServerMessage(res.message, lang) || t('Estadísticas reiniciadas')) + suffix);
+      const parts: UiMessage[] = [uiServer(res.message, 'Estadísticas reiniciadas')];
+      if (res.archive_path) parts.push(uiKey(' · copia previa en {path}', { path: res.archive_path }));
+      setMessage({ parts, sep: '' });
       await act(async () => res, res.message);
     } catch (e: any) {
-      setError(e?.message || t('No se pudieron reiniciar las estadísticas'));
+      setError(uiServer(e?.message, 'No se pudieron reiniciar las estadísticas'));
     } finally {
       setResettingStats(false);
     }
@@ -418,12 +420,12 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         </div>
       </div>
 
-      {message && <div className="banner success" role="status" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{translateServerMessage(message, lang)}</div></div>}
+      {message && <div className="banner success" role="status" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{renderUiMessage(message, lang, t)}</div></div>}
       {error && (
         <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
           <Icon name="alert" size={15} />
           <div>
-            {translateServerMessage(error, lang)}
+            {renderUiMessage(error, lang, t)}
             {forceNeeded && (
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn danger sm" onClick={() => save(true)}>{t('Forzar guardado (aplica a la operación en curso)')}</button>
@@ -711,7 +713,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 {csvError && (
                   <div className="banner danger" role="alert" style={{ marginTop: 10 }}>
                     <Icon name="alert" size={15} />
-                    <div>{translateServerMessage(csvError, lang)}</div>
+                    <div>{renderUiMessage(csvError, lang, t)}</div>
                   </div>
                 )}
                 {csvReport && (
@@ -948,7 +950,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
           ) : statsPreviewError ? (
             <div className="banner danger" role="alert" style={{ margin: 0 }}>
               <Icon name="alert" size={15} />
-              <div>{translateServerMessage(statsPreviewError, lang)}</div>
+              <div>{renderUiMessage(statsPreviewError, lang, t)}</div>
             </div>
           ) : (
             <span>{t('Calculando conteos…')}</span>

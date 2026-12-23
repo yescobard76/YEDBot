@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot, makeSystemStatus } from '../test/fixtures';
-import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANG_STORAGE_KEY, LanguageSwitch } from '../i18n';
 import { navigateTo } from '../navigation';
 import ConfigPage from './ConfigPage';
 
@@ -344,5 +344,46 @@ describe('ConfigPage', () => {
     await screen.findByRole('button', { name: 'Estrategia' });
 
     expect(screen.getByRole('button', { name: 'Avanzado' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('updates visible messages when the language changes', async () => {
+    window.localStorage.clear();
+    mocks.api.saveConfig.mockResolvedValueOnce({ settings: makeSettings(), message: '' });
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <ConfigPage />
+      </I18nProvider>,
+    );
+    await screen.findByRole('button', { name: 'Estrategia' });
+    fireEvent.click(screen.getByRole('button', { name: 'Riesgo' }));
+    fireEvent.change(screen.getByLabelText('Capital inicial (USD)'), { target: { value: '30000' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Guardar cambios' })[0]);
+    expect(await screen.findByText('Configuración guardada')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Settings saved')).toBeInTheDocument();
+    window.localStorage.clear();
+  });
+
+  it('updates the stats reset message when the language changes', async () => {
+    window.localStorage.clear();
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <ConfigPage />
+      </I18nProvider>,
+    );
+    await screen.findByRole('button', { name: 'Estrategia' });
+    fireEvent.click(screen.getAllByRole('button', { name: /Reiniciar estadísticas/ })[0]);
+    expect(await screen.findByText('Conteos antes de borrar')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar y empezar de cero' }));
+    expect(
+      await screen.findByText('Estadísticas reiniciadas · copia previa en backups/yedbot.db'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Stats reset · previous copy at backups/yedbot.db')).toBeInTheDocument();
+    window.localStorage.clear();
   });
 });

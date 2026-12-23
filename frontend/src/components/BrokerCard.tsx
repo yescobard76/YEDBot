@@ -189,7 +189,7 @@ export default function BrokerCard() {
             type="button"
             className="btn danger sm"
             disabled={busy}
-            onClick={() => run(() => api.disconnectBroker(), t('Broker desconectado'))}
+            onClick={() => run(() => api.disconnectBroker(), 'Broker desconectado')}
           >
             <Icon name="close" size={13} /> {t('Desconectar')}
           </button>
@@ -198,7 +198,7 @@ export default function BrokerCard() {
             type="button"
             className="btn primary sm"
             disabled={busy}
-            onClick={() => run(() => api.connectBroker('simulated'), t('Broker simulado conectado'))}
+            onClick={() => run(() => api.connectBroker('simulated'), 'Broker simulado conectado')}
           >
             <Icon name="plus" size={13} /> {t('Conectar broker simulado')}
           </button>

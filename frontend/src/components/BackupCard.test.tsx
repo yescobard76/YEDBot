@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANG_STORAGE_KEY, LanguageSwitch } from '../i18n';
 import BackupCard from './BackupCard';
 
 const mocks = vi.hoisted(() => ({
@@ -173,5 +173,53 @@ describe('BackupCard', () => {
     expect(await screen.findByText('Restore backup settings')).toBeInTheDocument();
     expect(screen.getByText('Settings will be restored from copia.zip.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Yes, restore' })).toBeInTheDocument();
+  });
+
+  it('updates visible feedback when the language changes', async () => {
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <BackupCard />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Descargar copia/ }));
+    expect(await screen.findByText('Copia descargada: yedbot-backup-20261223-0745.zip.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Backup downloaded: yedbot-backup-20261223-0745.zip.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Backup file (.zip)'), {
+      target: { files: [new File(['zip'], 'copia.zip', { type: 'application/zip' })] },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, restore' }));
+    expect(
+      await screen.findByText(
+        'Backup restored: config.json, notify.json. The previous settings were saved to data/config.json.bak-20261223-074500. Restart the app to apply the changes.',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }));
+    expect(
+      screen.getByText(
+        'Copia restaurada: config.json, notify.json. La configuración anterior se guardó en data/config.json.bak-20261223-074500. Reinicia la app para aplicar los cambios.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('translates the fallback download error when the language changes', async () => {
+    mocks.api.downloadBackup.mockRejectedValueOnce(new Error(''));
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <BackupCard />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Descargar copia/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo descargar la copia.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not download the backup.');
   });
 });

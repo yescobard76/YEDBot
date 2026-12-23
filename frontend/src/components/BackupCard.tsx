@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { Icon } from '../icons';
 import { useI18n } from '../i18n';
-import { translateServerMessage } from '../serverMessages';
+import { renderUiMessage, uiKey, uiServer, type UiMessage } from '../uiMessage';
 import { Card, Modal } from './ui';
 import styles from './BackupCard.module.css';
 
@@ -13,7 +13,7 @@ export default function BackupCard() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: UiMessage } | null>(null);
 
   const download = async () => {
     setBusy('download');
@@ -21,9 +21,9 @@ export default function BackupCard() {
     try {
       const { blob, filename } = await api.downloadBackup();
       saveBlob(blob, filename);
-      setFeedback({ ok: true, text: t('Copia descargada: {file}.', { file: filename }) });
+      setFeedback({ ok: true, message: uiKey('Copia descargada: {file}.', { file: filename }) });
     } catch (e: any) {
-      setFeedback({ ok: false, text: e?.message || t('No se pudo descargar la copia.') });
+      setFeedback({ ok: false, message: uiServer(e?.message, 'No se pudo descargar la copia.') });
     } finally {
       setBusy(null);
     }
@@ -57,14 +57,14 @@ export default function BackupCard() {
     try {
       const res = await api.restoreBackup(file);
       const files = res.files?.length ? res.files.join(', ') : 'config.json';
-      let text = t('Copia restaurada: {files}.', { files });
+      const parts: UiMessage[] = [uiKey('Copia restaurada: {files}.', { files })];
       if (res.backup_path) {
-        text += ` ${t('La configuración anterior se guardó en {path}.', { path: res.backup_path })}`;
+        parts.push(uiKey('La configuración anterior se guardó en {path}.', { path: res.backup_path }));
       }
-      text += ` ${t('Reinicia la app para aplicar los cambios.')}`;
-      setFeedback({ ok: true, text });
+      parts.push(uiKey('Reinicia la app para aplicar los cambios.'));
+      setFeedback({ ok: true, message: { parts } });
     } catch (e: any) {
-      setFeedback({ ok: false, text: e?.message || t('No se pudo restaurar la copia.') });
+      setFeedback({ ok: false, message: uiServer(e?.message, 'No se pudo restaurar la copia.') });
     } finally {
       setBusy(null);
     }
@@ -109,7 +109,7 @@ export default function BackupCard() {
             style={{ marginTop: 10 }}
           >
             <Icon name={feedback.ok ? 'check' : 'alert'} size={15} />
-            <div>{translateServerMessage(feedback.text, lang)}</div>
+            <div>{renderUiMessage(feedback.message, lang, t)}</div>
           </div>
         )}
       </Card>

@@ -8,6 +8,7 @@ import { Trade, TradesResponse, WeeklyReview } from '../types';
 import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from '../utils';
 import { Lang, TFunction, useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
+import { renderUiMessage, uiServer, type UiMessage } from '../uiMessage';
 
 const PERIODS = [
   { value: 'today', label: 'Hoy' },
@@ -117,7 +118,7 @@ export default function HistoryPage() {
   const [tagsText, setTagsText] = useState('');
   const [screenshot, setScreenshot] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<UiMessage | null>(null);
   const [saved, setSaved] = useState(false);
   const limit = 25;
 
@@ -170,7 +171,7 @@ export default function HistoryPage() {
     act(async () => {
       const blob = await api.exportTrades(filters);
       saveBlob(blob, 'trades.csv');
-      return { message: t('CSV descargado') };
+      return { message: 'CSV descargado' };
     });
 
   const exportReport = () =>
@@ -198,7 +199,7 @@ export default function HistoryPage() {
         lang,
       });
       saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename(undefined, lang));
-      return { message: t('Informe descargado') };
+      return { message: 'Informe descargado' };
     });
 
   const openDetail = useCallback((trade: Trade) => {
@@ -232,7 +233,7 @@ export default function HistoryPage() {
       );
       setSaved(true);
     } catch (e: any) {
-      setSaveError(e?.message || t('No se pudo guardar el diario'));
+      setSaveError(uiServer(e?.message, 'No se pudo guardar el diario'));
     } finally {
       setSaving(false);
     }
@@ -481,7 +482,7 @@ export default function HistoryPage() {
                     )}
                   </div>
                 )}
-                {saveError && <div className="banner danger" role="alert">{translateServerMessage(saveError, lang)}</div>}
+                {saveError && <div className="banner danger" role="alert">{renderUiMessage(saveError, lang, t)}</div>}
                 <div className="hstack" style={{ justifyContent: 'space-between' }}>
                   <span className="card-sub" role="status">{saved ? t('Diario guardado.') : ''}</span>
                   <button className="btn primary" disabled={saving} onClick={saveJournal}>

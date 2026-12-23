@@ -4,14 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from './types';
 import { makeRisk, makeSnapshot } from './test/fixtures';
 import { I18nProvider, LANG_STORAGE_KEY } from './i18n';
+import type { UiMessage } from './uiMessage';
 import App from './App';
 
 const mocks = vi.hoisted(() => ({
   state: {
     snap: null as Snapshot | null,
-    toast: null as { id: number; kind: 'success' | 'error' | 'info'; text: string } | null,
+    toast: null as { id: number; kind: 'success' | 'error' | 'info'; message: UiMessage } | null,
     dismissToast: vi.fn(),
-    error: null as string | null,
+    error: null as UiMessage | null,
     refresh: vi.fn(),
     authRequired: false,
     login: vi.fn(),
@@ -81,7 +82,7 @@ describe('App', () => {
 
   it('shows the connection error and retries', () => {
     mocks.state.snap = null;
-    mocks.state.error = 'Fallo de red';
+    mocks.state.error = { server: 'Fallo de red' };
     render(<App />);
 
     expect(screen.getByText('No se pudo conectar con el motor')).toBeInTheDocument();
@@ -105,7 +106,7 @@ describe('App', () => {
   });
 
   it('renders the basic home page and dismisses toasts', async () => {
-    mocks.state.toast = { id: 1, kind: 'success', text: 'Configuración guardada' };
+    mocks.state.toast = { id: 1, kind: 'success', message: { key: 'Configuración guardada' } };
     render(<App />);
 
     expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
@@ -143,8 +144,8 @@ describe('App', () => {
           'Pérdida máxima de prop firm alcanzada: balance 24000.00 <= umbral 24500.00',
       }),
     });
-    mocks.state.error = 'Error procesando vela: boom';
-    mocks.state.toast = { id: 1, kind: 'success', text: 'Motor iniciado' };
+    mocks.state.error = { server: 'Error procesando vela: boom' };
+    mocks.state.toast = { id: 1, kind: 'success', message: { server: 'Motor iniciado' } };
     render(
       <I18nProvider>
         <App />
@@ -201,7 +202,7 @@ describe('App', () => {
   });
 
   it('shows an offline banner when a snapshot exists but refresh fails', async () => {
-    mocks.state.error = 'Error de red';
+    mocks.state.error = { server: 'Error de red' };
     render(<App />);
 
     expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
