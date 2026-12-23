@@ -325,8 +325,7 @@ class SimulatedBroker(Broker):
             if order.symbol != candle.symbol:
                 continue
             if order.status == "pending":
-                self._try_entry(order, candle)
-                if order.status == "open":
+                if self._try_entry(order, candle):
                     self._try_exit(order, candle, at_open=order.entry_type == "market")
             elif order.status == "open":
                 self._try_exit(order, candle, at_open=True)
@@ -442,18 +441,18 @@ class SimulatedBroker(Broker):
         return [replace(f) for f in self._fills]
 
     # ------------------------------------------------------------------- fills
-    def _try_entry(self, order: BracketOrder, candle: Candle) -> None:
+    def _try_entry(self, order: BracketOrder, candle: Candle) -> bool:
         if order.entry_type == "market":
             price = candle.open
         else:
             limit = order.entry_price
             if limit is None:
-                return
+                return False
             if order.side == "buy":
                 if candle.low > limit:
-                    return
+                    return False
             elif candle.high < limit:
-                return
+                return False
             price = limit
         order.status = "open"
         order.entry_fill_price = price
@@ -469,6 +468,7 @@ class SimulatedBroker(Broker):
                 kind="entry",
             )
         )
+        return True
 
     def _try_exit(self, order: BracketOrder, candle: Candle, at_open: bool) -> None:
         if order.side == "buy":

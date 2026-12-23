@@ -13,10 +13,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, BinaryIO, Iterable
 
 from .identity import GENESIS, now_utc
 
@@ -122,7 +123,7 @@ class _FileLock:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self._handle = None
+        self._handle: BinaryIO | None = None
 
     def __enter__(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -134,7 +135,7 @@ class _FileLock:
         deadline = time.time() + LOCK_TIMEOUT_SECONDS
         while True:
             try:
-                if os.name == "nt":
+                if sys.platform == "win32":
                     import msvcrt
 
                     self._handle.seek(0)
@@ -154,7 +155,7 @@ class _FileLock:
         if self._handle is None:
             return
         try:
-            if os.name == "nt":
+            if sys.platform == "win32":
                 import msvcrt
 
                 self._handle.seek(0)
