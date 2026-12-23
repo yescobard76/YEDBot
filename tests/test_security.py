@@ -200,15 +200,15 @@ def test_api_allows_configured_host_and_origin(client, monkeypatch) -> None:
 
 
 def test_websocket_rejects_foreign_host_and_origin(client) -> None:
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/api/ws", headers={"Host": "evil.example.com"}):
-            pass
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect(
-            "/api/ws",
-            headers={"Host": "127.0.0.1:8765", "Origin": "http://evil.example.com"},
-        ):
-            pass
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+        "/api/ws", headers={"Host": "evil.example.com"}
+    ):
+        pass
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+        "/api/ws",
+        headers={"Host": "127.0.0.1:8765", "Origin": "http://evil.example.com"},
+    ):
+        pass
     with client.websocket_connect(
         "/api/ws",
         headers={"Host": "127.0.0.1:8765", "Origin": "http://127.0.0.1:8765"},
