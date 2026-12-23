@@ -1,0 +1,75 @@
+.card.card {
+  border-color: rgba(63, 140, 255, 0.2);
+  background:
+    radial-gradient(360px 120px at 100% 0%, rgba(63, 140, 255, 0.08), transparent 70%),
+    var(--card-bg);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.formula {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+.message {
+  margin-top: 12px;
+}
+
+.results {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat {
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.statLabel {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.statValue {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.35px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.statHighlight {
+  color: var(--green-text);
+}
+
+.statSub {
+  font-size: 10.5px;
+  color: var(--text-3);
+  line-height: 1.35;
+}
+
+@media (max-width: 560px) {
+  .form,
+  .results {
+    grid-template-columns: 1fr;
+  }
+}

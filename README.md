@@ -51,8 +51,8 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   vivo, o el tipo de datos con replay/CSV; muestra la hora ET y el horario 09:00–16:00 ET
   y se actualiza cada 30 s), dinero, resultado de hoy, posición abierta, últimas
   operaciones, curva de la cuenta y botones Empezar / Pausar / Detener.
-- **Operaciones:** posición abierta, números de la operación, tarjeta **Broker** y últimas
-  operaciones cerradas.
+- **Operaciones:** posición abierta, números de la operación, tarjeta **Broker**, tarjeta
+  **Calculadora de posición** (capital, riesgo % y stop → contratos MNQ para operar a mano) y últimas operaciones cerradas.
 - **Historial:** operaciones cerradas agrupadas por mes, con botón **Ver más operaciones**.
 
 **Avanzado:** añade 5 pantallas más (8 en total).
