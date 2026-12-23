@@ -50,20 +50,21 @@ export default function Sidebar({ page, onNavigate }: { page: PageKey; onNavigat
         {items.map((item) => {
           const shortcut = shortcutFor(item.key);
           return (
-            <button
-              key={item.key}
-              type="button"
-              className={`nav-item ${page === item.key ? 'active' : ''}`}
-              onClick={() => onNavigate(item.key)}
-              title={shortcut ? `${item.label} (${shortcut})` : item.label}
-              aria-label={item.label}
-              aria-current={page === item.key ? 'page' : undefined}
-              aria-keyshortcuts={shortcut}
-            >
-              <Icon name={item.icon} size={18} />
-              <span className="nav-label">{item.label}</span>
+            <div className="nav-item-wrap" key={item.key}>
+              <button
+                type="button"
+                className={`nav-item ${page === item.key ? 'active' : ''}`}
+                onClick={() => onNavigate(item.key)}
+                title={shortcut ? `${item.label} (${shortcut})` : item.label}
+                aria-label={item.label}
+                aria-current={page === item.key ? 'page' : undefined}
+                aria-keyshortcuts={shortcut}
+              >
+                <Icon name={item.icon} size={18} />
+                <span className="nav-label">{item.label}</span>
+              </button>
               {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut}</kbd>}
-            </button>
+            </div>
           );
         })}
       </nav>
