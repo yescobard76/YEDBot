@@ -126,4 +126,39 @@ describe('App · atajos de teclado', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
     expect(screen.queryByRole('dialog', { name: 'Atajos de teclado' })).not.toBeInTheDocument();
   });
+
+  it('opens the command palette with Ctrl+K or Cmd+K and navigates with Enter', async () => {
+    render(<App />);
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const input = screen.getByRole('combobox', { name: 'Buscar comandos' });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: 'grafico' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(await screen.findByText('chart-page')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Paleta de comandos' })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    expect(screen.getByRole('dialog', { name: 'Paleta de comandos' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Paleta de comandos' })).not.toBeInTheDocument();
+  });
+
+  it('opens the command palette with Ctrl+K while typing in a field and returns focus', async () => {
+    render(
+      <>
+        <App />
+        <input aria-label="Campo de prueba" />
+      </>,
+    );
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
+    const field = screen.getByLabelText('Campo de prueba');
+    field.focus();
+    fireEvent.keyDown(field, { key: 'k', ctrlKey: true });
+    expect(screen.getByRole('dialog', { name: 'Paleta de comandos' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Paleta de comandos' })).not.toBeInTheDocument();
+    expect(field).toHaveFocus();
+  });
 });

@@ -68,6 +68,12 @@ describe('ShortcutsHelp', () => {
     expect(screen.queryByText('Mover el cursor una vela')).not.toBeInTheDocument();
   });
 
+  it('mentions the command palette shortcut', () => {
+    render(<ShortcutsHelp open mode="avanzado" onClose={vi.fn()} />);
+    expect(screen.getByText('Abrir la paleta de comandos')).toBeInTheDocument();
+    expect(screen.getByText('Ctrl+K')).toBeInTheDocument();
+  });
+
   it('does not render the dialog when closed and closes with Escape', () => {
     const onClose = vi.fn();
     const { rerender } = render(<ShortcutsHelp open={false} mode="avanzado" onClose={onClose} />);

@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import ShortcutsHelp, { shortcutsForMode } from './components/ShortcutsHelp';
+import CommandPalette from './components/CommandPalette';
 import { AlertToasts } from './alerts';
 import { useApp } from './store';
 import { BASIC_PAGES, useUIMode } from './mode';
@@ -73,6 +74,7 @@ const BASIC_PAGES_UI: Partial<Record<PageKey, React.ComponentType>> = {
 export default function App() {
   const [page, setPage] = useState<PageKey>('inicio');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
   const { mode, setMode } = useUIMode();
@@ -114,6 +116,26 @@ export default function App() {
     window.addEventListener(NAVIGATE_EVENT, onNavigate);
     return () => window.removeEventListener(NAVIGATE_EVENT, onNavigate);
   }, [setMode]);
+
+  const canOpenPalette = Boolean(snap) && !authRequired;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!canOpenPalette) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (paletteOpen) {
+        setPaletteOpen(false);
+      } else {
+        setHelpOpen(false);
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canOpenPalette, paletteOpen]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -175,6 +197,7 @@ export default function App() {
       <div className="main">
         <TopBar
           onOpenHelp={() => setHelpOpen(true)}
+          onOpenPalette={() => setPaletteOpen(true)}
           onOpenMenu={() => setDrawerOpen(true)}
           menuOpen={drawerOpen}
         />
@@ -231,6 +254,14 @@ export default function App() {
         </main>
         <LegalFooter />
       </div>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onOpenShortcuts={() => {
+          setPaletteOpen(false);
+          setHelpOpen(true);
+        }}
+      />
       <ShortcutsHelp open={helpOpen} mode={mode} onClose={() => setHelpOpen(false)} />
       <AlertToasts />
       {toast && (

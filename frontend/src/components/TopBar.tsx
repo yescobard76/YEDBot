@@ -23,12 +23,20 @@ function FeedBadge({ data }: { data: any }) {
   return <span className="feed-badge offline">{t('CALIDAD DESCONOCIDA')}</span>;
 }
 
+function paletteShortcutLabel(): string {
+  if (typeof navigator === 'undefined') return 'Ctrl K';
+  const platform = navigator.platform || navigator.userAgent || '';
+  return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘K' : 'Ctrl K';
+}
+
 export default function TopBar({
   onOpenHelp,
+  onOpenPalette,
   onOpenMenu,
   menuOpen = false,
 }: {
   onOpenHelp?: () => void;
+  onOpenPalette?: () => void;
   onOpenMenu?: () => void;
   menuOpen?: boolean;
 }) {
@@ -55,6 +63,7 @@ export default function TopBar({
   const statusText = running ? t('BOT ACTIVO') : paused ? t('BOT PAUSADO') : t('BOT DETENIDO');
   const statusTone = running ? 'green' : paused ? 'amber' : 'red';
   const wsLabel = wsState === 'open' ? t('abierta') : wsState === 'connecting' ? t('conectando') : t('cerrada');
+  const paletteShortcut = paletteShortcutLabel();
 
   return (
     <>
@@ -74,6 +83,18 @@ export default function TopBar({
           <span className={`dot ${statusTone} ${running ? 'pulse' : ''}`} />
           <span className="tb-status-text">{statusText}</span>
           <Pill tone={live ? 'danger' : 'info'}>{live ? 'LIVE' : 'Paper Trading'}</Pill>
+          <button
+            type="button"
+            className="btn ghost palette-trigger"
+            title={t('Paleta de comandos ({shortcut})', { shortcut: paletteShortcut })}
+            aria-label={t('Buscar {shortcut}: abrir paleta de comandos', { shortcut: paletteShortcut })}
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={onOpenPalette}
+          >
+            <Icon name="search" size={14} />
+            <span className="palette-trigger-label">{t('Buscar')}</span>{' '}
+            <kbd className="kbd palette-trigger-kbd" aria-hidden="true">{paletteShortcut}</kbd>
+          </button>
         </div>
         <div className="tb-controls">
           <button
