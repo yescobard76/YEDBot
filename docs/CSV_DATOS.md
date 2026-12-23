@@ -21,7 +21,7 @@ timestamp,symbol,open,high,low,close,volume,contract,expiry
 | `open`, `high`, `low`, `close` | Sí | Números finitos y mayores que 0. |
 | `volume` | No | Número finito y mayor o igual que 0. Si falta, se usa 0. |
 | `contract` | No | Contrato real (`MNQZ26`). Si la columna existe, no puede quedar vacía. |
-| `expiry` | No | Fecha `YYYY-MM-DD`. Requiere `contract`. Si falta, se calcula el tercer viernes del mes. |
+| `expiry` | No | Fecha `YYYY-MM-DD`. Requiere `contract`. Si falta, se calcula el tercer viernes del mes (o el día hábil anterior si es feriado). |
 
 ## 2. Qué se valida
 
