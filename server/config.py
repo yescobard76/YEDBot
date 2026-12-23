@@ -153,6 +153,14 @@ class RiskConfig(BaseModel):
     max_trades_per_day: int = Field(default=3, ge=1, le=50)
     max_concurrent_positions: int = Field(default=1, ge=1, le=5)
     max_contracts: int = Field(default=5, ge=1, le=100)
+    # Volatility sizing (Moreira and Muir 2017). Off by default.
+    vol_sizing_enabled: bool = Field(
+        default=False, description="Scale risk by recent volatility: more when low, fewer when high."
+    )
+    vol_lookback_bars: int = Field(default=14, ge=2, le=200, description="Recent ATR bars.")
+    vol_reference_bars: int = Field(default=60, ge=5, le=500, description="Baseline ATR bars.")
+    vol_min_scale: float = Field(default=0.5, gt=0, le=1.0)
+    vol_max_scale: float = Field(default=1.5, ge=1.0, le=5.0)
     # M2: sizing con el stop efectivo del fill; False conserva el histórico.
     size_at_fill: bool = Field(
         default=False, description="Recalcula qty con |fill_eff - stop| al entrar."
@@ -198,6 +206,105 @@ class RiskConfig(BaseModel):
         if start and start >= end:
             raise ValueError("El inicio de la exclusión debe ser anterior al fin")
         return self
+
+    @model_validator(mode="after")
+    def _vol_sizing(self) -> "RiskConfig":
+        if self.vol_reference_bars <= self.vol_lookback_bars:
+            raise ValueError("vol_reference_bars debe ser mayor que vol_lookback_bars")
+        return self
+
+
+# Built-in prop-firm profiles. Contract caps are in the traded instrument:
+# Topstep 50K allows 5 minis = 50 micros; Apex 50K allows 6 minis = 60 micros.
+PROP_PROFILES: dict[str, dict[str, object]] = {
+    "topstep_50k": {
+        "name": "Topstep 50K Combine",
+        "account_size": 50_000.0,
+        "profit_target": 3_000.0,
+        "max_loss": 2_000.0,
+        "trailing_mode": "end_of_day",
+        "trailing_cap": 50_000.0,
+        "consistency_pct": 55.0,
+        "daily_loss_limit": 1_000.0,
+        "max_contracts": 50,
+        "news_window_minutes": 10,
+        "news_times": ["08:30", "14:00"],
+        "forced_close_time": "16:10",
+        "last_entry_time": "16:08",
+    },
+    "apex_50k": {
+        "name": "Apex 50K Evaluation",
+        "account_size": 50_000.0,
+        "profit_target": 3_000.0,
+        "max_loss": 2_000.0,
+        "trailing_mode": "intraday",
+        "trailing_cap": 53_000.0,
+        "consistency_pct": 50.0,
+        "daily_loss_limit": 0.0,
+        "max_contracts": 60,
+        "news_window_minutes": 0,
+        "news_times": [],
+        "forced_close_time": "16:55",
+        "last_entry_time": "16:53",
+    },
+}
+
+
+def _hhmm(value: str) -> str:
+    parts = value.split(":")
+    if len(parts) != 2:
+        raise ValueError("Formato de hora inválido, use HH:MM")
+    try:
+        h, m = int(parts[0]), int(parts[1])
+    except ValueError:
+        raise ValueError("Formato de hora inválido, use HH:MM") from None
+    if not (0 <= h <= 23 and 0 <= m <= 59):
+        raise ValueError("Hora fuera de rango")
+    return f"{h:02d}:{m:02d}"
+
+
+class PropFirmConfig(BaseModel):
+    """Prop-firm evaluation rules (Topstep / Apex). Off by default."""
+
+    enabled: bool = False
+    profile: Literal["custom", "topstep_50k", "apex_50k"] = "custom"
+    name: str = ""
+    account_size: float = Field(default=50_000.0, gt=0)
+    profit_target: float = Field(default=3_000.0, gt=0)
+    max_loss: float = Field(default=2_000.0, gt=0)
+    trailing_mode: Literal["end_of_day", "intraday"] = "end_of_day"
+    trailing_cap: float = Field(default=0.0, ge=0, description="Max trailing floor; 0 = no cap.")
+    consistency_pct: float = Field(
+        default=55.0, ge=0, le=100, description="Best day under this % of target; 0 = off."
+    )
+    daily_loss_limit: float = Field(default=0.0, ge=0, description="0 = none.")
+    max_contracts: int = Field(default=0, ge=0, description="0 = use risk.max_contracts.")
+    news_window_minutes: int = Field(default=0, ge=0, le=120)
+    news_times: list[str] = Field(default_factory=list)
+    forced_close_time: str = ""
+    last_entry_time: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _profile_defaults(cls, data: object) -> object:
+        if isinstance(data, dict):
+            profile = data.get("profile")
+            if profile in PROP_PROFILES:
+                merged = dict(PROP_PROFILES[profile])
+                merged.update(data)
+                return merged
+        return data
+
+    @field_validator("news_times")
+    @classmethod
+    def _news_times(cls, values: list[str]) -> list[str]:
+        return [_hhmm(value) for value in values]
+
+    @field_validator("forced_close_time", "last_entry_time")
+    @classmethod
+    def _optional_time(cls, value: str) -> str:
+        raw = (value or "").strip()
+        return _hhmm(raw) if raw else ""
 
 
 class ExecutionConfig(BaseModel):
@@ -250,6 +357,7 @@ class Settings(BaseModel):
     smt: SMTConfig = Field(default_factory=SMTConfig)
     strategy: StrategyConfig = Field(default_factory=StrategyConfig)
     risk: RiskConfig = Field(default_factory=RiskConfig)
+    prop: PropFirmConfig = Field(default_factory=PropFirmConfig)
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
     feed: FeedConfig = Field(default_factory=FeedConfig)
     live: LiveConfig = Field(default_factory=LiveConfig)
@@ -298,6 +406,13 @@ def save_settings(settings: Settings) -> None:
 def apply_settings(current: Settings, patch: dict) -> Settings:
     """Aplica un patch parcial validado y devuelve la nueva configuración."""
     merged = current.model_dump()
+    prop_patch = patch.get("prop") if isinstance(patch, dict) else None
+    if isinstance(prop_patch, dict) and "profile" in prop_patch:
+        # A profile switch loads that profile's rules; extra keys in the same
+        # patch still override individual fields.
+        base: dict = {"enabled": merged["prop"].get("enabled", False)}
+        base.update(prop_patch)
+        merged["prop"] = base
     _deep_merge(merged, patch)
     return Settings.model_validate(merged)
 
