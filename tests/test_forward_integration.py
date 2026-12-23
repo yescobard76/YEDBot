@@ -19,6 +19,7 @@ import csv
 import hashlib
 import itertools
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -49,12 +50,39 @@ FIXED_CODE = {
 }
 
 RETRACEMENTS = {"retr33": 0.33, "retr34": 0.34, "retr30": 0.30}
+HASH_FIELDS = {"sha256", "prev_sha256"}
+RESERVED_PORTS = {8765, 8775, 8776}
 
 
 def _sha256(path: Path) -> str | None:
     if not path.exists():
         return None
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _mentions_port(value: object, port: int, *, in_port_field: bool = False) -> bool:
+    """True if a ledger value names ``port`` outside the hash chain."""
+    if isinstance(value, dict):
+        return any(
+            name not in HASH_FIELDS
+            and _mentions_port(
+                item,
+                port,
+                in_port_field=in_port_field or name in {"port", "ports"},
+            )
+            for name, item in value.items()
+        )
+    if isinstance(value, list):
+        return any(
+            _mentions_port(item, port, in_port_field=in_port_field) for item in value
+        )
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return in_port_field and value == port
+    if isinstance(value, str):
+        return re.search(rf"(?<!\d){port}(?!\d)", value) is not None
+    return False
 
 
 def _base_config(path: Path) -> Path:
@@ -203,7 +231,7 @@ def test_init_window_three_arms_runs_each_arm_through_runner(
         ]
         assert records[0]["detail"]["http"] is False
         assert records[1]["detail"]["http"] is False
-        assert "8765" not in json.dumps(records)
+        assert not _mentions_port(records, 8765)
 
     # La raíz real del proyecto no recibe nada: todo vivió en tmp_path.
     assert not (paths.PROJECT_ROOT / "data" / "forward" / "IT-THREE-ARMS").exists()
@@ -282,9 +310,10 @@ def test_autorun_three_arms_spawns_only_ab_ports(
         arm = command[command.index("--arm") + 1]
         spawned[arm] = int(command[command.index("--port") + 1])
     assert spawned == ports
-    assert all("8765" not in " ".join(command) for command in commands)
-    assert all("8775" not in " ".join(command) for command in commands)
-    assert all("8776" not in " ".join(command) for command in commands)
+    assert all(
+        not any(arg.isdigit() and int(arg) in RESERVED_PORTS for arg in command)
+        for command in commands
+    )
 
     for env in environments:
         assert not any(name.startswith("YED_") for name in env)
@@ -301,7 +330,7 @@ def test_autorun_three_arms_spawns_only_ab_ports(
     records = read_records(root / "autorun.jsonl")
     assert verify_chain(records) == []
     assert [record["event"] for record in records].count("PROCESS_SPAWN") == 3
-    assert "8765" not in json.dumps(records)
+    assert not _mentions_port(records, 8765)
 
     assert not (paths.PROJECT_ROOT / "data" / "forward" / window_id).exists()
 
@@ -481,3 +510,19 @@ def test_databento_forward_fixture_requires_all_39_definitions(
     assert not out.with_name(out.name + ".tmp").exists()
     assert not fills.exists()
     assert not summary_path.exists()
+
+
+def test_port_check_ignores_hashes_and_finds_real_ports() -> None:
+    """Un hash con 8765 no es un puerto; un campo de puerto sí."""
+    records = [
+        {
+            "sha256": "a" * 60 + "8765",
+            "prev_sha256": "8765" + "b" * 60,
+            "ts": "2026-12-23T03:22:26.876543Z",
+            "detail": {"http": False, "pid": 8765},
+        }
+    ]
+    assert not _mentions_port(records, 8765)
+    assert _mentions_port([{"detail": {"port": 8765}}], 8765)
+    assert _mentions_port([{"detail": {"ports": {"retr33": 8765}}}], 8765)
+    assert _mentions_port([{"detail": {"url": "http://127.0.0.1:8765/x"}}], 8765)
