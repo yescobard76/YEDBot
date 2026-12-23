@@ -86,11 +86,11 @@ describe('App', () => {
     expect(mocks.state.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the basic home page and dismisses toasts', () => {
+  it('renders the basic home page and dismisses toasts', async () => {
     mocks.state.toast = { id: 1, kind: 'success', text: 'Configuración guardada' };
     render(<App />);
 
-    expect(screen.getByText('inicio-basico-page')).toBeInTheDocument();
+    expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
     expect(screen.getByText('Configuración guardada')).toBeInTheDocument();
     expect(screen.queryByText(/MODO LIVE/)).not.toBeInTheDocument();
 
@@ -98,7 +98,7 @@ describe('App', () => {
     expect(mocks.state.dismissToast).toHaveBeenCalled();
   });
 
-  it('renders advanced pages, live and emergency banners', () => {
+  it('renders advanced pages, live and emergency banners', async () => {
     mocks.mode.mode = 'avanzado';
     mocks.state.snap = makeSnapshot({
       mode: 'live',
@@ -106,31 +106,33 @@ describe('App', () => {
     });
     render(<App />);
 
-    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
     expect(screen.getByText(/MODO LIVE/)).toBeInTheDocument();
     expect(screen.getByText(/PARADA DE EMERGENCIA ACTIVA/)).toBeInTheDocument();
     expect(screen.getByText(/Pérdida diaria/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'go-grafico' }));
-    expect(screen.getByText('chart-page')).toBeInTheDocument();
+    expect(await screen.findByText('chart-page')).toBeInTheDocument();
   });
 
-  it('returns to the basic home page when switching to basic mode', () => {
+  it('returns to the basic home page when switching to basic mode', async () => {
     mocks.mode.mode = 'avanzado';
     const { rerender } = render(<App />);
 
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'go-grafico' }));
-    expect(screen.getByText('chart-page')).toBeInTheDocument();
+    expect(await screen.findByText('chart-page')).toBeInTheDocument();
 
     mocks.mode.mode = 'basico';
     rerender(<App />);
-    expect(screen.getByText('inicio-basico-page')).toBeInTheDocument();
+    expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
   });
 
-  it('shows an offline banner when a snapshot exists but refresh fails', () => {
+  it('shows an offline banner when a snapshot exists but refresh fails', async () => {
     mocks.state.error = 'Error de red';
     render(<App />);
 
+    expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
     expect(screen.getByText(/Sin conexión con el motor/)).toBeInTheDocument();
     expect(screen.getByText(/Error de red/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));

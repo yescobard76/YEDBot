@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import ShortcutsHelp, { shortcutsForMode } from './components/ShortcutsHelp';
@@ -6,20 +6,44 @@ import { AlertToasts } from './alerts';
 import { useApp } from './store';
 import { BASIC_PAGES, useUIMode } from './mode';
 import { Icon } from './icons';
-import Dashboard from './pages/Dashboard';
-import InicioBasico from './pages/InicioBasico';
-import OperacionesBasico from './pages/OperacionesBasico';
-import HistorialBasico from './pages/HistorialBasico';
-import ChartPage from './pages/ChartPage';
-import TradesPage from './pages/TradesPage';
-import HistoryPage from './pages/HistoryPage';
-import StatsPage from './pages/StatsPage';
-import ConfigPage from './pages/ConfigPage';
-import ConsolePage from './pages/ConsolePage';
 import { Loading } from './components/ui';
 import LoginScreen from './components/LoginScreen';
 
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const InicioBasico = lazy(() => import('./pages/InicioBasico'));
+const OperacionesBasico = lazy(() => import('./pages/OperacionesBasico'));
+const HistorialBasico = lazy(() => import('./pages/HistorialBasico'));
+const ChartPage = lazy(() => import('./pages/ChartPage'));
+const TradesPage = lazy(() => import('./pages/TradesPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
+const ConfigPage = lazy(() => import('./pages/ConfigPage'));
+const ConsolePage = lazy(() => import('./pages/ConsolePage'));
+
 export type PageKey = 'inicio' | 'grafico' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola';
+
+function PageLoading() {
+  return (
+    <div
+      className="page-loading"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        padding: '48px 16px',
+        color: 'var(--text-3)',
+        fontSize: 12,
+      }}
+    >
+      <span className="spinner" aria-hidden="true" style={{ width: 16, height: 16 }} />
+      <span>Cargando página…</span>
+    </div>
+  );
+}
 
 const PAGES: Record<PageKey, React.ComponentType> = {
   inicio: Dashboard,
@@ -132,7 +156,9 @@ export default function App() {
             </div>
           )}
           <div className="page-transition" key={page}>
-            <Page />
+            <Suspense fallback={<PageLoading />}>
+              <Page />
+            </Suspense>
           </div>
         </main>
       </div>
