@@ -15,6 +15,7 @@ from collections import deque
 from dataclasses import asdict
 from typing import Any
 
+from . import notify
 from .config import CONFIG_PATH, Settings, apply_settings, save_settings
 from .db import Store
 from .execution import ExecutionEngine
@@ -659,6 +660,7 @@ class TradingEngine:
                     q.put_nowait(payload)
                 except asyncio.QueueFull:
                     pass
+        notify.event(level, category, message)
 
     def _persist_state(self) -> None:
         state = {

@@ -6,6 +6,9 @@ import asyncio
 import csv
 import io
 import json
+import os
+import shutil
+import sqlite3
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -13,7 +16,7 @@ from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import __version__
@@ -775,9 +778,106 @@ def _engine(request: Request):
     return request.app.state.engine
 
 
+def _env_int(name: str, default: int) -> int:
+    try:
+        value = int(os.environ.get(name, "").strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def _check_db(path: Path) -> dict:
+    result: dict[str, Any] = {"ok": False, "writable": False, "path": str(path)}
+    if not path.is_file():
+        result["error"] = "database file not found"
+        return result
+    try:
+        conn = sqlite3.connect(str(path), timeout=2)
+        try:
+            row = conn.execute("PRAGMA quick_check(1)").fetchone()
+            if not row or str(row[0]).lower() != "ok":
+                result["error"] = f"quick_check: {row[0] if row else 'no result'}"
+                return result
+            result["ok"] = True
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            conn.execute(f"PRAGMA user_version = {int(version)}")
+            conn.commit()
+            result["writable"] = True
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001
+        result["error"] = str(exc)
+    return result
+
+
+def _check_disk(path: Path, min_free_mb: int) -> dict:
+    target = path
+    while not target.exists() and target != target.parent:
+        target = target.parent
+    usage = shutil.disk_usage(target)
+    free_mb = round(usage.free / (1024 * 1024), 1)
+    free_pct = round(usage.free / usage.total * 100, 1) if usage.total else 0.0
+    return {
+        "ok": free_mb >= min_free_mb,
+        "free_mb": free_mb,
+        "free_pct": free_pct,
+        "min_free_mb": min_free_mb,
+    }
+
+
 @router.get("/health")
-async def health() -> dict:
-    return {"status": "ok", "version": __version__, "time": int(time.time() * 1000)}
+async def health(request: Request) -> dict:
+    engine = _engine(request)
+    now = time.time()
+    stale_sec = _env_int("YED_HEALTH_STALE_SEC", 180)
+    min_free_mb = _env_int("YED_HEALTH_MIN_FREE_MB", 500)
+    problems: list[str] = []
+
+    running = engine.status == "running"
+    last_ts = engine.last_tick_ts
+    last_wall = float(getattr(engine, "_last_received_wall", 0.0) or 0.0)
+    last_tick_age = int(now - last_wall) if last_wall else None
+    if running and last_tick_age is not None and last_tick_age > stale_sec:
+        problems.append(f"engine stale: no tick for {last_tick_age}s")
+
+    db_path = Path(engine.store.path)
+    db = _check_db(db_path)
+    if not db["ok"]:
+        problems.append("database check failed")
+    elif not db["writable"]:
+        problems.append("database is not writable")
+
+    try:
+        disk = _check_disk(db_path.parent, min_free_mb)
+    except OSError as exc:
+        disk = {
+            "ok": False,
+            "free_mb": None,
+            "free_pct": None,
+            "min_free_mb": min_free_mb,
+            "error": str(exc),
+        }
+    if not disk["ok"]:
+        problems.append(f"low disk space: {disk['free_mb']} MB free")
+
+    payload = {
+        "status": "ok" if not problems else "degraded",
+        "version": __version__,
+        "time": int(now * 1000),
+        "engine": {
+            "status": engine.status,
+            "running": running,
+            "last_candle_ts": last_ts,
+            "last_candle_age_sec": int(now - last_ts) if last_ts else None,
+            "last_tick_age_sec": last_tick_age,
+        },
+        "db": db,
+        "disk": disk,
+        "problems": problems,
+    }
+    if problems:
+        return JSONResponse(status_code=503, content=payload)
+    return payload
 
 
 @router.get("/validation/forward", response_model=ForwardValidationReport)
