@@ -16,6 +16,7 @@ from dataclasses import asdict
 from typing import Any
 
 from . import notify
+from .broker import BracketOrder, Broker, Position as BrokerPosition, ReconcileReport
 from .config import CONFIG_PATH, Settings, apply_settings, save_settings
 from .db import Store
 from .execution import ExecutionEngine
@@ -49,6 +50,7 @@ class TradingEngine:
             # M2: equity de la cuenta (restaurada de la DB), no la de la sesión.
             equity_source=lambda: self.equity,
         )
+        self.broker: Broker | None = None
         self.status = "stopped"
         self._task: asyncio.Task | None = None
         self.feed: MarketFeed | None = None
@@ -624,12 +626,61 @@ class TradingEngine:
         self._broadcast()
         return (True, f"{count} órdenes canceladas") if count else (True, "No había órdenes pendientes")
 
+    def attach_broker(self, broker: Broker) -> ReconcileReport:
+        """Connect a broker and reconcile it with the engine's local state."""
+        positions: list[BrokerPosition] = []
+        pos = self.execution.position
+        if pos is not None:
+            positions.append(
+                BrokerPosition(
+                    symbol=pos.symbol,
+                    direction=pos.direction,
+                    qty=pos.qty,
+                    entry_price=pos.entry_price,
+                    stop=pos.stop,
+                    target=pos.target,
+                    order_id=pos.signal_id,
+                    entry_ts=pos.entry_ts,
+                )
+            )
+        orders: list[BracketOrder] = []
+        signal = self.execution.pending_entry
+        if signal is not None:
+            for order in self.execution.pending_orders:
+                if order.role == "entry" and order.status == "pending":
+                    orders.append(
+                        BracketOrder(
+                            order_id=order.id,
+                            symbol=order.symbol,
+                            side=order.side,
+                            qty=order.qty,
+                            entry_type="market",
+                            entry_price=None,
+                            stop=signal.stop,
+                            target=signal.target,
+                        )
+                    )
+        report = broker.connect(positions, orders)
+        self.broker = broker
+        if report.mismatches:
+            self._emit(
+                "WARNING",
+                "broker",
+                f"Broker reconciliation: {len(report.mismatches)} mismatch(es) fixed",
+                {"mismatches": [m.kind for m in report.mismatches]},
+            )
+        else:
+            self._emit("INFO", "broker", "Broker connected; local state matches")
+        return report
+
     def emergency(self, reason: str, close_positions: bool) -> tuple[bool, str]:
         self.risk.trigger_emergency(reason or "Intervención manual", int(time.time()))
         self.execution.cancel_all(f"Parada de emergencia: {reason}")
         if close_positions and self.execution.position:
             self.execution.close(self.last_price, int(time.time()), "emergency")
             self._persist_new_trades()
+        if self.broker is not None:
+            self.broker.stop()
         self._emit("ERROR", "risk", f"PARADA DE EMERGENCIA: {reason}. Entradas bloqueadas.", {"close_positions": close_positions})
         self._persist_state()
         self._broadcast()
