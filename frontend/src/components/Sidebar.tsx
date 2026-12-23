@@ -16,6 +16,7 @@ const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'estadisticas', label: 'Estadísticas', icon: 'stats' },
   { key: 'configuracion', label: 'Configuración', icon: 'config' },
   { key: 'consola', label: 'Consola', icon: 'console' },
+  { key: 'ayuda', label: 'Ayuda', icon: 'help' },
 ];
 
 export default function Sidebar({

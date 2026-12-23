@@ -44,18 +44,23 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: 'Historial' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gráfico' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Configuración' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ayuda' })).not.toBeInTheDocument();
   });
 
   it('shows all pages in advanced mode and navigates', () => {
     window.localStorage.setItem('yed.ui.mode', 'avanzado');
     const onNavigate = renderSidebar('inicio');
 
-    expect(screen.getAllByRole('button')).toHaveLength(9);
+    expect(screen.getAllByRole('button')).toHaveLength(10);
     expect(screen.getByRole('button', { name: 'Gráfico' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ayuda' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
 
     fireEvent.click(screen.getByRole('button', { name: 'Gráfico' }));
     expect(onNavigate).toHaveBeenCalledWith('grafico');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ayuda' }));
+    expect(onNavigate).toHaveBeenCalledWith('ayuda');
   });
 
   it('shows engine and websocket status', () => {
@@ -73,6 +78,7 @@ describe('Sidebar', () => {
 
     expect(screen.getByRole('button', { name: 'Gráfico' })).toHaveAttribute('aria-keyshortcuts', '2');
     expect(screen.getByRole('button', { name: 'Consola' })).toHaveAttribute('aria-keyshortcuts', '7');
+    expect(screen.getByRole('button', { name: 'Ayuda' })).toHaveAttribute('aria-keyshortcuts', '8');
   });
 
   it('uses the basic page shortcuts in basic mode', () => {

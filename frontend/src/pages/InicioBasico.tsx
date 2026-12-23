@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { useUIMode } from '../mode';
+import { navigateTo } from '../navigation';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
 import { useCurrentPaper } from '../components/PaperCurrentCard';
 import FirstStepsCard from '../components/FirstStepsCard';
@@ -289,10 +290,18 @@ export default function InicioBasico() {
 
       <p className="basic-tip">
         {t('Atajos:')} <kbd className="kbd">1</kbd> {t('Inicio')} · <kbd className="kbd">2</kbd> {t('Operaciones')} · <kbd className="kbd">3</kbd> {t('Historial')} ·{' '}
-        <kbd className="kbd">?</kbd> {t('Ayuda')}
+        <kbd className="kbd">?</kbd> {t('Atajos')}
       </p>
       <p className="basic-foot">
-        {t('Modo simulado: el bot no envía órdenes a ningún broker. Los resultados pasados no garantizan resultados futuros.')}
+        {t('Modo simulado: el bot no envía órdenes a ningún broker. Los resultados pasados no garantizan resultados futuros.')}{' '}
+        <button
+          type="button"
+          className="btn ghost sm"
+          style={{ marginLeft: 4, verticalAlign: 'middle' }}
+          onClick={() => navigateTo({ page: 'ayuda' })}
+        >
+          <Icon name="help" size={13} /> {t('¿Dudas? Abre la Ayuda')}
+        </button>
       </p>
     </div>
   );

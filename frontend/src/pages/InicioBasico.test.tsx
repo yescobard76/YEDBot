@@ -178,4 +178,16 @@ describe('InicioBasico', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ir al bot' }));
     expect(start).toHaveFocus();
   });
+
+  it('opens the help page from the basic footer', () => {
+    render(<InicioBasico />);
+    const listener = vi.fn();
+    window.addEventListener('yed:navigate', listener);
+
+    fireEvent.click(screen.getByRole('button', { name: /Abre la Ayuda/ }));
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({ page: 'ayuda' });
+    window.removeEventListener('yed:navigate', listener);
+  });
 });
