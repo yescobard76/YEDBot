@@ -249,6 +249,7 @@ class CSVFeed(MarketFeed):
             "first_ts": self.report["first_ts"],
             "last_ts": self.report["last_ts"],
             "aligned": True,
+            "validation": self.report.get("validation") or {},
         }
 
 
