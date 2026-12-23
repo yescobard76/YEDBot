@@ -1,14 +1,18 @@
 # Legal notices and selling checklist
 
-YEDBot is software. It is not a signal service, a broker, or a financial advisor.
-This page has the notices to show with the software and a short checklist before
-selling subscriptions. **This is not legal advice.** Talk to a lawyer before you sell.
+YEDBot is software. It runs a trading strategy on data you provide and shows the
+simulated or paper signals it generates for your own bot. It is not a signal service,
+a broker, or a financial advisor. This page has the notices to show with the software
+and a short checklist before selling subscriptions. **This is not legal advice.**
+Talk to a lawyer before you sell.
 
 ## Not financial advice
 
-YEDBot is a tool for backtesting, paper trading, and viewing trading data. It does
-not give trading signals, recommendations, or personal advice. Nothing in the app or
-the docs is financial, investment, tax, or legal advice. You make your own trading
+YEDBot is a tool for backtesting, paper trading, and viewing trading data. The
+strategy code can produce entry, stop, and target signals for the bot you run
+yourself. YEDBot does not sell or send trade signals to customers, does not manage
+accounts, and does not give personal recommendations or advice. Nothing in the app
+or the docs is financial, investment, tax, or legal advice. You make your own trading
 decisions. Trading futures has a high risk of loss. Only risk money you can afford
 to lose.
 
@@ -120,7 +124,8 @@ trading proprietary accounts, add:
   prominent and close to the numbers.
 - Label simulated vs real everywhere. Never call simulated results "live" or "real".
 - Say "past results do not guarantee future results" next to any performance numbers.
-- Say "not financial advice" and "software is a tool, not a signal service".
+- Say "not financial advice". Describe YEDBot as software, not a signal service, and
+  do not sell its strategy signals as trade calls or alerts.
 - Do not tailor advice to a customer's account or trade for them.
 - Keep records: what you advertised, where, when, which disclaimers were shown, the
   performance data version, and the customer agreement.
