@@ -432,9 +432,10 @@ def load_settings() -> Settings:
     except Exception as exc:  # noqa: BLE001
         # Una configuración corrupta no debe impedir arrancar el motor:
         # se respalda el archivo y se vuelve a los valores por defecto.
-        backup: Path | None = CONFIG_PATH.with_suffix(".json.broken")
+        target = CONFIG_PATH.with_suffix(".json.broken")
+        backup: Path | None = target
         try:
-            CONFIG_PATH.replace(backup)
+            CONFIG_PATH.replace(target)
         except OSError:
             backup = None
         settings = Settings()
