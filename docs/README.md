@@ -4,7 +4,7 @@
 
 ## Empieza aquí
 
-- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos.
+- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos (pantallas, alertas, calendario, Monte Carlo, calculadora, atajos y copia de seguridad).
 - [GLOSARIO.md](GLOSARIO.md) — términos de trading en palabras simples.
 - [ARQUITECTURA.md](ARQUITECTURA.md) — cómo está armado el sistema y flujo de datos.
 - [ESTRATEGIA.md](ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
@@ -15,7 +15,7 @@
 - [INFORME.md](INFORME.md) — informe en HTML y exportación CSV.
 - [DATOS_Y_REINICIO.md](DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [OPS.md](OPS.md) — health check, watchdog, backup de la base, copia de seguridad de la configuración y alertas.
-- [NOTIFICACIONES.md](NOTIFICACIONES.md) — avisos por Telegram o ntfy desde el dashboard.
+- [NOTIFICACIONES.md](NOTIFICACIONES.md) — avisos por Telegram o ntfy desde el dashboard (6 tipos de aviso que puedes marcar o desmarcar).
 - [SEGURIDAD.md](SEGURIDAD.md) — login, acceso desde el teléfono y qué protege el servidor.
 - [REMOTE.md](REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale o Cloudflare Tunnel.
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) — protocolo de backtest pre-registrado.

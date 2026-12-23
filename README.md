@@ -52,7 +52,8 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   y se actualiza cada 30 s), dinero, resultado de hoy, posición abierta, últimas
   operaciones, curva de la cuenta y botones Empezar / Pausar / Detener.
 - **Operaciones:** posición abierta, números de la operación, tarjeta **Broker**, tarjeta
-  **Calculadora de posición** (capital, riesgo % y stop → contratos MNQ para operar a mano) y últimas operaciones cerradas.
+  **Calculadora de posición** (capital, riesgo % y stop → contratos MNQ para operar a mano),
+  tarjeta **Alertas de precio** y últimas operaciones cerradas.
 - **Historial:** operaciones cerradas agrupadas por mes, con botón **Ver más operaciones**.
 
 **Avanzado:** añade 5 pantallas más (8 en total).
@@ -68,12 +69,12 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   posiciones, parada de emergencia y operaciones cerradas de hoy.
 - **Historial:** filtros, resumen semanal, diario por operación, **Exportar CSV** y
   **Exportar informe**.
-- **Estadísticas:** win rate, profit factor, expectativa, drawdown, Sharpe, Sortino,
-  rachas, curvas, backtesting y **Monte Carlo**. En la pestaña **Por mes** hay un
+- **Estadísticas:** aciertos (win rate), profit factor, expectativa, drawdown, Sharpe,
+  Sortino, rachas, curvas, backtesting y **Monte Carlo**. En la pestaña **Por mes** hay un
   **Calendario de resultados** con el P&L de cada día, el resumen del mes (total,
-  operaciones, win rate, mejor y peor día) y botones para cambiar de mes o volver a hoy.
-  Debajo de las pestañas está la tarjeta **Monte Carlo** para simular riesgo con tus
-  operaciones cerradas.
+  operaciones, aciertos, mejor y peor día) y flechas para cambiar de mes más el botón
+  **Hoy**. Debajo de las pestañas está la tarjeta **Monte Carlo** para simular riesgo con
+  tus operaciones cerradas.
 - **Configuración:** estrategia, riesgo, horarios, instrumentos, proveedor de datos y LIVE.
   En la pestaña **Avanzado** están **Broker**, **Notificaciones**, **Salud del sistema**,
   **Copia de seguridad** y **Apariencia** (tema e idioma). Arriba hay un buscador
@@ -103,10 +104,10 @@ Avanzado. Solo avisa de cambios nuevos: al abrir la página no repite alertas vi
 ### Alertas de precio
 
 En **Gráfico** (modo Avanzado) y en **Operaciones** (modo Básico) hay una tarjeta
-**Alertas de precio**. Elige si el NQ sube o baja, escribe el precio y una nota
-opcional. Cuando el precio llega al nivel, salta el aviso (en pantalla, notificación y
-sonido) y la alerta queda marcada como **Tocada**; puedes **Re-armarla** o eliminarla.
-Se guardan en el navegador.
+**Alertas de precio**. Elige **Sube** o **Baja**, escribe el precio y una nota opcional,
+y pulsa **Agregar alerta**. Cuando el NQ llega al nivel, salta el aviso (en pantalla,
+notificación y sonido) y la alerta queda marcada como **Tocada**; puedes **Reactivarla**
+o eliminarla. Se guardan en el navegador.
 
 También hay alertas externas por Telegram o ntfy desde el servidor. Se configuran en
 **Configuración → Avanzado → Notificaciones** (con botón **Probar**) o con las variables
@@ -127,7 +128,7 @@ captura del diario.
 
 Cada operación cerrada tiene un **Diario**: notas, etiquetas y una captura (ruta o URL).
 Se abre desde la columna **Diario** de la tabla y se guarda en la base local. Arriba de la
-tabla, **Historial** muestra un **Resumen semanal** con expectativa, win rate, profit
+tabla, **Historial** muestra un **Resumen semanal** con expectativa, aciertos, profit
 factor, drawdown e histograma de R.
 
 ## Monte Carlo
@@ -195,8 +196,9 @@ Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` abre In
 Operaciones y `3` Historial. La barra lateral muestra la tecla de cada página.
 
 `Ctrl+K` (o `⌘K` en Mac) abre la paleta de comandos: escribe para buscar una página o
-una acción (Empezar, Pausar, Detener, tema, idioma, atajos) y pulsa `Enter`. También se
-abre con el botón **Buscar** de la barra superior.
+una acción (Empezar, Pausar, Reanudar, Detener, cambiar de modo, tema, idioma, atajos y,
+en Básico, Abrir Ayuda). Con `↑`/`↓` mueves la selección, `Enter` ejecuta y `Esc` cierra.
+También se abre con el botón **Buscar** de la barra superior.
 
 La tecla `?` abre o cierra la ventana de atajos y `Esc` la cierra. En el gráfico, con el
 foco puesto en él: `←`/`→` mueven el cursor una vela, `Home`/`End` van a la primera o
@@ -307,7 +309,9 @@ simulado, abren el dashboard y revisan las 8 pantallas de Avanzado y las 3 de B�
 el cambio Básico/Avanzado, los controles principales, que no haya scroll horizontal a
 1280, 900, 768 y 390 px y que axe-core no encuentre violaciones graves de accesibilidad
 en ningún tema. También cubren el menú móvil, la copia de seguridad, las notificaciones
-y la salud del sistema.
+y sus 6 avisos, las alertas de precio, la paleta de comandos, el calendario de
+resultados, Monte Carlo, la ayuda, el cambio de idioma, los primeros pasos, la tarjeta
+Sesión, la salud del sistema y la lectura OHLC del gráfico.
 
 ```bash
 pip install -r e2e/requirements.txt

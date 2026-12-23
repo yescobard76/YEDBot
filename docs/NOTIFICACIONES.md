@@ -1,7 +1,8 @@
 # Notificaciones
 
 El bot puede avisarte por **Telegram** o **ntfy** cuando abre o cierra una operación,
-cuando se detiene o cuando hay un error.
+cuando se detiene o cuando hay un error. Puedes elegir cuáles de los 6 tipos de aviso
+quieres recibir.
 
 ## Desde el dashboard
 
@@ -28,13 +29,15 @@ En la tarjeta **Notificaciones** puedes marcar o desmarcar cada tipo de aviso:
 - **Errores del motor:** error del motor, datos, sistema o configuración.
 
 Por defecto vienen todos marcados. Si desmarcas uno, ese aviso no se envía.
-El botón **Probar** siempre envía el mensaje de prueba, aunque apagues todos los avisos.
+La tarjeta muestra cuántos llevas marcados (por ejemplo, `6 de 6`).
+El botón **Probar** está disponible cuando eliges Telegram o ntfy y envía el mensaje de
+prueba aunque desmarques todos los avisos.
 La selección se guarda en `data/notify.json` dentro de `events`.
 
 ## Telegram
 
 - **Token del bot:** te lo da [@BotFather](https://t.me/BotFather) al crear el bot.
-- **Chat ID:** tu id de chat o grupo. Puedes verlo con `@userinfobot` o al escribirle
+- **ID del chat:** tu id de chat o grupo. Puedes verlo con `@userinfobot` o al escribirle
   al bot.
 
 ## ntfy

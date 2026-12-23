@@ -40,8 +40,8 @@ YED_OPEN=0 python run.py
 ## 4. Qué ves al entrar
 
 - Arriba: **BOT DETENIDO**, la etiqueta **Paper Trading** y el estado de los datos.
-  También hay botones de **Alertas** (campana), tema (**Auto / Claro / Oscuro**), idioma
-  (**ES / EN**) y ayuda (**?**).
+  También hay botones de **Buscar** (abre la paleta de comandos, `Ctrl+K`), **Alertas**
+  (campana), tema (**Auto / Claro / Oscuro**), idioma (**ES / EN**) y ayuda (**?**).
 - Barra lateral: **Inicio**, **Operaciones** e **Historial** (modo Básico).
 - En **Inicio**: la tarjeta **Primeros pasos** y la tarjeta **Sesión**.
 - Abajo en la barra lateral: selector **Vista: Básico / Avanzado**.
@@ -116,7 +116,9 @@ dentro del menú.
 
 Arriba a la derecha hay un selector **ES / EN**. También está en **Configuración →
 Avanzado → Apariencia** y en la pantalla de entrada. El cambio se guarda en tu navegador
-y se aplica al instante. Los mensajes del motor siguen llegando en español.
+y se aplica al instante. En **EN**, los mensajes dinámicos del motor y del servidor
+(eventos, avisos, errores, fases y motivos) se traducen al inglés; si falta una
+traducción, se muestra el texto original en español.
 
 ## 10. La tarjeta Primeros pasos
 
@@ -150,9 +152,9 @@ etiqueta **Revisar**.
 ## 13. Calendario de resultados
 
 En **Estadísticas → Por mes** hay un calendario con el resultado de cada día del mes
-(lunes a domingo). Arriba ves el total del mes, las operaciones, el win rate, el mejor
+(lunes a domingo). Arriba ves el total del mes, las operaciones, los aciertos, el mejor
 día y el peor día. Con las flechas cambias de mes y con **Hoy** vuelves al mes actual.
-Pasa el ratón o toca un día para ver sus operaciones y su win rate. Los días sin
+Pasa el ratón o toca un día para ver sus operaciones y sus aciertos. Los días sin
 operaciones salen vacíos.
 
 ## 14. Monte Carlo (qué es y qué no es)
@@ -173,6 +175,10 @@ simulados no prueban que la estrategia sea rentable.
 
 ## 15. Atajos del gráfico (y de las páginas)
 
+La barra de lectura del gráfico muestra apertura, máximo, mínimo, cierre y volumen de la
+vela bajo el cursor (o de la última). El botón **Ir a la última vela** vuelve a la vela
+más reciente.
+
 Con el foco en el gráfico (haz clic en él):
 
 - `←` / `→`: mueven el cursor una vela.
@@ -184,6 +190,10 @@ En modo **Avanzado**, las teclas `1` a `8` abren Inicio, Gráfico, Operaciones, 
 Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` Inicio, `2`
 Operaciones y `3` Historial. La tecla `?` abre o cierra la ventana de atajos y `Esc` la
 cierra. Los atajos no se activan mientras escribes en un campo.
+
+`Ctrl+K` (o `⌘K` en Mac) o el botón **Buscar** de la barra superior abren la paleta de
+comandos. Escribe para buscar una página o una acción (Empezar, Pausar, Detener, tema,
+idioma, atajos), muévete con `↑`/`↓` y pulsa `Enter`. `Esc` la cierra.
 
 ## 16. Página Ayuda
 
@@ -213,8 +223,11 @@ cuando abre o cierra una operación, cuando se detiene o si hay un error.
 
 1. Ve a **Configuración → Avanzado → Notificaciones**.
 2. Elige **Telegram** o **ntfy** y completa los datos.
-3. Pulsa **Guardar notificaciones**.
-4. Pulsa **Probar** para recibir un mensaje de prueba.
+3. En **Avisos que quieres recibir** marca o desmarca los 6 tipos de aviso (entrada
+   ejecutada, operación cerrada, motor detenido, parada de emergencia, límite de pérdida
+   diaria y errores del motor).
+4. Pulsa **Guardar notificaciones**.
+5. Pulsa **Probar** para recibir un mensaje de prueba.
 
 El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle en
 [NOTIFICACIONES.md](NOTIFICACIONES.md).
@@ -225,8 +238,14 @@ El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle e
 - **Alertas:** botón **Alertas** (la campana) para avisos en pantalla, notificación del
   navegador y sonido.
 - **Alertas de precio:** en **Gráfico** (Avanzado) u **Operaciones** (Básico) agrega un
-  nivel (sube o baja) con nota opcional. Al llegar, avisa con aviso en pantalla,
-  notificación y sonido; queda **Tocada** y puedes re-armarla o eliminarla.
+  nivel (**Sube** o **Baja**) con nota opcional y pulsa **Agregar alerta**. Al llegar,
+  avisa con aviso en pantalla, notificación y sonido; queda **Tocada** y puedes
+  **Reactivarla** o eliminarla.
+- **Calculadora de posición:** en **Operaciones** (Básico) calcula cuántos contratos MNQ
+  usar según tu capital, el riesgo por operación y la distancia al stop. Es para operar a
+  mano; el bot calcula su propio tamaño.
+- **Paleta de comandos:** `Ctrl+K` (o `⌘K` en Mac) o el botón **Buscar** de la barra
+  superior para ir a una página o ejecutar una acción.
 - **Exportar:** en **Historial** (modo Avanzado) están **Exportar CSV** y **Exportar
   informe**.
 - **Diario:** cada operación cerrada tiene notas, etiquetas y captura.

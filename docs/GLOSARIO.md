@@ -77,7 +77,8 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
 - **P&L:** ganancia o pérdida. Realizado = operaciones cerradas; no realizado = posición
   abierta.
 - **Equidad (equity):** capital inicial más el P&L acumulado.
-- **Win rate:** porcentaje de operaciones ganadoras.
+- **Win rate (aciertos):** porcentaje de operaciones ganadoras. En la interfaz en español
+  aparece como **Aciertos**.
 - **Profit factor:** ganancias totales divididas entre pérdidas totales. Mayor que 1 es
   positivo; menor que 1 es negativo.
 - **Expectativa:** resultado medio esperado por operación.
@@ -104,7 +105,7 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
   **Sesión** de Inicio muestra si está abierto o cerrado, la hora de Nueva York y el tipo
   de datos (replay o CSV).
 - **Calendario de resultados:** vista de Estadísticas → Por mes con el P&L de cada día en
-  una cuadrícula (lunes a domingo), el total del mes, las operaciones, el win rate y el
+  una cuadrícula (lunes a domingo), el total del mes, las operaciones, los aciertos y el
   mejor y peor día.
 - **Monte Carlo:** simulación que mezcla tus operaciones cerradas al azar en bloques de
   20 sesiones para estimar la probabilidad de tocar la pérdida máxima o el objetivo, y
@@ -116,3 +117,28 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
 - **Copia de seguridad:** archivo ZIP con tu configuración (`config.json`) y tus
   notificaciones (`notify.json`) para guardar o restaurar. No incluye la base de datos ni
   los registros.
+- **Primeros pasos:** tarjeta de Inicio (modo Básico) con 3 pasos para empezar: elegir
+  datos, poner el bot a andar y ver operaciones. Se puede ocultar con **Ocultar**.
+- **Alertas de precio:** nivel de NQ (**Sube** o **Baja**) que avisa en pantalla, con
+  notificación del navegador y sonido cuando el precio llega. Queda **Tocada** hasta que
+  la reactivas con **Reactivar** o la eliminas. Se guardan en el navegador.
+- **Paleta de comandos:** buscador que se abre con `Ctrl+K` (o `⌘K` en Mac) o el botón
+  **Buscar**. Sirve para ir a una página o ejecutar una acción (Empezar, Pausar, Detener,
+  tema, idioma, atajos).
+- **Calculadora de posición:** tarjeta de **Operaciones** (modo Básico) que sugiere
+  cuántos contratos MNQ usar según tu capital, el riesgo por operación y la distancia al
+  stop. Es para operar a mano; el bot calcula su propio tamaño.
+- **Notificaciones:** avisos externos por **Telegram** o **ntfy**. Puedes marcar o
+  desmarcar 6 tipos de evento: entrada ejecutada, operación cerrada, motor detenido,
+  parada de emergencia, límite de pérdida diaria y errores del motor.
+- **Ayuda:** página de la barra lateral (modo Avanzado, tecla `8`) con una guía de 5
+  pasos, glosario, preguntas frecuentes, atajos de teclado y buscador. También se abre
+  desde **¿Dudas? Abre la Ayuda** al pie de Inicio (modo Básico).
+- **Atajos de teclado:** teclas `1` a `8` para cambiar de página en Avanzado (`1` a `3`
+  en Básico), `Ctrl+K` para la paleta de comandos, `?` para la ventana de atajos y, en el
+  gráfico, flechas, `Home`/`End`, `+`/`−` y `Esc`.
+- **Lectura OHLC:** barra del gráfico que muestra apertura (O), máximo (H), mínimo (L),
+  cierre (C) y volumen (V) de la vela bajo el cursor o de la última.
+- **Mensajes del servidor:** textos dinámicos del motor y de la API (eventos, avisos,
+  errores, fases y motivos). En **EN** se traducen al inglés; si falta una traducción, se
+  muestran en español.
