@@ -18,23 +18,44 @@ import {
   pct,
 } from '../utils';
 import { useI18n } from '../i18n';
+import {
+  sameBars,
+  sameEquityCurve,
+  sameMarkers,
+  sameOpeningRange,
+  samePositionLevels,
+  sameTrades,
+  useStableValue,
+} from '../hooks';
+
+const formatMoney0 = (v: number) => `$${num(v, 0)}`;
 
 export default function Dashboard() {
   const { snap, chartHistory } = useApp();
   const { lang, t } = useI18n();
-  const bars = useMemo(() => mergeBars(chartHistory, snap?.chart.bars ?? []), [chartHistory, snap?.chart.bars]);
+  const snapBars = useStableValue(snap?.chart.bars ?? [], sameBars);
+  const bars = useMemo(() => mergeBars(chartHistory, snapBars), [chartHistory, snapBars]);
+  const markers = useStableValue(snap?.chart.markers ?? [], sameMarkers);
+  const openingRange = useStableValue(snap?.opening_range ?? null, sameOpeningRange);
+  const chartPosition = useStableValue(snap?.position ?? null, samePositionLevels);
+  const recentTrades = useStableValue(snap?.recent_trades ?? [], sameTrades);
+  const equityCurve = useStableValue(snap?.stats.equity_curve ?? [], sameEquityCurve);
+  const equityPoints = useMemo(() => equityCurve.map((p) => ({ ts: p.ts, value: p.equity })), [equityCurve]);
+  const equityPeriod = useMemo(
+    () =>
+      equityPoints.length > 1
+        ? `${dateTimeET(equityPoints[0].ts)} → ${dateTimeET(equityPoints[equityPoints.length - 1].ts)} · ${elapsed(equityPoints[equityPoints.length - 1].ts - equityPoints[0].ts)}`
+        : null,
+    [equityPoints],
+  );
   if (!snap) return null;
   const q = snap.quotes.MNQ;
   const risk = snap.risk;
-  const or = snap.opening_range;
+  const or = openingRange;
   const change = q?.change || 0;
   const stats = snap.stats;
   const historical = snap.historical_series;
   const contractsLabel = contractLimitText(snap.settings?.risk?.max_contracts, lang) ?? t('límite no disponible');
-  const equityPoints = (snap.stats.equity_curve || []).map((p) => ({ ts: p.ts, value: p.equity }));
-  const equityPeriod = equityPoints.length > 1
-    ? `${dateTimeET(equityPoints[0].ts)} → ${dateTimeET(equityPoints[equityPoints.length - 1].ts)} · ${elapsed(equityPoints[equityPoints.length - 1].ts - equityPoints[0].ts)}`
-    : null;
 
   return (
     <div>
@@ -240,11 +261,11 @@ export default function Dashboard() {
             <div style={{ padding: '0 2px 6px' }}>
               <CandleChart
                 bars={bars}
-                focusStart={snap.chart.bars[0]?.t ?? null}
+                focusStart={snapBars[0]?.t ?? null}
                 timeframe={15}
-                openingRange={or}
-                markers={snap.chart.markers}
-                position={snap.position}
+                openingRange={openingRange}
+                markers={markers}
+                position={chartPosition}
                 referenceLevel={snap.assessment.reference_level}
                 height={382}
               />
@@ -294,14 +315,14 @@ export default function Dashboard() {
             </Card>
 
             <Card noBody title={t('Historial reciente (todas las configs)')} actions={<span className="card-sub">{t('incluye anteriores')}</span>}>
-              {snap.recent_trades.length ? (
+              {recentTrades.length ? (
                 <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr><th>{t('Fecha y hora (ET)')}</th><th>{t('Dir.')}</th><th>{t('Resultado')}</th><th className="right">R</th><th>{t('Salida')}</th></tr>
                   </thead>
                   <tbody>
-                    {snap.recent_trades.slice(0, 5).map((trade) => (
+                    {recentTrades.slice(0, 5).map((trade) => (
                       <tr key={trade.id}>
                         <td className="mono">
                           <div>{dateTimeET(trade.exit_ts)}</div>
@@ -330,7 +351,7 @@ export default function Dashboard() {
             <Card title={t('Curva de equity')} actions={<span className="card-sub">{t('{count} operaciones · histórico', { count: snap.stats.trades })}</span>}>
               {equityPoints.length > 1 ? (
                 <>
-                  <AreaChart points={equityPoints} height={104} formatValue={(v) => `$${num(v, 0)}`} />
+                  <AreaChart points={equityPoints} height={104} formatValue={formatMoney0} />
                   {equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}
                 </>
               ) : (

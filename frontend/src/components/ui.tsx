@@ -321,7 +321,7 @@ export function Loading({ text }: { text?: string }) {
   );
 }
 
-export function AreaChart({
+export const AreaChart = React.memo(function AreaChart({
   points,
   height = 120,
   color,
@@ -383,9 +383,9 @@ export function AreaChart({
       )}
     </div>
   );
-}
+});
 
-export function BarsChart({
+export const BarsChart = React.memo(function BarsChart({
   items,
   height = 140,
   format = (v: number) => money(v, 0, true),
@@ -432,9 +432,9 @@ export function BarsChart({
       </div>
     </div>
   );
-}
+});
 
-export function Donut({
+export const Donut = React.memo(function Donut({
   segments,
   size = 132,
   centerLabel,
@@ -503,7 +503,7 @@ export function Donut({
       </div>
     </div>
   );
-}
+});
 
 export function Gauge({
   value,

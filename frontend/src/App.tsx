@@ -11,11 +11,12 @@ import { Loading } from './components/ui';
 import LoginScreen from './components/LoginScreen';
 import LegalFooter from './components/LegalFooter';
 import { useI18n } from './i18n';
+import InicioBasico from './pages/InicioBasico';
+import OperacionesBasico from './pages/OperacionesBasico';
+import HistorialBasico from './pages/HistorialBasico';
 
+// Las páginas de Avanzado se cargan al entrar en ellas; Básico va en el bundle inicial.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
-const InicioBasico = lazy(() => import('./pages/InicioBasico'));
-const OperacionesBasico = lazy(() => import('./pages/OperacionesBasico'));
-const HistorialBasico = lazy(() => import('./pages/HistorialBasico'));
 const ChartPage = lazy(() => import('./pages/ChartPage'));
 const TradesPage = lazy(() => import('./pages/TradesPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));

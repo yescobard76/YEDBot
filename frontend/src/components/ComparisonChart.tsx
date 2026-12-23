@@ -15,7 +15,7 @@ function normalize(points: Array<{ t: number; c: number }>) {
   return points.map((p) => ({ time: p.t as UTCTimestamp, value: ((p.c - base) / base) * 100 }));
 }
 
-export default function ComparisonChart({ nq, es, height = 150 }: Props) {
+function ComparisonChart({ nq, es, height = 150 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const { resolved } = useTheme();
   const palette = chartPalette(resolved);
@@ -81,3 +81,5 @@ export default function ComparisonChart({ nq, es, height = 150 }: Props) {
 
   return <div ref={ref} style={{ width: '100%' }} />;
 }
+
+export default React.memo(ComparisonChart);

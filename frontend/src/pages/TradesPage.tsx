@@ -1,11 +1,60 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { api } from '../api';
 import { Card, Empty, Gauge, Metric, Modal, Pill, SkeletonRows } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { Trade } from '../types';
 import { dateTimeET, duration, elapsed, exitReasonLabel, moneySigned, num, pct } from '../utils';
-import { useI18n } from '../i18n';
+import { Lang, TFunction, useI18n } from '../i18n';
+import { sameEquityCurve, useStableValue } from '../hooks';
+
+const ClosedTradesTable = React.memo(function ClosedTradesTable({
+  closed,
+  loading,
+  lang,
+  t,
+}: {
+  closed: Trade[];
+  loading: boolean;
+  lang: Lang;
+  t: TFunction;
+}) {
+  return (
+    <div className="table-wrap">
+      {loading ? (
+        <SkeletonRows rows={4} label={t('Cargando operaciones cerradas…')} />
+      ) : closed.length ? (
+        <table className="table">
+          <thead>
+            <tr><th>{t('Fecha y hora (ET)')}</th><th>{t('Dirección')}</th><th>{t('Cantidad')}</th><th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th><th>{t('Motivo')}</th><th>{t('Duración')}</th></tr>
+          </thead>
+          <tbody>
+            {closed.map((trade) => (
+              <tr key={trade.id}>
+                <td className="mono">
+                  <div>{dateTimeET(trade.exit_ts)}</div>
+                  <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{t('Entrada {date}', { date: dateTimeET(trade.entry_ts) })}</div>
+                </td>
+                <td><Pill tone={trade.direction === 'long' ? 'success' : 'danger'} className="direction">{trade.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
+                <td>{trade.qty}</td>
+                <td className="mono">{num(trade.entry_price)}</td>
+                <td className="mono">{num(trade.exit_price)}</td>
+                <td className="mono neg">{num(trade.stop)}</td>
+                <td className="mono pos">{num(trade.target)}</td>
+                <td className={`result ${trade.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(trade.pnl)}</td>
+                <td className={trade.r_multiple >= 0 ? 'pos' : 'neg'}>{num(trade.r_multiple)}</td>
+                <td className="muted">{exitReasonLabel(trade.exit_reason, lang)}</td>
+                <td className="mono">{duration(trade.duration_sec)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <Empty title={t('Sin operaciones cerradas hoy')} text={t('Cuando el bot cierre una operación hoy, aparecerá aquí.')} icon="history" />
+      )}
+    </div>
+  );
+});
 
 export default function TradesPage() {
   const { snap, act } = useApp();
@@ -18,6 +67,14 @@ export default function TradesPage() {
   const [reason, setReason] = useState(() => t('Intervención manual del operador'));
   const [closeOnEmergency, setCloseOnEmergency] = useState(true);
   const reasonId = useId();
+  const curve = useStableValue(snap?.stats.equity_curve ?? [], sameEquityCurve);
+  const accumulationPeriod = useMemo(() => {
+    const firstEquityTs = curve[0]?.ts;
+    const lastEquityTs = curve[curve.length - 1]?.ts;
+    return firstEquityTs && lastEquityTs
+      ? `${dateTimeET(firstEquityTs)} → ${dateTimeET(lastEquityTs)} · ${elapsed(lastEquityTs - firstEquityTs)}`
+      : null;
+  }, [curve]);
 
   useEffect(() => {
     setClosedLoading(true);
@@ -35,12 +92,6 @@ export default function TradesPage() {
   const paused = snap.status === 'paused';
   const botAction = running ? 'pause' : paused ? 'resume' : 'start';
   const botLabel = running ? t('Pausar bot') : paused ? t('Reanudar bot') : t('Iniciar bot');
-  const curve = snap.stats.equity_curve || [];
-  const firstEquityTs = curve[0]?.ts;
-  const lastEquityTs = curve[curve.length - 1]?.ts;
-  const accumulationPeriod = firstEquityTs && lastEquityTs
-    ? `${dateTimeET(firstEquityTs)} → ${dateTimeET(lastEquityTs)} · ${elapsed(lastEquityTs - firstEquityTs)}`
-    : null;
 
   return (
     <div>
@@ -221,39 +272,7 @@ export default function TradesPage() {
         )}
 
         {tab === 'closed' && (
-          <div className="table-wrap">
-            {closedLoading ? (
-              <SkeletonRows rows={4} label={t('Cargando operaciones cerradas…')} />
-            ) : closed.length ? (
-              <table className="table">
-                <thead>
-                  <tr><th>{t('Fecha y hora (ET)')}</th><th>{t('Dirección')}</th><th>{t('Cantidad')}</th><th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th><th>{t('Motivo')}</th><th>{t('Duración')}</th></tr>
-                </thead>
-                <tbody>
-                  {closed.map((trade) => (
-                    <tr key={trade.id}>
-                      <td className="mono">
-                        <div>{dateTimeET(trade.exit_ts)}</div>
-                        <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{t('Entrada {date}', { date: dateTimeET(trade.entry_ts) })}</div>
-                      </td>
-                      <td><Pill tone={trade.direction === 'long' ? 'success' : 'danger'} className="direction">{trade.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
-                      <td>{trade.qty}</td>
-                      <td className="mono">{num(trade.entry_price)}</td>
-                      <td className="mono">{num(trade.exit_price)}</td>
-                      <td className="mono neg">{num(trade.stop)}</td>
-                      <td className="mono pos">{num(trade.target)}</td>
-                      <td className={`result ${trade.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(trade.pnl)}</td>
-                      <td className={trade.r_multiple >= 0 ? 'pos' : 'neg'}>{num(trade.r_multiple)}</td>
-                      <td className="muted">{exitReasonLabel(trade.exit_reason, lang)}</td>
-                      <td className="mono">{duration(trade.duration_sec)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <Empty title={t('Sin operaciones cerradas hoy')} text={t('Cuando el bot cierre una operación hoy, aparecerá aquí.')} icon="history" />
-            )}
-          </div>
+          <ClosedTradesTable closed={closed} loading={closedLoading} lang={lang} t={t} />
         )}
       </Card>
 

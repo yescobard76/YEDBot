@@ -98,8 +98,19 @@ function Select({
   );
 }
 
-export default function ConfigPage() {
-  const { snap, act } = useApp();
+type ConfigAction = (fn: () => Promise<any>, success?: string) => Promise<boolean>;
+
+const ConfigPageContent = React.memo(function ConfigPageContent({
+  hasPosition,
+  status,
+  mode,
+  act,
+}: {
+  hasPosition: boolean;
+  status: 'running' | 'paused' | 'stopped' | undefined;
+  mode: 'paper' | 'live' | undefined;
+  act: ConfigAction;
+}) {
   const { t } = useI18n();
   const [settings, setSettings] = useState<any>(null);
   const [tab, setTab] = useState<Tab>(() => (takePendingSection() === 'avanzado' ? 'avanzado' : 'estrategia'));
@@ -305,7 +316,7 @@ export default function ConfigPage() {
             type="button"
             className="btn"
             onClick={openStatsReset}
-            disabled={resettingStats || !!snap?.position}
+            disabled={resettingStats || hasPosition}
             title={t('Reinicia operaciones, equidad y eventos; permite conservar o borrar los backtests')}
           >
             <Icon name="refresh" size={13} /> {resettingStats ? t('Reiniciando…') : t('Reiniciar estadísticas')}
@@ -718,15 +729,15 @@ export default function ConfigPage() {
       <div className="hstack" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
         <span className="muted" style={{ fontSize: 10.5 }}>
           {t('Motor: {status} · modo {mode}', {
-            status: snap?.status === 'running' ? t('activo') : snap?.status === 'paused' ? t('pausado') : t('detenido'),
-            mode: snap?.mode ?? '',
+            status: status === 'running' ? t('activo') : status === 'paused' ? t('pausado') : t('detenido'),
+            mode: mode ?? '',
           })}
         </span>
         <button
           type="button"
           className="btn"
           onClick={openStatsReset}
-          disabled={resettingStats || !!snap?.position}
+          disabled={resettingStats || hasPosition}
           title={t('Reinicia operaciones, equidad y eventos; permite conservar o borrar los backtests')}
         >
           {resettingStats ? t('Reiniciando…') : t('Reiniciar estadísticas')}
@@ -748,7 +759,7 @@ export default function ConfigPage() {
               onClick={doResetStats}
               disabled={
                 resettingStats ||
-                !!snap?.position ||
+                hasPosition ||
                 !statsPreview ||
                 (deleteBacktests && !confirmDeleteBacktests)
               }
@@ -831,7 +842,7 @@ export default function ConfigPage() {
             hint={t('Se archiva en backups/ antes de borrar; si el archivo falla, no se borra nada.')}
           />
         </div>
-        {snap?.position && (
+        {hasPosition && (
           <div className="banner danger" style={{ marginTop: 12 }}>
             <Icon name="alert" size={15} />
             <div>{t('Cierra la posición abierta antes de reiniciar las estadísticas.')}</div>
@@ -855,5 +866,17 @@ export default function ConfigPage() {
         </p>
       </Modal>
     </div>
+  );
+});
+
+export default function ConfigPage() {
+  const { snap, act } = useApp();
+  return (
+    <ConfigPageContent
+      hasPosition={Boolean(snap?.position)}
+      status={snap?.status}
+      mode={snap?.mode}
+      act={act}
+    />
   );
 }

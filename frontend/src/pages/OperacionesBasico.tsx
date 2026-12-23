@@ -7,14 +7,16 @@ import BrokerCard from '../components/BrokerCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 import { useI18n } from '../i18n';
+import { sameTrades, useStableValue } from '../hooks';
 
 export default function OperacionesBasico() {
   const { snap } = useApp();
   const { setMode } = useUIMode();
   const { t } = useI18n();
+  const recentTrades = useStableValue(snap?.recent_trades ?? [], sameTrades);
   if (!snap) return null;
 
-  const { position, risk, session, recent_trades } = snap;
+  const { position, risk, session } = snap;
   const restantes = Math.max(0, risk.max_trades_per_day - risk.trades_today);
 
   return (
@@ -131,12 +133,12 @@ export default function OperacionesBasico() {
 
       <Card
         title={t('Últimas operaciones cerradas')}
-        actions={<span className="card-sub">{t('{count} recientes', { count: recent_trades.length })}</span>}
+        actions={<span className="card-sub">{t('{count} recientes', { count: recentTrades.length })}</span>}
         noBody
       >
-        {recent_trades.length ? (
+        {recentTrades.length ? (
           <div className="trade-list">
-            {recent_trades.slice(0, 8).map((trade) => (
+            {recentTrades.slice(0, 8).map((trade) => (
               <SimpleTradeRow key={trade.id} trade={trade} withYear />
             ))}
           </div>

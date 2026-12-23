@@ -7,6 +7,14 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { dateTimeET, mergeBars, num, pct } from '../utils';
 import { useI18n } from '../i18n';
+import {
+  sameBars,
+  sameMarkers,
+  sameOpeningRange,
+  samePositionLevels,
+  sameSeries,
+  useStableValue,
+} from '../hooks';
 
 const TFS = [1, 5, 15, 30];
 
@@ -17,11 +25,17 @@ export default function ChartPage() {
   const [showVwap, setShowVwap] = useState(false);
   const [showAtr, setShowAtr] = useState(false);
   const [scrollToLast, setScrollToLast] = useState(0);
-  const bars = useMemo(() => mergeBars(chartHistory, snap?.chart.bars ?? []), [chartHistory, snap?.chart.bars]);
+  const snapBars = useStableValue(snap?.chart.bars ?? [], sameBars);
+  const bars = useMemo(() => mergeBars(chartHistory, snapBars), [chartHistory, snapBars]);
+  const markers = useStableValue(snap?.chart.markers ?? [], sameMarkers);
+  const openingRange = useStableValue(snap?.opening_range ?? null, sameOpeningRange);
+  const chartPosition = useStableValue(snap?.position ?? null, samePositionLevels);
+  const nq = useStableValue(snap?.chart.nq ?? [], sameSeries);
+  const es = useStableValue(snap?.chart.es ?? [], sameSeries);
   if (!snap) return null;
 
   const q = snap.quotes.MNQ;
-  const or = snap.opening_range;
+  const or = openingRange;
   const smt = snap.assessment.smt;
   const change = q?.change || 0;
   const simulated = snap.data?.quality === 'simulated';
@@ -135,11 +149,11 @@ export default function ChartPage() {
             </div>
             <CandleChart
               bars={bars}
-              focusStart={snap.chart.bars[0]?.t ?? null}
+              focusStart={snapBars[0]?.t ?? null}
               timeframe={tf}
-              openingRange={or}
-              markers={snap.chart.markers}
-              position={snap.position}
+              openingRange={openingRange}
+              markers={markers}
+              position={chartPosition}
               referenceLevel={snap.assessment.reference_level}
               showVwap={showVwap}
               showAtr={showAtr}
@@ -170,8 +184,8 @@ export default function ChartPage() {
                 </span>
               )}
             </div>
-            {snap.chart.nq.length > 1 ? (
-              <ComparisonChart nq={snap.chart.nq} es={snap.chart.es} height={170} />
+            {nq.length > 1 ? (
+              <ComparisonChart nq={nq} es={es} height={170} />
             ) : (
               <Empty title={t('Sin datos intermarket')} text={t('Cuando el motor reciba NQ y ES, verás aquí su comparación.')} />
             )}

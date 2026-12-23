@@ -73,7 +73,7 @@ function pnlText(value: number): string {
   return value === 0 ? money(0) : moneySigned(value);
 }
 
-export default function PnlCalendar({ days }: { days: DayBucket[] }) {
+function PnlCalendar({ days }: { days: DayBucket[] }) {
   const { lang, t } = useI18n();
   const uid = useId();
   const today = todayET();
@@ -301,3 +301,5 @@ export default function PnlCalendar({ days }: { days: DayBucket[] }) {
     </Card>
   );
 }
+
+export default React.memo(PnlCalendar);

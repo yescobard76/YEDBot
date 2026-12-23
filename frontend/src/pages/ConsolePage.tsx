@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Card, Empty, Pill, StatusRow } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import type { EventItem } from '../types';
 import { dateTimeET, timeET } from '../utils';
-import { useI18n } from '../i18n';
+import { TFunction, useI18n } from '../i18n';
 
 type Filter = 'all' | 'alerts' | 'errors';
 
@@ -28,6 +28,62 @@ const CATEGORY_LABEL: Record<string, string> = {
   engine: 'Motor',
 };
 
+const EventsTable = React.memo(function EventsTable({
+  filtered,
+  hasFilters,
+  onClearFilters,
+  t,
+}: {
+  filtered: EventItem[];
+  hasFilters: boolean;
+  onClearFilters: () => void;
+  t: TFunction;
+}) {
+  return (
+    <div className="console-feed">
+      {filtered.length ? (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr><th>{t('Hora')}</th><th>{t('Nivel')}</th><th>{t('Categoría')}</th><th>{t('Mensaje')}</th></tr>
+            </thead>
+            <tbody>
+              {filtered.map((e) => {
+                const level = displayLevel(e);
+                return (
+                  <tr key={e.id}>
+                    <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
+                    <td><span className={`event-level ${level}`}>● {level}</span></td>
+                    <td className="muted">{t(CATEGORY_LABEL[e.category] || e.category)}</td>
+                    <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <Empty
+          title={t('Sin eventos para este filtro')}
+          text={
+            hasFilters
+              ? t('Prueba con otro filtro o borra la búsqueda.')
+              : t('El motor registra cada conexión, señal y orden en la base de datos.')
+          }
+          icon="console"
+          action={
+            hasFilters ? (
+              <button type="button" className="btn sm" onClick={onClearFilters}>
+                {t('Quitar filtros')}
+              </button>
+            ) : undefined
+          }
+        />
+      )}
+    </div>
+  );
+});
+
 export default function ConsolePage() {
   const { snap, events, wsState } = useApp();
   const { t } = useI18n();
@@ -50,14 +106,23 @@ export default function ConsolePage() {
       return true;
     });
   }, [events, filter, onlyCategory, query, t]);
+  const counts = useMemo(
+    () => ({
+      all: events.length,
+      alerts: events.filter((e) => ['WARNING', 'ERROR'].includes(displayLevel(e))).length,
+      errors: events.filter((e) => displayLevel(e) === 'ERROR').length,
+    }),
+    [events],
+  );
+  const categories = useMemo(() => Array.from(new Set(events.map((e) => e.category))), [events]);
+  const hasFilters = filter !== 'all' || onlyCategory !== 'all' || query.trim() !== '';
+  const clearFilters = useCallback(() => {
+    setFilter('all');
+    setOnlyCategory('all');
+    setQuery('');
+  }, []);
 
   if (!snap) return null;
-  const counts = {
-    all: events.length,
-    alerts: events.filter((e) => ['WARNING', 'ERROR'].includes(displayLevel(e))).length,
-    errors: events.filter((e) => displayLevel(e) === 'ERROR').length,
-  };
-  const categories = Array.from(new Set(events.map((e) => e.category)));
   const dataConnected = snap.data?.connected && !snap.data?.stale;
   const brokerLabel =
     snap.mode === 'paper'
@@ -111,55 +176,7 @@ export default function ConsolePage() {
               </select>
             </div>
           </div>
-          <div className="console-feed">
-            {filtered.length ? (
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr><th>{t('Hora')}</th><th>{t('Nivel')}</th><th>{t('Categoría')}</th><th>{t('Mensaje')}</th></tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((e) => {
-                      const level = displayLevel(e);
-                      return (
-                        <tr key={e.id}>
-                          <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
-                          <td><span className={`event-level ${level}`}>● {level}</span></td>
-                          <td className="muted">{t(CATEGORY_LABEL[e.category] || e.category)}</td>
-                          <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <Empty
-                title={t('Sin eventos para este filtro')}
-                text={
-                  filter !== 'all' || onlyCategory !== 'all' || query.trim()
-                    ? t('Prueba con otro filtro o borra la búsqueda.')
-                    : t('El motor registra cada conexión, señal y orden en la base de datos.')
-                }
-                icon="console"
-                action={
-                  filter !== 'all' || onlyCategory !== 'all' || query.trim() ? (
-                    <button
-                      type="button"
-                      className="btn sm"
-                      onClick={() => {
-                        setFilter('all');
-                        setOnlyCategory('all');
-                        setQuery('');
-                      }}
-                    >
-                      {t('Quitar filtros')}
-                    </button>
-                  ) : undefined
-                }
-              />
-            )}
-          </div>
+          <EventsTable filtered={filtered} hasFilters={hasFilters} onClearFilters={clearFilters} t={t} />
         </Card>
 
         <div className="vstack" style={{ gap: 12 }}>
