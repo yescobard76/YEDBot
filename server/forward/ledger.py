@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, BinaryIO, Iterable
+from typing import Any, BinaryIO, Iterable, Self
 
 from .identity import GENESIS, now_utc
 
@@ -125,7 +125,7 @@ class _FileLock:
         self.path = path
         self._handle: BinaryIO | None = None
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._handle = self.path.open("a+b")
         self._handle.seek(0, os.SEEK_END)
@@ -151,7 +151,7 @@ class _FileLock:
                     raise LedgerError(f"timeout esperando el lock {self.path}") from None
                 time.sleep(0.02)
 
-    def __exit__(self, *exc_info) -> None:
+    def __exit__(self, *exc_info: object) -> None:
         if self._handle is None:
             return
         try:

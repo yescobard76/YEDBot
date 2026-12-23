@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -29,7 +30,7 @@ def create_app() -> FastAPI:
     engine = TradingEngine(store, settings, config_broken=config_broken)
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # El motor no arranca solo: el operador debe revisar el feed y pulsar Iniciar.
         engine._emit("INFO", "system", "Motor listo; inicio manual requerido")
         try:

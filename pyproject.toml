@@ -78,9 +78,20 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
 strict_equality = true
+warn_return_any = true
+warn_unreachable = true
+disallow_incomplete_defs = true
+disallow_untyped_defs = true
 enable_error_code = ["truthy-bool", "possibly-undefined"]
 
 [[tool.mypy.overrides]]
 # Congelado por el lock E-ATR-1 (docs/experimento_stop_atr.lock.json): no se toca.
 module = "server.strategy.strategy"
-disable_error_code = ["assignment"]
+disable_error_code = ["assignment", "unreachable", "no-untyped-def"]
+
+[[tool.mypy.overrides]]
+# La firma de `_new_session` es contexto del parche congelado
+# var/arreglo_fill/pending_guard.patch: tests/test_guard_pending_20261213.py
+# exige que el parche siga aplicándose al revés, así que no se anota `day`.
+module = "server.engine"
+disable_error_code = ["no-untyped-def"]

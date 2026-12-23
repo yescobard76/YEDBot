@@ -6,7 +6,12 @@ import ipaddress
 import logging
 import os
 import re
+from typing import TYPE_CHECKING, Awaitable, Callable
 from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    from fastapi import Request
+    from fastapi.responses import Response
 
 DEV_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
 
@@ -128,7 +133,9 @@ def install_log_redaction() -> None:
             logger.addFilter(RedactSecretsFilter())
 
 
-async def add_security_headers(request, call_next):
+async def add_security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
     response = await call_next(request)
     for name, value in SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)

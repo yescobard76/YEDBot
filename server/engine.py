@@ -24,7 +24,7 @@ from .config import BASE_DIR, CONFIG_PATH, Settings, apply_settings, save_settin
 from .db import Store
 from .execution import ExecutionEngine
 from .experiments import ExperimentError, assert_parity, identity_from_feed
-from .market.feed import MarketFeed, build_feed
+from .market.feed import MarketFeed, Tick, build_feed
 from .models import Bar, Position
 from .montecarlo import session_r_series
 from .risk import RiskManager
@@ -406,7 +406,7 @@ class TradingEngine:
             self.chart_history.pop()
         self.chart_history.append(bar.as_dict())
 
-    def _process(self, tick) -> None:
+    def _process(self, tick: Tick) -> None:
         persisted_before = len(self._persisted)
         session_before = self.session_date
         status_before = self.status

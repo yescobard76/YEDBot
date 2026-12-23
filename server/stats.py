@@ -8,6 +8,7 @@ import statistics
 from datetime import date
 from typing import Any, Iterable
 
+from .config import Settings
 from .timeutil import local_dt
 
 TRADING_DAYS = 252
@@ -250,7 +251,7 @@ def compute_stats(
 NET_COMMISSION_PER_CONTRACT_SIDE = 0.94
 
 
-def historical_series(trades: list[dict], settings) -> dict[str, Any]:
+def historical_series(trades: list[dict], settings: Settings) -> dict[str, Any]:
     """Serie histórica en bruto y neta con el coste de la medición sellada.
 
     El bruto usa el precio de señal sin comisión ni deslizamiento. El neto

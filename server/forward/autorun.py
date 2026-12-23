@@ -117,7 +117,7 @@ def run(window_id: str, ports: dict[str, int], panel: bool, max_restarts: int = 
 
     stopping = {"value": False}
 
-    def _stop(_signum, _frame) -> None:
+    def _stop(_signum: int, _frame: object) -> None:
         stopping["value"] = True
 
     signal.signal(signal.SIGINT, _stop)

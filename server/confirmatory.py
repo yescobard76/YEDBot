@@ -1231,7 +1231,7 @@ def research_gate_summary(results: Sequence[Mapping[str, Any]]) -> dict[str, Any
     summary: dict[str, Any] = {}
     for index, result in enumerate(results):
         if not isinstance(result, Mapping):
-            continue
+            continue  # type: ignore[unreachable]
         key = (
             result.get("variant")
             or result.get("preset")
@@ -1487,7 +1487,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     parser.error("Comando desconocido")
-    return 2
+    return 2  # type: ignore[unreachable]
 
 
 if __name__ == "__main__":  # pragma: no cover - CLI

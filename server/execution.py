@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 from .config import BASE_DIR, Settings
-from .models import Order, Position, Signal, TradeRecord
+from .models import Bar, Order, Position, Signal, TradeRecord
 from .news_filter import CALENDAR_TIMEZONE, STATE_BLOCKED, NewsCalendar, in_quarantine
 from .risk import RiskManager
 from .timeutil import et_minutes, hm_to_minutes, local_dt
@@ -188,7 +188,7 @@ class ExecutionEngine:
         )
         return True
 
-    def on_bar(self, bar) -> None:
+    def on_bar(self, bar: Bar) -> None:
         """Procesa una vela de 1m: fills de entrada y gestión de SL/TP."""
         # Una orden armada antes de la exclusión no puede llenarse dentro de
         # la ventana: se cancela antes del fill. La posición ya abierta no se
@@ -213,7 +213,7 @@ class ExecutionEngine:
         if self.position is not None:
             self._manage_position(bar)
 
-    def _fill_entry(self, bar) -> None:
+    def _fill_entry(self, bar: Bar) -> None:
         sig = self.pending_entry
         assert sig is not None
         slip = self._slip(bar.ts)
@@ -348,7 +348,7 @@ class ExecutionEngine:
         )
         self._cancel_pending_entry("size_at_fill_zero: qty 0 al fill")
 
-    def _manage_position(self, bar) -> None:
+    def _manage_position(self, bar: Bar) -> None:
         pos = self.position
         assert pos is not None
         # Tras un reinicio con replay desde el inicio de sesión, no se evalúan
@@ -382,20 +382,20 @@ class ExecutionEngine:
             self.close(self._target_exit_price(pos, bar, gap_target), bar.ts, "take_profit")
 
     # --------------------------------------------------------------- intrabar
-    def _stop_exit_price(self, pos, bar, gap_stop: bool) -> float:
+    def _stop_exit_price(self, pos: Position, bar: Bar, gap_stop: bool) -> float:
         """Stop market: si la vela abre más allá del stop, el fill es al open."""
         base = bar.open if gap_stop else pos.stop
         price = base - self._slip(bar.ts) if pos.direction == "long" else base + self._slip(bar.ts)
         return round(price / self.tick) * self.tick
 
-    def _target_exit_price(self, pos, bar, gap_target: bool) -> float:
+    def _target_exit_price(self, pos: Position, bar: Bar, gap_target: bool) -> float:
         """Take profit: descuento adverso al target; un gap favorable es mejora."""
         if gap_target:
             return round(bar.open / self.tick) * self.tick
         price = pos.target - self._slip(bar.ts) if pos.direction == "long" else pos.target + self._slip(bar.ts)
         return round(price / self.tick) * self.tick
 
-    def _update_excursions(self, pos, bar) -> None:
+    def _update_excursions(self, pos: Position, bar: Bar) -> None:
         """Actualiza MFE/MAE y el drawdown máximo del P&L no realizado."""
         point = self.settings.execution.point_value
         if pos.direction == "long":
@@ -418,7 +418,7 @@ class ExecutionEngine:
         pos.peak_unrealized = round(peak, 2)
         pos.open_drawdown = round(max(pos.open_drawdown, peak - adverse_usd), 2)
 
-    def _ambiguous_record(self, pos, bar, *, gap_stop: bool, gap_target: bool) -> dict:
+    def _ambiguous_record(self, pos: Position, bar: Bar, *, gap_stop: bool, gap_target: bool) -> dict:
         return {
             "ts": bar.ts,
             "symbol": pos.symbol,
