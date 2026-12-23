@@ -107,6 +107,21 @@ python -m pytest -q
 cd frontend && npm ci && npm test && npm run build
 ```
 
+### Tests e2e del dashboard
+
+Prueban la interfaz real en Chromium sin ventana. Arrancan la app con el replay
+simulado, abren el dashboard y revisan las 7 pantallas, el cambio Básico/Avanzado,
+los controles principales y que no haya scroll horizontal a 1280 y 900 px.
+
+```bash
+pip install -r e2e/requirements.txt
+python -m playwright install chromium
+python -m pytest e2e -q
+```
+
+No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toca
+`data/`: cada corrida usa un perfil temporal. En CI corre en el job `e2e`.
+
 ## Seguridad y límites
 
 - Sin credenciales en el código. `.env` está ignorado.
