@@ -479,6 +479,7 @@ class SnapshotRisk(BaseModel):
     day_start_equity: float
     daily_pnl: float
     daily_pnl_pct: float
+    open_pnl: float = 0.0
     cum_pnl: float
     risk_per_trade_pct: float
     risk_open_pct: float
@@ -486,8 +487,15 @@ class SnapshotRisk(BaseModel):
     trades_today: int
     max_trades_per_day: int
     daily_loss_limit: float
+    daily_loss_remaining: float = 0.0
+    daily_loss_hit: bool = False
+    daily_brake: bool = False
+    daily_brake_reason: str | None = None
     daily_profit_limit: float | None
     max_daily_loss_pct: float
+    vol_sizing_enabled: bool = False
+    vol_scale: float = 1.0
+    prop: dict[str, Any] = Field(default_factory=dict)
     max_drawdown_pct: float
     open_drawdown: float
     open_drawdown_pct: float

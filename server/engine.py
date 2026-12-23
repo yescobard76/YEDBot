@@ -87,6 +87,7 @@ class TradingEngine:
         self._stats_cache: tuple[int, dict] = (0, {})
         self.started_at = int(time.time())
         self.config_sha256 = self._config_file_sha256()
+        self._prop_closed_day: str | None = None
         self._restore()
         for ev in reversed(self.store.list_events(limit=60)):
             self.events.append(ev)
@@ -125,6 +126,21 @@ class TradingEngine:
             self.trades_today = trades_today
             self.consecutive_losses = consecutive_losses
             self.day_start_equity = day_start_equity
+            if state.get("daily_brake"):
+                self.risk.trigger_daily_brake(
+                    str(state.get("daily_brake_reason") or "Límite de pérdida diaria alcanzado")
+                )
+            if self.settings.prop.enabled:
+                floor = state.get("prop_floor")
+                if floor is not None:
+                    self.risk.prop_floor = float(floor)
+                self.risk.prop_peak = float(state.get("prop_peak") or 0.0)
+                self.risk.prop_best_day_pnl = float(state.get("prop_best_day_pnl") or 0.0)
+                self.risk.prop_failed = bool(state.get("prop_failed"))
+                self.risk.prop_failed_reason = str(state.get("prop_failed_reason") or "")
+                self.risk.prop_day = state.get("prop_day")
+                self.risk.prop_last_balance = float(state.get("prop_last_balance") or 0.0)
+                self.risk.prop_day_start_balance = float(state.get("prop_day_start_balance") or 0.0)
         if state.get("emergency"):
             self.risk.trigger_emergency(state.get("emergency_reason", "Restaurada"), int(state.get("emergency_ts") or time.time()))
         self.execution.restore_position(state.get("position"))
@@ -172,6 +188,11 @@ class TradingEngine:
             ok, msg = self._live_ready()
             if not ok:
                 return False, msg
+        if self.risk.prop_failed:
+            return False, (
+                f"Cuenta de prop firm fallida: {self.risk.prop_failed_reason}. "
+                "Reinicia estadísticas para empezar de nuevo."
+            )
         if self.feed is None:
             return False, self.feed_error or "Sin proveedor de datos disponible"
         if (
@@ -222,6 +243,10 @@ class TradingEngine:
     def resume(self) -> tuple[bool, str]:
         if self.status != "paused":
             return False, "El motor no está pausado"
+        if self.risk.daily_brake:
+            return False, "Límite de pérdida diaria alcanzado: el motor se reanuda en la próxima sesión"
+        if self.risk.prop_failed:
+            return False, f"Cuenta de prop firm fallida: {self.risk.prop_failed_reason}"
         # Un resume solo tiene sentido si el loop sigue vivo esperando en pausa.
         # Si la tarea terminó (feed agotado, cancelación externa...), poner
         # `running` dejaría un estado fantasma sin ningún replay detrás.
@@ -277,7 +302,9 @@ class TradingEngine:
     # --------------------------------------------------------------------- loop
     async def _loop(self) -> None:
         while True:
-            if self.status != "running":
+            # A daily-loss pause still reads bars so a new session can clear
+            # the brake and resume automatically.
+            if self.status != "running" and not (self.status == "paused" and self.risk.daily_brake):
                 await asyncio.sleep(0.15)
                 continue
             try:
@@ -321,6 +348,7 @@ class TradingEngine:
         self.mnq.append(mnq_bar)
         self.es.append(es_bar)
         self._record_chart_bar(mnq_bar)
+        self._cancel_pending_at_prop_cutoff(mnq_bar)
         self.last_tick_ts = nq_bar.ts
         self._last_received_wall = time.time()
 
@@ -328,6 +356,7 @@ class TradingEngine:
         self.execution.on_bar(mnq_bar)
         self._persist_new_trades()
 
+        self._risk_guards(mnq_bar)
         if self.status == "running":
             self._evaluate(nq_bar.ts)
 
@@ -344,7 +373,15 @@ class TradingEngine:
             if entry_day < day:
                 self.execution.close(self.last_price or first_bar.open, first_bar.ts, "session_close")
                 self._persist_new_trades()
+        previous_day = self.session_date
+        if (
+            self.settings.prop.enabled
+            and previous_day
+            and self._prop_closed_day != previous_day
+        ):
+            self.risk.prop_end_day(previous_day, self.equity, self.day_realized)
         self.session_date = day.isoformat()
+        self._prop_closed_day = None
         self.nq.clear()
         self.mnq.clear()
         self.es.clear()
@@ -366,6 +403,14 @@ class TradingEngine:
             self.consecutive_losses = 0
             self.day_start_equity = self.equity
             self._emit("INFO", "session", f"Sesión {self.session_date} iniciada · OR {self.settings.orb.start}–{self.settings.orb.end} ET")
+        risk = getattr(self, "risk", None)
+        if risk is not None and risk.daily_brake:
+            risk.clear_daily_brake()
+            if getattr(self, "status", None) == "paused":
+                self.status = "running"
+            self._emit("INFO", "risk", "Nueva sesión: freno diario desactivado; motor reanudado")
+        if risk is not None:
+            risk.prop_start_day(self.session_date, self.equity)
 
     def _evaluate(self, bar_ts: int) -> None:
         now_ts = bar_ts + 60
@@ -394,6 +439,7 @@ class TradingEngine:
             last_exit_ts=self.execution.last_exit_ts,
             consecutive_losses=self.consecutive_losses,
             has_pending_entry=self.execution.pending_entry is not None,
+            vol_scale=self._vol_scale(),
         )
         if not decision.ok:
             self._rejected.add(signal.id)
@@ -468,11 +514,101 @@ class TradingEngine:
 
     def _session_guard(self, bar: Bar) -> None:
         rcfg = self.settings.risk
-        if not (rcfg.close_at_session_end and self.execution.position):
+        close_time = self.risk.prop_forced_close_time()
+        if not close_time:
             return
-        if et_hm(bar.ts, self.settings.orb.timezone) >= rcfg.session_close_time:
+        if et_hm(bar.ts, self.settings.orb.timezone) < close_time:
+            return
+        if self.execution.position:
             self.execution.close(bar.close, bar.ts + 60, "session_close")
             self._persist_new_trades()
+        if (
+            self.settings.prop.enabled
+            and self.session_date
+            and self._prop_closed_day != self.session_date
+        ):
+            self._prop_closed_day = self.session_date
+            self.risk.prop_end_day(self.session_date, self.equity, self.day_realized)
+
+    def _cancel_pending_at_prop_cutoff(self, bar: Bar) -> None:
+        prop = self.settings.prop
+        if not prop.enabled or not prop.last_entry_time:
+            return
+        if et_hm(bar.ts, self.settings.orb.timezone) >= prop.last_entry_time:
+            self.execution.cancel_all("Cierre forzado de prop firm")
+
+    def _atr_points(self, bars: list[Bar]) -> float:
+        if len(bars) < 2:
+            return 0.0
+        total = 0.0
+        for prev, cur in zip(bars, bars[1:]):
+            total += max(
+                cur.high - cur.low,
+                abs(cur.high - prev.close),
+                abs(cur.low - prev.close),
+            )
+        return total / (len(bars) - 1)
+
+    def _vol_scale(self) -> float:
+        rcfg = self.settings.risk
+        if not rcfg.vol_sizing_enabled:
+            return 1.0
+        need = max(rcfg.vol_reference_bars, rcfg.vol_lookback_bars) + 1
+        if len(self.mnq) < need:
+            return 1.0
+        recent = self._atr_points(self.mnq[-(rcfg.vol_lookback_bars + 1):])
+        reference = self._atr_points(self.mnq[-(rcfg.vol_reference_bars + 1):])
+        return self.risk.volatility_scale(recent, reference)
+
+    def _risk_guards(self, bar: Bar) -> None:
+        position = self.execution.position
+        unrealized = (
+            position.unrealized(bar.close, self.settings.execution.point_value)
+            if position
+            else 0.0
+        )
+        daily_pnl = self.day_realized + unrealized
+        if not self.risk.daily_brake and self.risk.daily_loss_hit(daily_pnl, self.day_start_equity):
+            reason = f"Límite de pérdida diaria alcanzado ({daily_pnl:.2f} USD)"
+            self.execution.cancel_all(reason)
+            if self.execution.position:
+                self.execution.close(bar.close, bar.ts + 60, "daily_loss_limit")
+                self._persist_new_trades()
+            self.risk.trigger_daily_brake(reason)
+            if self.status == "running":
+                self.status = "paused"
+            self._emit(
+                "ERROR",
+                "risk",
+                f"{reason}: posiciones cerradas y motor pausado",
+                {"daily_pnl": round(daily_pnl, 2)},
+            )
+        if self.settings.prop.enabled and not self.risk.prop_failed:
+            position = self.execution.position
+            unrealized = (
+                position.unrealized(bar.close, self.settings.execution.point_value)
+                if position
+                else 0.0
+            )
+            reason = self.risk.prop_update(self.equity + unrealized)
+            if reason:
+                self.execution.cancel_all(reason)
+                if self.execution.position:
+                    self.execution.close(bar.close, bar.ts + 60, "prop_max_loss")
+                    self._persist_new_trades()
+                if self.status == "running":
+                    self.status = "paused"
+                self._emit("ERROR", "risk", f"{reason}. Cuenta de prop firm bloqueada.", {})
+        if (
+            self.settings.prop.enabled
+            and self.execution.pending_entry is not None
+            and self.risk.in_news_window(bar.ts)
+        ):
+            self.execution.cancel_all("Ventana de noticias")
+        if self.risk.daily_brake and self.status == "running":
+            self.status = "paused"
+        if self.risk.prop_failed and self.status == "running":
+            self.status = "paused"
 
     # --------------------------------------------------------------- commands
     def close_position(self) -> tuple[bool, str]:
@@ -531,9 +667,13 @@ class TradingEngine:
                 candidate = build_feed(new)
             except Exception as exc:  # noqa: BLE001
                 return False, f"Configuración no aplicada: {exc}"
+        prop_changed = new.prop != self.settings.prop
         self.settings = new
         self.execution.settings = new
         self.risk.settings = new
+        if prop_changed:
+            self.risk.prop_reset()
+            self._prop_closed_day = None
         self.strategy = ORBStrategy(new)
         save_settings(new)
         self.config_sha256 = self._config_file_sha256()
@@ -625,6 +765,9 @@ class TradingEngine:
         self.trades_today = 0
         self.consecutive_losses = 0
         self.risk.clear_emergency()
+        self.risk.clear_daily_brake()
+        self.risk.prop_reset()
+        self._prop_closed_day = None
         self.events.clear()
         capital_label = f"{initial_capital:,.0f}".replace(",", ".")
         message = (
@@ -674,6 +817,16 @@ class TradingEngine:
             "emergency": self.risk.emergency,
             "emergency_reason": self.risk.emergency_reason,
             "emergency_ts": self.risk.emergency_ts,
+            "daily_brake": self.risk.daily_brake,
+            "daily_brake_reason": self.risk.daily_brake_reason,
+            "prop_floor": self.risk.prop_floor,
+            "prop_peak": round(self.risk.prop_peak, 2),
+            "prop_best_day_pnl": round(self.risk.prop_best_day_pnl, 2),
+            "prop_failed": self.risk.prop_failed,
+            "prop_failed_reason": self.risk.prop_failed_reason,
+            "prop_day": self.risk.prop_day,
+            "prop_last_balance": round(self.risk.prop_last_balance, 2),
+            "prop_day_start_balance": round(self.risk.prop_day_start_balance, 2),
         }
         try:
             self.store.set_kv("engine_state", state)
@@ -890,15 +1043,31 @@ class TradingEngine:
     def _blocked_reason(self) -> str | None:
         if self.risk.emergency:
             return f"Parada de emergencia: {self.risk.emergency_reason}"
+        if self.risk.daily_brake:
+            return self.risk.daily_brake_reason or "Límite de pérdida diaria alcanzado"
+        if self.risk.prop_failed:
+            return f"Cuenta de prop firm fallida: {self.risk.prop_failed_reason}"
         if self.status == "paused":
             return "Motor pausado"
         if self.status == "stopped":
             return "Motor detenido"
         if self.trades_today >= self.settings.risk.max_trades_per_day:
             return "Máximo de operaciones diarias alcanzado"
-        loss_limit = -self.day_start_equity * self.settings.risk.max_daily_loss_pct / 100
-        if self.day_realized <= loss_limit:
+        position = self.execution.position
+        unrealized = (
+            position.unrealized(self.last_price, self.settings.execution.point_value)
+            if position and self.last_price
+            else 0.0
+        )
+        if self.risk.daily_loss_hit(self.day_realized + unrealized, self.day_start_equity):
             return "Límite de pérdida diaria alcanzado"
+        if self.settings.prop.enabled:
+            now_ts = self.last_tick_ts or int(time.time())
+            if self.risk.in_news_window(now_ts):
+                return "Ventana de noticias activa"
+            limit = self.risk.prop_consistency_limit()
+            if limit > 0 and self.day_realized >= limit:
+                return "Regla de consistencia: mejor día alcanzado"
         if self.execution.position:
             return "Posición abierta; esperando gestión"
         return None
@@ -961,6 +1130,11 @@ class TradingEngine:
             )
         markers.sort(key=lambda m: m["ts"])
         risk_cfg = self.settings.risk
+        daily_pnl = self.day_realized + unrealized
+        daily_loss_limit = self.risk.daily_loss_limit(self.day_start_equity)
+        daily_loss_remaining = self.risk.daily_loss_remaining(daily_pnl, self.day_start_equity)
+        daily_loss_hit = self.risk.daily_loss_hit(daily_pnl, self.day_start_equity)
+        vol_scale = self._vol_scale()
         session = {
             "date": self.session_date,
             "or_start": self.settings.orb.start,
@@ -996,17 +1170,25 @@ class TradingEngine:
             "risk": {
                 "equity": round(equity_now, 2),
                 "day_start_equity": round(self.day_start_equity, 2),
-                "daily_pnl": round(self.day_realized + unrealized, 2),
-                "daily_pnl_pct": round((self.day_realized + unrealized) / self.day_start_equity * 100, 2) if self.day_start_equity else 0.0,
+                "daily_pnl": round(daily_pnl, 2),
+                "daily_pnl_pct": round(daily_pnl / self.day_start_equity * 100, 2) if self.day_start_equity else 0.0,
+                "open_pnl": round(unrealized, 2),
                 "cum_pnl": round(equity_now - self.settings.risk.initial_capital, 2),
                 "risk_per_trade_pct": risk_cfg.risk_per_trade_pct,
                 "risk_open_pct": self.risk.open_risk_pct(self.execution.open_risk(), equity_now),
                 "risk_open_amount": round(self.execution.open_risk(), 2),
                 "trades_today": self.trades_today,
                 "max_trades_per_day": risk_cfg.max_trades_per_day,
-                "daily_loss_limit": round(self.risk.daily_loss_limit(), 2),
+                "daily_loss_limit": round(daily_loss_limit, 2),
+                "daily_loss_remaining": round(daily_loss_remaining, 2),
+                "daily_loss_hit": daily_loss_hit,
+                "daily_brake": self.risk.daily_brake,
+                "daily_brake_reason": self.risk.daily_brake_reason or None,
                 "daily_profit_limit": self.risk.daily_profit_limit(),
                 "max_daily_loss_pct": risk_cfg.max_daily_loss_pct,
+                "vol_sizing_enabled": risk_cfg.vol_sizing_enabled,
+                "vol_scale": round(vol_scale, 3),
+                "prop": self.risk.prop_status(day_pnl=daily_pnl),
                 "max_drawdown_pct": stats.get("max_drawdown_pct", 0.0),
                 "open_drawdown": round(open_drawdown, 2),
                 "open_drawdown_pct": round(open_drawdown / equity_now * 100, 2) if equity_now else 0.0,
@@ -1043,7 +1225,9 @@ class TradingEngine:
                 "sl_mode": self.settings.strategy.sl_mode,
                 "tp_rr": self.settings.strategy.tp_rr,
                 "risk_per_trade_pct": risk_cfg.risk_per_trade_pct,
-                "daily_loss_limit": round(self.risk.daily_loss_limit(), 2),
+                "daily_loss_limit": round(daily_loss_limit, 2),
+                "vol_sizing_enabled": risk_cfg.vol_sizing_enabled,
+                "prop_profile": self.settings.prop.profile if self.settings.prop.enabled else None,
                 "max_trades_per_day": risk_cfg.max_trades_per_day,
                 "tick_size": self.settings.execution.tick_size,
                 "tick_value": self.settings.execution.tick_value,
