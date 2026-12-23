@@ -108,7 +108,7 @@ export default function TradesPage() {
       <div className="grid cols-3" style={{ marginBottom: 12 }}>
         <Card title="Riesgo actual" actions={<Icon name="shield" size={14} />}>
           <div className="hstack" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Gauge value={risk.risk_open_pct} max={Math.max(risk.risk_per_trade_pct, 0.5)} label="ABIERTO" color={risk.risk_open_pct > risk.risk_per_trade_pct ? '#f6465d' : '#18c37e'} />
+            <Gauge value={risk.risk_open_pct} max={Math.max(risk.risk_per_trade_pct, 0.5)} label="ABIERTO" color={risk.risk_open_pct > risk.risk_per_trade_pct ? 'var(--red)' : 'var(--green)'} />
             <div className="kv" style={{ flex: 1 }}>
               <div className="kv-row"><span className="kv-label">Riesgo por operación</span><span className="kv-value">{num(risk.risk_per_trade_pct, 2)}%</span></div>
               <div className="kv-row"><span className="kv-label">Riesgo abierto</span><span className="kv-value">${num(risk.risk_open_amount)}</span></div>
@@ -273,7 +273,7 @@ export default function TradesPage() {
           </>
         }
       >
-        <p style={{ margin: 0, color: '#9aa9bd', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.5 }}>
           {confirm === 'close'
             ? 'Se enviará una orden de mercado para cerrar la posición abierta. El P&L se registrará en el historial y en la base de datos.'
             : 'Se cancelarán la orden de entrada pendiente y cualquier bracket sin ejecutar. La posición abierta no se modifica.'}
@@ -308,7 +308,7 @@ export default function TradesPage() {
           <label htmlFor={reasonId}>Motivo de la intervención</label>
           <input id={reasonId} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe el motivo" />
         </div>
-        <label className="hstack" style={{ fontSize: 11.5, color: '#9aa9bd' }}>
+        <label className="hstack" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>
           <input type="checkbox" checked={closeOnEmergency} onChange={(e) => setCloseOnEmergency(e.target.checked)} />
           Cerrar también la posición abierta
         </label>

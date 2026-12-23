@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
+import { ThemeSwitch } from '../theme';
 
 type Tab = 'estrategia' | 'riesgo' | 'horarios' | 'instrumentos' | 'avanzado';
 
@@ -672,6 +673,17 @@ export default function ConfigPage() {
                 </div>
               </div>
 
+              <div>
+                <div className="section-title">Apariencia</div>
+                <div className="hstack" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+                  <div>
+                    <div className="switch-label" style={{ fontWeight: 600 }}>Tema del panel</div>
+                    <div className="hint">Se guarda en este navegador. Auto sigue el tema claro u oscuro del sistema.</div>
+                  </div>
+                  <ThemeSwitch showLabels />
+                </div>
+              </div>
+
               <div className="banner warn">
                 <Icon name="alert" size={15} />
                 <div>
@@ -728,7 +740,7 @@ export default function ConfigPage() {
           </>
         }
       >
-        <p style={{ margin: 0, color: '#9aa9bd', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.5 }}>
           Se borrarán las operaciones, la curva de equidad y los eventos. La equidad
           volverá al capital inicial configurado; los parámetros no cambian. Los
           backtests guardados se conservan salvo que actives la opción de abajo. Si el
@@ -738,14 +750,14 @@ export default function ConfigPage() {
           style={{
             marginTop: 14,
             padding: '10px 12px',
-            border: '1px solid #243041',
+            border: '1px solid var(--line)',
             borderRadius: 8,
-            background: '#0d141d',
-            color: '#9aa9bd',
+            background: 'var(--panel-2)',
+            color: 'var(--text-2)',
             fontSize: 12,
           }}
         >
-          <div style={{ marginBottom: 8, color: '#d6deea', fontWeight: 600 }}>
+          <div style={{ marginBottom: 8, color: 'var(--text)', fontWeight: 600 }}>
             Conteos antes de borrar
           </div>
           {statsPreview ? (
@@ -819,7 +831,7 @@ export default function ConfigPage() {
           </>
         }
       >
-        <p style={{ margin: 0, color: '#9aa9bd', lineHeight: 1.5 }}>
+        <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.5 }}>
           Se reemplazarán todos los parámetros (estrategia, SMT, riesgo, horarios, ejecución y proveedor) por los valores de fábrica.
           Las operaciones y el historial no se eliminan.
         </p>

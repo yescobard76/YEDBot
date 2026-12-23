@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ColorType, CrosshairMode, LineStyle, UTCTimestamp, createChart } from 'lightweight-charts';
+import { chartPalette, useTheme } from '../theme';
 import { dateTimeET } from '../utils';
 
 interface Props {
@@ -16,6 +17,8 @@ function normalize(points: Array<{ t: number; c: number }>) {
 
 export default function ComparisonChart({ nq, es, height = 150 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const { resolved } = useTheme();
+  const palette = chartPalette(resolved);
 
   useEffect(() => {
     const container = ref.current;
@@ -25,20 +28,20 @@ export default function ComparisonChart({ nq, es, height = 150 }: Props) {
       height,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#8293a9',
+        textColor: palette.text,
         fontFamily: "'Inter', system-ui, sans-serif",
         fontSize: 9,
       },
       grid: {
-        vertLines: { color: 'rgba(255,255,255,0.025)' },
-        horzLines: { color: 'rgba(255,255,255,0.025)' },
+        vertLines: { color: palette.comparisonGrid },
+        horzLines: { color: palette.comparisonGrid },
       },
-      rightPriceScale: { borderColor: '#19232f', scaleMargins: { top: 0.15, bottom: 0.1 } },
-      timeScale: { borderColor: '#19232f', timeVisible: true, secondsVisible: true, rightOffset: 4, barSpacing: 4 },
+      rightPriceScale: { borderColor: palette.border, scaleMargins: { top: 0.15, bottom: 0.1 } },
+      timeScale: { borderColor: palette.border, timeVisible: true, secondsVisible: true, rightOffset: 4, barSpacing: 4 },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(63,140,255,0.3)', style: LineStyle.Dashed, labelBackgroundColor: '#1d2a39' },
-        horzLine: { color: 'rgba(63,140,255,0.3)', style: LineStyle.Dashed, labelBackgroundColor: '#1d2a39' },
+        vertLine: { color: palette.comparisonCrosshair, style: LineStyle.Dashed, labelBackgroundColor: palette.crosshairLabelBg },
+        horzLine: { color: palette.comparisonCrosshair, style: LineStyle.Dashed, labelBackgroundColor: palette.crosshairLabelBg },
       },
       localization: {
         timeFormatter: (t: any) => dateTimeET(Number(t)),
@@ -46,7 +49,7 @@ export default function ComparisonChart({ nq, es, height = 150 }: Props) {
       },
     });
     const nqSeries = chart.addLineSeries({
-      color: '#3f8cff',
+      color: palette.comparisonNq,
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: true,
@@ -54,7 +57,7 @@ export default function ComparisonChart({ nq, es, height = 150 }: Props) {
       priceFormat: { type: 'custom', formatter: (p: number) => `${p.toFixed(2)}%` },
     });
     const esSeries = chart.addLineSeries({
-      color: '#f3a83b',
+      color: palette.comparisonEs,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: true,
@@ -73,7 +76,8 @@ export default function ComparisonChart({ nq, es, height = 150 }: Props) {
       observer.disconnect();
       chart.remove();
     };
-  }, [nq, es, height]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nq, es, height, resolved]);
 
   return <div ref={ref} style={{ width: '100%' }} />;
 }
