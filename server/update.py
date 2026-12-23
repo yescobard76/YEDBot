@@ -65,17 +65,91 @@ def _to_int(text: str) -> int:
         return 0
 
 
+_C_ESCAPES = {
+    "a": "\a",
+    "b": "\b",
+    "t": "\t",
+    "n": "\n",
+    "v": "\v",
+    "f": "\f",
+    "r": "\r",
+    '"': '"',
+    "\\": "\\",
+}
+
+
+def _unquote_git_path(text: str) -> str:
+    """Desescapa una ruta entre comillas del formato porcelain de git."""
+    if len(text) < 2 or not (text.startswith('"') and text.endswith('"')):
+        return text
+    body = text[1:-1]
+    out = bytearray()
+    index = 0
+    while index < len(body):
+        char = body[index]
+        if char != "\\":
+            out.extend(char.encode("utf-8"))
+            index += 1
+            continue
+        index += 1
+        if index >= len(body):
+            out.append(ord("\\"))
+            break
+        escape = body[index]
+        if escape in _C_ESCAPES:
+            out.extend(_C_ESCAPES[escape].encode("utf-8"))
+            index += 1
+        elif escape in "01234567":
+            digits = body[index:index + 3]
+            if len(digits) == 3 and all(d in "01234567" for d in digits):
+                out.append(int(digits, 8) & 0xFF)
+                index += 3
+            else:
+                out.extend(escape.encode("utf-8"))
+                index += 1
+        else:
+            out.extend(escape.encode("utf-8"))
+            index += 1
+    return out.decode("utf-8", errors="replace")
+
+
+def _read_status_path(text: str, start: int) -> tuple[str, int]:
+    if start < len(text) and text[start] == '"':
+        index = start + 1
+        while index < len(text):
+            if text[index] == "\\":
+                index += 2
+                continue
+            if text[index] == '"':
+                return _unquote_git_path(text[start:index + 1]), index + 1
+            index += 1
+        return _unquote_git_path(text[start:]), len(text)
+    end = text.find(" -> ", start)
+    if end == -1:
+        return text[start:].strip(), len(text)
+    return text[start:end].strip(), end
+
+
 def _dirty_files(status_out: str) -> list[str]:
     dirty: list[str] = []
     for line in (status_out or "").splitlines():
         if len(line) < 4:
             continue
-        path = line[3:].strip()
-        if path.startswith('"') and path.endswith('"'):
-            path = path[1:-1]
-        if path in IGNORED_DIRTY_PATHS:
-            continue
-        dirty.append(path)
+        rest = line[3:]
+        paths: list[str] = []
+        position = 0
+        while position < len(rest):
+            path, position = _read_status_path(rest, position)
+            if path:
+                paths.append(path)
+            if rest.startswith(" -> ", position):
+                position += 4
+                continue
+            break
+        for path in paths:
+            if path in IGNORED_DIRTY_PATHS:
+                continue
+            dirty.append(path)
     return dirty
 
 
@@ -110,7 +184,7 @@ def _run_git(args: list[str], repo_dir: Path, timeout: float = LOCAL_TIMEOUT_SEC
         return 124, "", f"git {' '.join(args)} tardó demasiado"
     except OSError as exc:
         return 1, "", str(exc)
-    return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+    return proc.returncode, proc.stdout.rstrip("\r\n"), proc.stderr.strip()
 
 
 def _base_result() -> dict[str, Any]:

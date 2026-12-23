@@ -17,6 +17,7 @@ from ..config import BASE_DIR, Settings
 from ..models import Bar
 from ..timeutil import et_date, et_minutes, next_weekday
 from .csv_data import REQUIRED_SYMBOLS, CsvDataset
+from .sessions import is_trading_day
 from .synthetic import build_session
 
 
@@ -74,6 +75,13 @@ class MarketFeed:
             "last_ts": None,
             "aligned": None,
         }
+
+
+def _next_trading_day(day: date) -> date:
+    day = next_weekday(day)
+    while not is_trading_day(day):
+        day = next_weekday(day)
+    return day
 
 
 def parse_start_date(raw: str) -> date | None:
@@ -136,14 +144,14 @@ class SimulatedFeed(MarketFeed):
         day = self.day
         if day is None:
             day = self.start_date or et_date(int(time.time()))
-            while day.weekday() >= 5:
+            while not is_trading_day(day):
                 day = next_weekday(day)
             self._load_day(day)
         if self.index >= len(self.bars["NQ"]):
             if not self.loop:
                 self.finished = True
                 return None
-            self._load_day(next_weekday(day))
+            self._load_day(_next_trading_day(day))
         delay = 1.0 / self.speed + self.latency
         self._next_tick_at = await _pace(self._next_tick_at, delay)
         ts = self.bars["NQ"][self.index].ts

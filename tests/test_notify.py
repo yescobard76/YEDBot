@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
@@ -163,6 +164,36 @@ def test_event_sends_and_dedupes_daily_loss(monkeypatch) -> None:
     notify.reset()
     notify.event("WARNING", "risk", "Señal descartada: Límite de pérdida diaria alcanzado (-770.00 USD)")
     assert len(sent) == 6
+
+
+def test_daily_loss_dedupe_uses_et_date(monkeypatch) -> None:
+    sent = []
+    monkeypatch.setattr(notify, "alert", lambda text, **kwargs: sent.append(text))
+    # 2026-12-23 03:00 UTC = 2026-12-22 22:00 ET: mismo día UTC, distinto día ET.
+    ts = int(datetime(2026, 12, 23, 3, 0, tzinfo=timezone.utc).timestamp())
+    monkeypatch.setattr(notify.time, "time", lambda: ts)
+
+    class FakeDate:
+        @classmethod
+        def today(cls):
+            return date(1999, 1, 1)
+
+    monkeypatch.setattr(notify, "date", FakeDate, raising=False)
+    message = "Señal descartada: Límite de pérdida diaria alcanzado (-750.00 USD)"
+    notify.event("WARNING", "risk", message)
+    assert notify._last_daily_loss_day == "2026-12-22"
+    assert len(sent) == 1
+
+    # Otra alerta el mismo día ET no se repite.
+    notify.event("WARNING", "risk", message)
+    assert len(sent) == 1
+
+    # 2026-12-23 05:30 UTC = 2026-12-23 00:30 ET: nuevo día ET, sí se envía.
+    ts_next = int(datetime(2026, 12, 23, 5, 30, tzinfo=timezone.utc).timestamp())
+    monkeypatch.setattr(notify.time, "time", lambda: ts_next)
+    notify.event("WARNING", "risk", message)
+    assert notify._last_daily_loss_day == "2026-12-23"
+    assert len(sent) == 2
 
 
 def test_engine_emit_calls_notify(monkeypatch, tmp_path) -> None:

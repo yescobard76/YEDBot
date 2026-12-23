@@ -37,7 +37,8 @@ timestamp,symbol,open,high,low,close,volume,contract,expiry
 - **Series:** `MNQ`, `NQ` y `ES` deben tener exactamente los mismos timestamps.
 - **Sesiones:** cada día hábil presente debe cubrir 09:00–16:00 ET con una vela por minuto (420 velas). Un minuto faltante es error.
 - **Cierres anticipados:** 3 de julio a las 13:00 ET; día después de Thanksgiving y Nochebuena a las 13:15 ET. Cualquier otro corte antes de las 16:00 ET es error.
-- **Sesión ausente:** entre la primera y la última sesión no puede faltar un día hábil completo.
+- **Cierre anticipado omitido:** si el CSV no trae velas de una sesión con cierre anticipado oficial (3 de julio, día después de Thanksgiving o Nochebuena), no cuenta como sesión ausente; es opcional. El validador la lista en `skipped_early_close_sessions`.
+- **Sesión ausente:** entre la primera y la última sesión no puede faltar un día hábil completo (salvo un cierre anticipado oficial omitido, ver arriba).
 - **Calendario:** fines de semana y feriados no pueden traer velas. El premarket es opcional y no completa la sesión.
 - **Contratos:** el contrato debe corresponder al símbolo, no puede estar vencido y no puede tener dos vencimientos distintos.
 - **Holdout y forward:** el cargador bloquea fechas del holdout sellado y aplica el guard del forward.
@@ -65,6 +66,7 @@ timestamp,symbol,open,high,low,close,volume,contract,expiry
 - `errors` y `warnings`: mensajes en español simple.
 - El estado del feed (`GET /api/status`, campo `data.validation`) incluye el mismo resumen cuando el proveedor es CSV.
 - El manifiesto del dataset (`manifest.validation`) guarda el mismo resumen.
+- El manifiesto también incluye `session_validation` con `scheduled_early_close_sessions` (sesiones acortadas presentes) y `skipped_early_close_sessions` (sesiones acortadas oficiales que el CSV omite).
 
 ## 4. Cómo validar
 

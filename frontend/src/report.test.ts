@@ -232,6 +232,28 @@ describe('buildReportHtml', () => {
     expect(html).toContain('Lista filtrada: Largas · Ganadoras');
     expect(html).toContain('Se muestran las 1 operaciones más recientes de 40.');
   });
+
+  it('uses the full period range when the trade table is truncated', () => {
+    const html = buildReportHtml({
+      stats: makeStats({
+        trades: 2500,
+        wins: 1300,
+        losses: 1200,
+        equity_curve: [
+          { ts: 1_600_000_000, equity: 25_000 },
+          { ts: 1_700_001_200, equity: 25_150 },
+        ],
+      }),
+      trades: [makeTrade({ entry_ts: 1_700_000_000, exit_ts: 1_700_000_600 })],
+      snapshot: reportSnapshot(),
+      periodLabel: 'Todo el historial',
+      totalTrades: 2500,
+      generatedAt: 1_700_200_000,
+    });
+
+    expect(html).toContain('2020-09-13 → 2023-11-14 (ET)');
+    expect(html).toContain('Se muestran las 1 operaciones más recientes de 2500.');
+  });
 });
 
 describe('reportDateRange', () => {
@@ -249,6 +271,24 @@ describe('reportDateRange', () => {
       to: 1_700_001_200,
     });
     expect(reportDateRange([], makeStats())).toEqual({ from: null, to: null });
+  });
+
+  it('uses the full stats range when the loaded trades are truncated', () => {
+    const trades = [
+      makeTrade({ entry_ts: 1_700_000_000, exit_ts: 1_700_000_600 }),
+      makeTrade({ entry_ts: 1_700_000_700, exit_ts: 1_700_001_200 }),
+    ];
+    const stats = makeStats({
+      trades: 2500,
+      equity_curve: [
+        { ts: 1_600_000_000, equity: 25_000 },
+        { ts: 1_700_001_200, equity: 25_150 },
+      ],
+    });
+    expect(reportDateRange(trades, stats, 2500)).toEqual({
+      from: 1_600_000_000,
+      to: 1_700_001_200,
+    });
   });
 });
 

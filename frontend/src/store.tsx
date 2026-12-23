@@ -57,9 +57,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const mergeEvents = useCallback((incoming: EventItem[]) => {
     if (!incoming.length) return;
     setEvents((prev) => {
+      const known = new Set(prev.map((e) => e.id));
+      const fresh = incoming.filter((e) => !known.has(e.id));
+      if (!fresh.length) return prev;
       const map = new Map<number, EventItem>();
-      [...prev, ...incoming].forEach((e) => map.set(e.id, e));
-      return Array.from(map.values()).sort((a, b) => b.id - a.id).slice(0, 400);
+      [...prev, ...fresh].forEach((e) => map.set(e.id, e));
+      const next = Array.from(map.values()).sort((a, b) => b.id - a.id).slice(0, 400);
+      if (next.length === prev.length && next.every((e, index) => e === prev[index])) {
+        return prev;
+      }
+      return next;
     });
   }, []);
 
