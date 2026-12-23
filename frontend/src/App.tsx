@@ -8,6 +8,7 @@ import { BASIC_PAGES, useUIMode } from './mode';
 import { Icon } from './icons';
 import { Loading } from './components/ui';
 import LoginScreen from './components/LoginScreen';
+import LegalFooter from './components/LegalFooter';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const InicioBasico = lazy(() => import('./pages/InicioBasico'));
@@ -161,6 +162,7 @@ export default function App() {
             </Suspense>
           </div>
         </main>
+        <LegalFooter />
       </div>
       <ShortcutsHelp open={helpOpen} mode={mode} onClose={() => setHelpOpen(false)} />
       <AlertToasts />

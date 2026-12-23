@@ -138,4 +138,19 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(mocks.state.refresh).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the legal footer in basic and advanced modes', async () => {
+    const { rerender } = render(<App />);
+
+    expect(await screen.findByText(/no un asesor financiero/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Aviso legal completo/ })).toHaveAttribute(
+      'href',
+      'https://github.com/yescobard76/yedbot/blob/main/docs/LEGAL.md',
+    );
+
+    mocks.mode.mode = 'avanzado';
+    rerender(<App />);
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
+    expect(screen.getByText(/no un asesor financiero/)).toBeInTheDocument();
+  });
 });
