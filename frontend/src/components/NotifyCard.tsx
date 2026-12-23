@@ -4,6 +4,7 @@ import type { NotifyConfigInput, NotifyEventKind, NotifyStatus, NotifyTestResult
 import { Icon } from '../icons';
 import { Card, Pill, Toggle } from './ui';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 type Provider = 'off' | 'telegram' | 'ntfy';
 
@@ -45,7 +46,7 @@ function providerLabel(provider: Provider): string {
 }
 
 export default function NotifyCard() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const providerId = useId();
   const tokenId = useId();
   const chatId = useId();
@@ -151,7 +152,7 @@ export default function NotifyCard() {
           <div className="banner danger" role="alert">
             <Icon name="alert" size={15} />
             <div>
-              {loadError}
+              {translateServerMessage(loadError, lang)}
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn sm" onClick={load}>
                   {t('Reintentar')}
@@ -327,7 +328,7 @@ export default function NotifyCard() {
           style={{ marginTop: 10 }}
         >
           <Icon name={feedback.ok ? 'check' : 'alert'} size={15} />
-          <div>{feedback.text}</div>
+          <div>{translateServerMessage(feedback.text, lang)}</div>
         </div>
       )}
 

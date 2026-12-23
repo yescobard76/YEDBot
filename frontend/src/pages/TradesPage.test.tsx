@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '../types';
 import { makeOrder, makePosition, makeRisk, makeSnapshot, makeTrade } from '../test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import TradesPage from './TradesPage';
 
 const mocks = vi.hoisted(() => ({
@@ -48,6 +49,31 @@ describe('TradesPage', () => {
     rerender(<TradesPage />);
     fireEvent.click(screen.getByRole('button', { name: /Pausar bot/ }));
     expect(mocks.api.bot).toHaveBeenLastCalledWith('pause');
+  });
+
+  it('translates the blocked reason and emergency reason in English', () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.state.snap = makeSnapshot({
+      status: 'paused',
+      risk: makeRisk({
+        blocked_reason: 'Máximo de operaciones diarias alcanzado (3)',
+        emergency: true,
+        emergency_reason:
+          'Pérdida máxima de prop firm alcanzada: balance 24000.00 <= umbral 24500.00',
+      }),
+    });
+    render(
+      <I18nProvider>
+        <TradesPage />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText('Maximum daily trades reached (3)')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Emergency active: Prop firm max loss reached: balance 24000.00 <= threshold 24500.00',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows positions, orders and closed trades in tabs', async () => {

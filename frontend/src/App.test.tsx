@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from './types';
 import { makeRisk, makeSnapshot } from './test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from './i18n';
 import App from './App';
 
 const mocks = vi.hoisted(() => ({
@@ -130,6 +131,31 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'go-grafico' }));
     expect(await screen.findByText('chart-page')).toBeInTheDocument();
+  });
+
+  it('translates the emergency reason, connection error and toast in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.mode.mode = 'avanzado';
+    mocks.state.snap = makeSnapshot({
+      risk: makeRisk({
+        emergency: true,
+        emergency_reason:
+          'Pérdida máxima de prop firm alcanzada: balance 24000.00 <= umbral 24500.00',
+      }),
+    });
+    mocks.state.error = 'Error procesando vela: boom';
+    mocks.state.toast = { id: 1, kind: 'success', text: 'Motor iniciado' };
+    render(
+      <I18nProvider>
+        <App />
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
+    expect(screen.getByText(/EMERGENCY STOP ACTIVE/)).toBeInTheDocument();
+    expect(screen.getByText(/Prop firm max loss reached/)).toBeInTheDocument();
+    expect(screen.getByText('Error processing candle: boom')).toBeInTheDocument();
+    expect(screen.getByText('Engine started')).toBeInTheDocument();
   });
 
   it('shows a warning banner when the config was reset to defaults', async () => {

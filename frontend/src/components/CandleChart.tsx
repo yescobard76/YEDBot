@@ -14,6 +14,7 @@ import { Marker, OHLC, OpeningRange, Position } from '../types';
 import { chartPalette, useTheme } from '../theme';
 import { aggregate, atr, dateTimeET, num, vwap } from '../utils';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 interface Props {
   bars: OHLC[];
@@ -65,7 +66,7 @@ function CandleChart({
   scrollToLastRequest = 0,
 }: Props) {
   const { resolved } = useTheme();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const palette = chartPalette(resolved);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -351,7 +352,7 @@ function CandleChart({
             position: m.direction === 'short' || m.direction === 'bearish' ? ('aboveBar' as const) : ('belowBar' as const),
             color: colorFor(m),
             shape: m.type === 'smt' ? ('circle' as const) : m.type === 'trade_exit' ? ('square' as const) : ('arrowUp' as const),
-            text: short ? t(short) : m.label.slice(0, 14),
+            text: short ? t(short) : translateServerMessage(m.label, lang).slice(0, 14),
           };
         }),
       );
@@ -390,7 +391,7 @@ function CandleChart({
       drawRef.current();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t]);
+  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t, lang]);
 
   useEffect(() => {
     if (!scrollToLastRequest) return;

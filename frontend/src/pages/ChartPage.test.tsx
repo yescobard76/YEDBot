@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '../types';
 import { makePosition, makeSnapshot } from '../test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import ChartPage from './ChartPage';
 
 const mocks = vi.hoisted(() => ({
@@ -67,6 +68,49 @@ describe('ChartPage', () => {
     mocks.state.snap = makeSnapshot();
     rerender(<ChartPage />);
     expect(screen.getByText(/Histórico real cargado desde CSV/)).toBeInTheDocument();
+  });
+
+  it('translates the CSV detail and signal entry reason in English', () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.state.snap = makeSnapshot({
+      data: {
+        ...makeSnapshot().data,
+        label: 'CSV HISTÓRICO REAL',
+        detail:
+          'MNQ_1m.csv · 1200 velas 1m sincronizadas (MNQ/NQ/ES) · id abc123def456 · serie ajustada · sin contrato declarado',
+      },
+      assessment: {
+        ...makeSnapshot().assessment,
+        signal: {
+          id: 'sig-1',
+          ts: 1_700_000_000,
+          direction: 'short',
+          entry_price: 21_400,
+          stop: 21_410,
+          target: 21_380,
+          qty: 1,
+          risk_amount: 80,
+          signal_type: 'ORB',
+          entry_reason:
+            'Ruptura bajista del ORL 21400.00 confirmada por cierre 5m · entrada directa a 21400.00 (sin retesteo)',
+          reference_level: 21_400,
+          breakout_level: 21_400,
+          smt_bias: null,
+        },
+      },
+    });
+    render(
+      <I18nProvider>
+        <ChartPage />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText(/1200 1m candles synchronized/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        'Breakout bearish of ORL 21400.00 confirmed by 5m close · direct entry at 21400.00 (no retest)',
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it('shows the intermarket chart only with enough data', () => {

@@ -135,6 +135,23 @@ describe('BackupCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('translates the restore error in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.restoreBackup.mockRejectedValueOnce(new Error('El archivo no es un ZIP válido.'));
+    render(
+      <I18nProvider>
+        <BackupCard />
+      </I18nProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Backup file (.zip)'), {
+      target: { files: [new File(['zip'], 'copia.zip', { type: 'application/zip' })] },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, restore' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The file is not a valid ZIP.');
+  });
+
   it('translates the card to English', async () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
     render(

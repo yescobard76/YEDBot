@@ -1,6 +1,7 @@
 import type { EventItem, Position, Snapshot, Trade } from './types';
 import { exitReasonLabel, moneySigned, num } from './utils';
 import { Lang, translate } from './i18n';
+import { translateServerMessage } from './serverMessages';
 
 export const ALERTS_STORAGE_KEY = 'yed.alerts.enabled';
 export const ERROR_COOLDOWN_MS = 60_000;
@@ -133,7 +134,7 @@ export function classifyEvent(event: EventItem, lang: Lang = 'es'): TradeAlert |
       kind: 'entry',
       tone: 'success',
       title: translate(lang, 'Entrada ejecutada'),
-      body: message,
+      body: translateServerMessage(message, lang),
       sound: 'entry',
       ts: event.ts,
     };
@@ -145,7 +146,7 @@ export function classifyEvent(event: EventItem, lang: Lang = 'es'): TradeAlert |
     return {
       id: tradeId ? `exit:${tradeId}` : `exit:evt:${event.id}`,
       ...copy,
-      body: message,
+      body: translateServerMessage(message, lang),
       ts: event.ts,
     };
   }
@@ -156,7 +157,7 @@ export function classifyEvent(event: EventItem, lang: Lang = 'es'): TradeAlert |
       kind: 'emergency',
       tone: 'error',
       title: translate(lang, 'Parada de emergencia'),
-      body: message,
+      body: translateServerMessage(message, lang),
       sound: 'alert',
       ts: event.ts,
     };
@@ -168,7 +169,7 @@ export function classifyEvent(event: EventItem, lang: Lang = 'es'): TradeAlert |
       kind: 'error',
       tone: 'error',
       title: translate(lang, 'Límite de pérdida diaria'),
-      body: message,
+      body: translateServerMessage(message, lang),
       sound: 'alert',
       ts: event.ts,
     };
@@ -180,7 +181,7 @@ export function classifyEvent(event: EventItem, lang: Lang = 'es'): TradeAlert |
       kind: 'error',
       tone: 'error',
       title: errorTitle(event.category, lang),
-      body: message,
+      body: translateServerMessage(message, lang),
       sound: 'alert',
       ts: event.ts,
     };
@@ -305,7 +306,7 @@ export function createAlertDetector(): AlertDetector {
           title: translate(lang, 'Parada de emergencia'),
           body: snap.risk.emergency_reason
             ? translate(lang, 'Parada de emergencia: {reason}. Entradas bloqueadas.', {
-                reason: snap.risk.emergency_reason,
+                reason: translateServerMessage(snap.risk.emergency_reason, lang),
               })
             : translate(lang, 'Parada de emergencia activa. Entradas bloqueadas.'),
           sound: 'alert',

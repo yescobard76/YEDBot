@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot, makeStats, makeTrade, makeWeeklyReview } from '../test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import HistoryPage from './HistoryPage';
 
 const mocks = vi.hoisted(() => ({
@@ -196,6 +197,38 @@ describe('HistoryPage', () => {
     await waitFor(() =>
       expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 0 }),
     );
+  });
+
+  it('translates the entry reason and journal error in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.trades.mockResolvedValue({
+      items: [
+        makeTrade({
+          entry_reason:
+            'Ruptura alcista del ORH 21500.00 confirmada por cierre 15m · retesteo de 50% del Opening Range 21450.00',
+        }),
+      ],
+      total: 1,
+      limit: 25,
+      offset: 0,
+    });
+    mocks.updateJournal.mockRejectedValueOnce(new Error('Operación no encontrada'));
+    render(
+      <I18nProvider>
+        <HistoryPage />
+      </I18nProvider>,
+    );
+    const pnl = await screen.findByText('+$200.00');
+    fireEvent.click(pnl.closest('tr')!);
+
+    expect(
+      screen.getByText(
+        'Breakout bullish of ORH 21500.00 confirmed by 15m close · retest of 50% of the Opening Range 21450.00',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save journal' }));
+    expect(await screen.findByText('Trade not found')).toBeInTheDocument();
   });
 
   it('opens the trade detail modal', async () => {

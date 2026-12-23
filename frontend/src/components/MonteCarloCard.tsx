@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import type { MonteCarloResponse, Snapshot } from '../types';
 import { money, moneySigned, num, pct } from '../utils';
 import { Card } from './ui';
@@ -159,7 +160,7 @@ export default function MonteCarloCard({
   snap?: Snapshot | null;
   period?: string;
 }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const uid = useId();
   const [form, setForm] = useState<FormState>(() => initialForm(monteCarloDefaults(snap)));
   const [result, setResult] = useState<MonteCarloResponse | null>(null);
@@ -328,7 +329,7 @@ export default function MonteCarloCard({
       {error && (
         <div className={`banner danger ${styles.error}`} role="alert">
           <Icon name="alert" size={14} />
-          <div>{error}</div>
+          <div>{translateServerMessage(error, lang)}</div>
         </div>
       )}
 

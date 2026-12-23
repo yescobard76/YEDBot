@@ -241,6 +241,7 @@ export function exitReasonLabel(reason: string, lang: Lang = 'es'): string {
     emergency: 'Emergencia',
     daily_loss_limit: 'Límite de pérdida diaria',
     prop_max_loss: 'Límite de prop firm',
+    broker_flatten: 'Cierre del broker',
   };
   const label = map[reason];
   return label ? translate(lang, label) : reason;

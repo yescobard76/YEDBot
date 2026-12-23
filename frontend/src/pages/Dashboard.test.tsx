@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '../types';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import Dashboard from './Dashboard';
 
 const mocks = vi.hoisted(() => ({
@@ -76,6 +77,23 @@ function makeSnap(maxContracts: number): Snapshot {
 describe('Dashboard · configuración y métricas históricas', () => {
   beforeEach(() => {
     mocks.state.snap = makeSnap(7);
+  });
+
+  it('traduce el motivo de bloqueo del servidor en inglés', () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    const base = makeSnap(7);
+    mocks.state.snap = {
+      ...base,
+      risk: { ...base.risk, blocked_reason: 'Ventana de noticias activa' },
+    } as Snapshot;
+    render(
+      <I18nProvider>
+        <Dashboard />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText('Current block')).toBeInTheDocument();
+    expect(screen.getByText('News window active')).toBeInTheDocument();
   });
 
   it('rotula el histórico y toma el límite de contratos de la configuración real', () => {

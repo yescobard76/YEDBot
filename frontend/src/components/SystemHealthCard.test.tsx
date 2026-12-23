@@ -237,6 +237,18 @@ describe('SystemHealthCard', () => {
     expect(screen.getByRole('button', { name: 'Update' })).toBeInTheDocument();
   });
 
+  it('translates the server error in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.systemStatus.mockRejectedValueOnce(new Error('Error en el feed de datos: boom'));
+    render(
+      <I18nProvider>
+        <SystemHealthCard />
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByText('Data feed error: boom')).toBeInTheDocument();
+  });
+
   it('formats short uptimes and one-change updates', async () => {
     mocks.api.systemStatus.mockResolvedValue(
       makeSystemStatus({

@@ -5,19 +5,21 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
 import { LanguageSwitch, useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
 import { Pill } from './ui';
 import UpdateChip from './UpdateChip';
 
 function FeedBadge({ data }: { data: any }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const detail = translateServerMessage(data?.detail, lang);
   if (!data) return <span className="feed-badge offline">{t('SIN CONEXIÓN')}</span>;
   if (!data.connected || data.stale) return <span className="feed-badge offline">{data.stale ? t('DATOS RETRASADOS') : t('SIN CONEXIÓN')}</span>;
   if (data.quality === 'simulated')
-    return <span className="feed-badge simulated" title={data.detail}>{t('SIMULADO · NO ES MERCADO REAL')}</span>;
+    return <span className="feed-badge simulated" title={detail}>{t('SIMULADO · NO ES MERCADO REAL')}</span>;
   if (data.quality === 'historical')
-    return <span className="feed-badge historical" title={data.detail}>{t('HISTÓRICO REAL · CSV')}</span>;
-  if (data.quality === 'live') return <span className="feed-badge live" title={data.detail}>{t('DATOS EN VIVO')}</span>;
+    return <span className="feed-badge historical" title={detail}>{t('HISTÓRICO REAL · CSV')}</span>;
+  if (data.quality === 'live') return <span className="feed-badge live" title={detail}>{t('DATOS EN VIVO')}</span>;
   return <span className="feed-badge offline">{t('CALIDAD DESCONOCIDA')}</span>;
 }
 

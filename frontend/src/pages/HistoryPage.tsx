@@ -7,6 +7,7 @@ import { useApp } from '../store';
 import { Trade, TradesResponse, WeeklyReview } from '../types';
 import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from '../utils';
 import { Lang, TFunction, useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 const PERIODS = [
   { value: 'today', label: 'Hoy' },
@@ -429,7 +430,7 @@ export default function HistoryPage() {
             </div>
             <div>
               <div className="section-title">{t('Motivo de entrada')}</div>
-              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.5 }}>{detail.entry_reason}</p>
+              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.5 }}>{translateServerMessage(detail.entry_reason, lang)}</p>
             </div>
             <div>
               <div className="section-title">{t('Motivo de salida')}</div>
@@ -480,7 +481,7 @@ export default function HistoryPage() {
                     )}
                   </div>
                 )}
-                {saveError && <div className="banner danger">{saveError}</div>}
+                {saveError && <div className="banner danger">{translateServerMessage(saveError, lang)}</div>}
                 <div className="hstack" style={{ justifyContent: 'space-between' }}>
                   <span className="card-sub">{saved ? t('Diario guardado.') : ''}</span>
                   <button className="btn primary" disabled={saving} onClick={saveJournal}>

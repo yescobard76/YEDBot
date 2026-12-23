@@ -16,6 +16,7 @@ import {
 } from '../types';
 import { dateTimeET, drawdownSeries, elapsed, money, moneySigned, num, pct } from '../utils';
 import { TFunction, useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 const PERIODS = [
   { value: 'all', label: 'Todo' },
@@ -197,11 +198,11 @@ export default function StatsPage() {
     }
     return Array.from(buckets.entries()).map(([label, value]) => ({ label, value }));
   }, [s]);
-  const dailyItems = useMemo(() => (s?.daily ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
-  const weekdayItems = useMemo(() => (s?.by_weekday ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
-  const signalItems = useMemo(() => (s?.by_signal ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
-  const directionItems = useMemo(() => (s?.by_direction ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
-  const hourItems = useMemo(() => (s?.by_hour ?? []).map((h) => ({ label: h.label, value: h.pnl })), [s]);
+  const dailyItems = useMemo(() => (s?.daily ?? []).map((d) => ({ label: translateServerMessage(d.label, lang), value: d.pnl })), [s, lang]);
+  const weekdayItems = useMemo(() => (s?.by_weekday ?? []).map((d) => ({ label: translateServerMessage(d.label, lang), value: d.pnl })), [s, lang]);
+  const signalItems = useMemo(() => (s?.by_signal ?? []).map((d) => ({ label: translateServerMessage(d.label, lang), value: d.pnl })), [s, lang]);
+  const directionItems = useMemo(() => (s?.by_direction ?? []).map((d) => ({ label: translateServerMessage(d.label, lang), value: d.pnl })), [s, lang]);
+  const hourItems = useMemo(() => (s?.by_hour ?? []).map((h) => ({ label: translateServerMessage(h.label, lang), value: h.pnl })), [s, lang]);
   const donutSegments = useMemo(
     () => [
       { label: t('Ganadoras'), value: s?.wins ?? 0, color: '#18c37e' },
@@ -484,7 +485,7 @@ export default function StatsPage() {
                     <tbody>
                       {s.by_direction.map((d) => (
                         <tr key={d.key}>
-                          <td><Pill tone={d.key === 'long' ? 'success' : 'danger'} className="direction">{d.label}</Pill></td>
+                          <td><Pill tone={d.key === 'long' ? 'success' : 'danger'} className="direction">{translateServerMessage(d.label, lang)}</Pill></td>
                           <td>{d.trades}</td>
                           <td>{pct(d.win_rate, 1)}</td>
                           <td className={`right ${d.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(d.pnl)}</td>
@@ -539,7 +540,7 @@ export default function StatsPage() {
                     <tbody>
                       {s.monthly.map((m) => (
                         <tr key={m.key}>
-                          <td className="strong">{m.label}</td>
+                          <td className="strong">{translateServerMessage(m.label, lang)}</td>
                           <td>{m.trades}</td>
                           <td>{m.wins}</td>
                           <td>{pct(m.win_rate, 1)}</td>
@@ -585,13 +586,13 @@ export default function StatsPage() {
           </span>
         </div>
 
-        {error && <div className="banner danger" style={{ marginBottom: 12 }}><Icon name="alert" size={14} /><div>{error}</div></div>}
+        {error && <div className="banner danger" style={{ marginBottom: 12 }}><Icon name="alert" size={14} /><div>{translateServerMessage(error, lang)}</div></div>}
 
         {loadedSavedBacktest && bt && (
           <div className="banner info" style={{ marginBottom: 12 }} data-loaded-backtest="true">
             <Icon name="history" size={14} />
             <div>
-              <strong>{t('Último backtest guardado.')}</strong> {bt.label} · {dateTimeET(bt.created_ts / 1000)}
+              <strong>{t('Último backtest guardado.')}</strong> {translateServerMessage(bt.label, lang)} · {dateTimeET(bt.created_ts / 1000)}
             </div>
           </div>
         )}
@@ -705,7 +706,7 @@ export default function StatsPage() {
               <tbody>
                 {variants.map((v) => (
                   <tr key={v.variant || v.id}>
-                    <td className="strong">{v.label}</td>
+                    <td className="strong">{translateServerMessage(v.label, lang)}</td>
                     <td>{v.metrics.trades}</td>
                     <td>{pct(v.metrics.win_rate, 1)}</td>
                     <td>{v.metrics.profit_factor === null ? '∞' : num(v.metrics.profit_factor)}</td>
@@ -750,7 +751,7 @@ export default function StatsPage() {
             <Icon name="shield" size={15} />
             <div>
               <strong>{t('La configuración activa no cambia.')}</strong>{' '}
-              {presetCatalog?.note ??
+              {translateServerMessage(presetCatalog?.note, lang) ||
                 t('No se pudo cargar el aviso del catálogo; los presets se aplican solo a esta simulación.')}
             </div>
           </div>
@@ -815,7 +816,7 @@ export default function StatsPage() {
           {presetSearchMessage && (
             <div className="banner info" style={{ marginBottom: 12 }} data-search-message>
               <Icon name="search" size={14} />
-              <div>{presetSearchMessage}</div>
+              <div>{translateServerMessage(presetSearchMessage, lang)}</div>
             </div>
           )}
 
@@ -824,7 +825,7 @@ export default function StatsPage() {
               <strong>{t('{count} presets', { count: presetCatalog.total })}</strong> {t('en el catálogo')} ·{' '}
               <strong>{t('{count} por defecto', { count: presetCatalog.count })}</strong>
               {defaultPresets.length
-                ? `: ${defaultPresets.map((preset) => preset.label).join(' · ')}`
+                ? `: ${defaultPresets.map((preset) => translateServerMessage(preset.label, lang)).join(' · ')}`
                 : ''}
             </div>
           )}
@@ -832,7 +833,7 @@ export default function StatsPage() {
           {presetError && (
             <div className="banner danger" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
-              <div>{presetError}</div>
+              <div>{translateServerMessage(presetError, lang)}</div>
             </div>
           )}
 
@@ -855,7 +856,7 @@ export default function StatsPage() {
               <Icon name={presetSample.status === 'activity' ? 'shield' : 'alert'} size={15} />
               <div>
                 <strong>{sampleTitle ? t(sampleTitle) : presetSample.status}.</strong>{' '}
-                {presetSample.detail}
+                {translateServerMessage(presetSample.detail, lang)}
               </div>
             </div>
           )}
@@ -914,9 +915,9 @@ export default function StatsPage() {
                   </thead>
                   <tbody>
                     {presetComparison.comparison.map((row) => (
-                      <tr key={row.preset} title={row.description}>
+                      <tr key={row.preset} title={translateServerMessage(row.description, lang)}>
                         <td>
-                          <strong>{row.label}</strong>
+                          <strong>{translateServerMessage(row.label, lang)}</strong>
                           <div className="card-sub mono">{row.preset}</div>
                         </td>
                         <td className="right">{row.trades}</td>

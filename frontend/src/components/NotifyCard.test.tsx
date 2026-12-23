@@ -79,6 +79,36 @@ describe('NotifyCard', () => {
     expect(screen.getByText(/No se enviarán avisos externos/)).toBeInTheDocument();
   });
 
+  it('translates server errors and feedback in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.notifyStatus.mockRejectedValueOnce(
+      new Error('No se pudo conectar con el servidor. Revisa la URL y tu conexión.'),
+    );
+    const { unmount } = render(
+      <I18nProvider>
+        <NotifyCard />
+      </I18nProvider>,
+    );
+    expect(
+      await screen.findByText('Could not connect to the server. Check the URL and your connection.'),
+    ).toBeInTheDocument();
+    unmount();
+
+    mocks.api.notifyStatus.mockResolvedValue(makeStatus());
+    mocks.api.saveNotifyConfig.mockRejectedValueOnce(
+      new Error('Falta el token del bot de Telegram.'),
+    );
+    render(
+      <I18nProvider>
+        <NotifyCard />
+      </I18nProvider>,
+    );
+    await screen.findByText('Notifications are off.');
+    fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'telegram' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save notifications/ }));
+    expect(await screen.findByText('Missing Telegram bot token.')).toBeInTheDocument();
+  });
+
   it('saves a Telegram config and shows the active status', async () => {
     mocks.api.saveNotifyConfig.mockResolvedValue({
       ok: true,

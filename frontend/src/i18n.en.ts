@@ -211,6 +211,7 @@ export const EN: Record<string, string> = {
   "Cierra la posición abierta en el horario de cierre configurado.": "Closes the open position at the configured closing time.",
   "Cierre de sesión": "Session close",
   "Cierre de vela": "Candle close",
+  "Cierre del broker": "Broker close",
   "Cierre forzado de sesión": "Forced session close",
   "Cierre manual": "Manual close",
   "Cierre por emergencia": "Emergency close",

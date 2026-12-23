@@ -86,6 +86,8 @@ describe('format helpers', () => {
     expect(levelLabel('otro')).toBe('otro');
     expect(exitReasonLabel('take_profit')).toBe('Take Profit');
     expect(exitReasonLabel('manual')).toBe('Cierre manual');
+    expect(exitReasonLabel('broker_flatten')).toBe('Cierre del broker');
+    expect(exitReasonLabel('broker_flatten', 'en')).toBe('Broker close');
     expect(exitReasonLabel('otro')).toBe('otro');
   });
 });

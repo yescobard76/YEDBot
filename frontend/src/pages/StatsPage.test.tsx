@@ -11,6 +11,7 @@ import type {
   Stats,
 } from '../types';
 import { makeTrade } from '../test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import StatsPage from './StatsPage';
 
 const mocks = vi.hoisted(() => ({
@@ -333,6 +334,69 @@ describe('StatsPage · comparación de presets', () => {
     mocks.stats.mockResolvedValue(mocks.snap.stats);
     mocks.latestBacktest.mockResolvedValue({ result: null });
     mocks.presetCatalog.mockResolvedValue(makeCatalog());
+  });
+
+  it('traduce etiquetas, descripciones y avisos del servidor en inglés', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.presetCatalog.mockResolvedValue({
+      ...makeCatalog(),
+      note: 'Los presets se aplican solo a la simulación, nunca al motor en vivo; no ejecutan el holdout ni modifican la configuración activa.',
+    });
+    mocks.snap.stats = {
+      ...makeStats(),
+      by_direction: [{ key: 'long', label: 'Larga', trades: 1, wins: 1, win_rate: 100, pnl: 10 }],
+    };
+    mocks.stats.mockResolvedValue(mocks.snap.stats);
+    const rows = [
+      {
+        ...makeRow(0),
+        preset: 'baseline',
+        label: 'Base actual (sin cambios)',
+        description: 'Configuración activa; referencia para todos los deltas.',
+      },
+      {
+        ...makeRow(1),
+        preset: 'rr_2',
+        label: 'Objetivo 2.0R',
+        description: 'TP a dos veces la distancia del SL.',
+      },
+    ];
+    mocks.presets.mockResolvedValue(
+      makeResponse({
+        comparison: rows,
+        note: 'Comparación exploratoria sobre el mismo dataset. Los presets no se aplican a la configuración activa ni al holdout.',
+        sample: makeSample({
+          detail:
+            '2 de 2 presets operan en 3 sesiones. Los deltas comparan variantes sobre el mismo dataset.',
+        }),
+      }),
+    );
+
+    render(
+      <I18nProvider>
+        <StatsPage />
+      </I18nProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        'Presets apply only to the simulation, never to the live engine; they do not run the holdout or change the active configuration.',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'By direction' }));
+    expect(screen.getAllByText('Long').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Compare presets/i }));
+    await screen.findByRole('table');
+    expect(screen.getByText('Current baseline (no changes)')).toBeInTheDocument();
+    expect(screen.getByText('2.0R target')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '2 of 2 presets traded in 3 sessions. Deltas compare variants on the same dataset.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTitle('TP at twice the SL distance.')).toBeInTheDocument();
   });
 
   it('carga el último backtest guardado al abrirse', async () => {

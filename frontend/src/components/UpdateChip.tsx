@@ -3,11 +3,12 @@ import { api } from '../api';
 import { Icon } from '../icons';
 import type { UpdateStatus } from '../types';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 const POLL_MS = 10 * 60 * 1000;
 
 export default function UpdateChip() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -97,7 +98,7 @@ export default function UpdateChip() {
       <div className="update-strip applied" role="status">
         <span className="update-chip static">
           <Icon name="check" size={13} />
-          <span>{appliedMessage}</span>
+          <span>{translateServerMessage(appliedMessage, lang)}</span>
         </span>
       </div>
     );
@@ -151,19 +152,19 @@ export default function UpdateChip() {
           {blocked && (
             <div className="update-note warn">
               <Icon name="alert" size={13} />
-              <span>{blocked}</span>
+              <span>{translateServerMessage(blocked, lang)}</span>
             </div>
           )}
           {checkError && (
             <div className="update-note warn">
               <Icon name="alert" size={13} />
-              <span>{checkError}</span>
+              <span>{translateServerMessage(checkError, lang)}</span>
             </div>
           )}
           {error && (
             <div className="update-note danger">
               <Icon name="alert" size={13} />
-              <span>{error}</span>
+              <span>{translateServerMessage(error, lang)}</span>
             </div>
           )}
           <div className="update-popover-foot">

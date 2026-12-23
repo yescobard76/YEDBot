@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Icon, IconName } from './icons';
 import { useApp } from './store';
 import { TFunction, useI18n } from './i18n';
+import { translateServerMessage } from './serverMessages';
 import {
   AlertDetector,
   AlertKind,
@@ -185,7 +186,7 @@ const ALERT_ICON: Record<AlertKind, IconName> = {
 
 export function AlertToasts() {
   const { alerts, dismissAlert } = useAlerts();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   return (
     <div
       className="alert-stack"
@@ -204,13 +205,13 @@ export function AlertToasts() {
             <Icon name={ALERT_ICON[alert.kind]} size={15} />
           </span>
           <div className="alert-toast-copy">
-            <strong>{alert.title}</strong>
-            <span>{alert.body}</span>
+            <strong>{t(alert.title)}</strong>
+            <span>{translateServerMessage(alert.body, lang)}</span>
           </div>
           <button
             type="button"
             className="btn ghost icon alert-toast-close"
-            aria-label={t('Cerrar alerta: {title}', { title: alert.title })}
+            aria-label={t('Cerrar alerta: {title}', { title: t(alert.title) })}
             onClick={() => dismissAlert(alert.id)}
           >
             <Icon name="close" size={12} />

@@ -3,6 +3,7 @@ import { api, wsUrl } from './api';
 import { Auth, getAuth, setAuth } from './auth';
 import { EventItem, OHLC, Snapshot } from './types';
 import { useI18n } from './i18n';
+import { translateServerMessage } from './serverMessages';
 
 interface Toast {
   id: number;
@@ -45,7 +46,7 @@ const Ctx = createContext<AppState>({
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [chartHistory, setChartHistory] = useState<OHLC[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -184,15 +185,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (fn: () => Promise<any>, success?: string) => {
       try {
         const res = await fn();
-        showToast('success', res?.message || success || t('Acción completada'));
+        showToast('success', translateServerMessage(res?.message, lang) || success || t('Acción completada'));
         await refresh();
         return true;
       } catch (e: any) {
-        showToast('error', e?.message || t('La acción falló'));
+        showToast('error', translateServerMessage(e?.message, lang) || t('La acción falló'));
         return false;
       }
     },
-    [refresh, showToast, t],
+    [refresh, showToast, t, lang],
   );
 
   const login = useCallback(

@@ -18,6 +18,7 @@ import {
   pct,
 } from '../utils';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import {
   sameBars,
   sameEquityCurve,
@@ -380,7 +381,7 @@ export default function Dashboard() {
               <div className="kv-row"><span className="kv-label">{t('Cierre de sesión')}</span><span className="kv-value mono">{snap.session.close_time} ET</span></div>
               <div className="kv-row"><span className="kv-label">{t('Operaciones hoy')}</span><span className="kv-value">{risk.trades_today} / {risk.max_trades_per_day}</span></div>
               <div className="kv-row"><span className="kv-label">{t('Máx. contratos')}</span><span className="kv-value" data-testid="contract-limit">{contractsLabel}</span></div>
-              <div className="kv-row"><span className="kv-label">{t('Bloqueo actual')}</span><span className={`kv-value ${risk.blocked_reason ? 'amber' : 'pos'}`}>{risk.blocked_reason || t('Ninguno')}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Bloqueo actual')}</span><span className={`kv-value ${risk.blocked_reason ? 'amber' : 'pos'}`}>{translateServerMessage(risk.blocked_reason, lang) || t('Ninguno')}</span></div>
               <div className="kv-row"><span className="kv-label">{t('Última actualización')}</span><span className={`kv-value mono ${snap.data?.stale ? 'neg' : 'pos'}`}>{snap.data?.last_bar_ts ? dateTimeET(snap.data.last_bar_ts) : '—'} · {snap.data?.stale ? t('retrasada') : t('válida')}</span></div>
             </div>
           </Card>

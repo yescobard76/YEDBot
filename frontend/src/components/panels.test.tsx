@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makePosition, makeSnapshot, makeStats } from '../test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import { DaySnapshot, PhaseList, PositionPanel, StrategyPanel } from './panels';
 
 describe('panels', () => {
@@ -90,6 +91,68 @@ describe('panels', () => {
     expect(screen.getByText('+$160.00')).toBeInTheDocument();
     expect(screen.getByText('+0.80 R')).toBeInTheDocument();
     expect(screen.getByText('Ruptura del ORH con SMT')).toBeInTheDocument();
+  });
+
+  it('translates phases, reject and entry reasons in English', () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    const snap = makeSnapshot({
+      position: makePosition({
+        entry_reason:
+          'Ruptura alcista del ORH 21500.00 confirmada por cierre 15m · retesteo de 50% del Opening Range 21450.00',
+      }),
+      assessment: {
+        ...makeSnapshot().assessment,
+        reject: 'Falso rompimiento: el precio cerró de vuelta al otro extremo del rango',
+        phases: [
+          { key: 'session', label: 'Sesión iniciada', status: 'confirmed', detail: 'Sesión 2026-01-02 en curso', ts: 1_700_000_000 },
+          { key: 'opening_range', label: 'Opening Range completado', status: 'confirmed', detail: 'H 21500.00 · L 21400.00 · Mid 21450.00 · amplitud 100.00 pts (0.46%)', ts: 1_700_000_000 },
+          { key: 'breakout', label: 'Ruptura detectada', status: 'confirmed', detail: 'Alcista · cierre 21500.00 > 21490.00 (15m)', ts: 1_700_000_000 },
+          { key: 'smt', label: 'Divergencia SMT', status: 'confirmed', detail: 'Alcista · NQ 21500.00 vs 21490.00 · ES 5120.00 vs 5115.00', ts: 1_700_000_000 },
+          { key: 'retest', label: 'Retesteo', status: 'confirmed', detail: 'Toque de 50% del Opening Range 21450.00 a las 10:15', ts: 1_700_000_000 },
+          { key: 'entry', label: 'Confirmación de entrada', status: 'confirmed', detail: 'Larga @ 21500.00 · SL 21490.00 · TP 21520.00 · 100 ticks', ts: 1_700_000_000 },
+          { key: 'management', label: 'Gestión de operación', status: 'in_progress', detail: 'Posición abierta 2 contratos · P&L +50.00 USD', ts: 1_700_000_000 },
+        ],
+      },
+    });
+    render(
+      <I18nProvider>
+        <StrategyPanel snap={snap} />
+        <PositionPanel snap={snap} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText('Session started')).toBeInTheDocument();
+    expect(screen.getByText('Session 2026-01-02 in progress')).toBeInTheDocument();
+    expect(screen.getByText('Opening Range completed')).toBeInTheDocument();
+    expect(
+      screen.getByText('H 21500.00 · L 21400.00 · Mid 21450.00 · width 100.00 pts (0.46%)'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Breakout detected')).toBeInTheDocument();
+    expect(screen.getByText('Bullish · close 21500.00 > 21490.00 (15m)')).toBeInTheDocument();
+    expect(screen.getByText('SMT divergence')).toBeInTheDocument();
+    expect(
+      screen.getByText('Bullish · NQ 21500.00 vs 21490.00 · ES 5120.00 vs 5115.00'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Retest')).toBeInTheDocument();
+    expect(
+      screen.getByText('Touch of 50% of the Opening Range 21450.00 at 10:15'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Entry confirmation')).toBeInTheDocument();
+    expect(
+      screen.getByText('Long @ 21500.00 · SL 21490.00 · TP 21520.00 · 100 ticks'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Trade management')).toBeInTheDocument();
+    expect(
+      screen.getByText('Open position 2 contracts · P&L +50.00 USD'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('False breakout: the price closed back at the other end of the range'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Breakout bullish of ORH 21500.00 confirmed by 15m close · retest of 50% of the Opening Range 21450.00',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('shows the day statistics', () => {

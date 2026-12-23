@@ -515,3 +515,66 @@ describe('sonido de alertas', () => {
     expect(oscillators[0].stop).toHaveBeenCalled();
   });
 });
+
+describe('alertas en inglés', () => {
+  it('translates event bodies when the UI language is English', () => {
+    expect(classifyEvent(entryEvent(1, 'sig-9'), 'en')).toMatchObject({
+      title: 'Entry filled',
+      body: 'Entry filled long 2 @ 20000.00 · SL 19950.00 · TP 20150.00',
+    });
+    expect(classifyEvent(exitEvent(2, 'trade-2', 'take_profit'), 'en')).toMatchObject({
+      title: 'Target reached',
+      body: 'Trade closed long 2 · Net P&L +150.00 USD (+1.50 R) · Take Profit',
+    });
+    expect(classifyEvent(exitEvent(3, 'trade-3', 'stop_loss'), 'en')).toMatchObject({
+      title: 'Stop loss',
+      body: 'Trade closed long 2 · Net P&L -150.00 USD (-1.50 R) · Stop Loss',
+    });
+
+    const emergency = makeEvent({
+      id: 7,
+      ts: NEW_TS,
+      level: 'ERROR',
+      category: 'risk',
+      message: 'PARADA DE EMERGENCIA: Pérdida diaria. Entradas bloqueadas.',
+    });
+    expect(classifyEvent(emergency, 'en')).toMatchObject({
+      title: 'Emergency stop',
+      body: 'EMERGENCY STOP: Daily loss. Entries blocked.',
+    });
+
+    const engineError = makeEvent({
+      id: 8,
+      ts: NEW_TS,
+      level: 'ERROR',
+      category: 'engine',
+      message: 'Error procesando vela: boom',
+    });
+    expect(classifyEvent(engineError, 'en')).toMatchObject({
+      title: 'Engine error',
+      body: 'Error processing candle: boom',
+    });
+  });
+
+  it('translates the emergency reason from the snapshot', () => {
+    const detector = createAlertDetector();
+    detector.update({ events: [], snap: makeSnapshot(), lang: 'en' });
+    const alerts = detector.update({
+      events: [],
+      snap: makeSnapshot({
+        server_time: 1_700_200_010,
+        risk: makeRisk({
+          emergency: true,
+          emergency_reason: 'Pérdida máxima de prop firm alcanzada: balance 24000.00 <= umbral 24500.00',
+        }),
+      }),
+      lang: 'en',
+    });
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      kind: 'emergency',
+      title: 'Emergency stop',
+      body: 'Emergency stop: Prop firm max loss reached: balance 24000.00 <= threshold 24500.00. Entries blocked.',
+    });
+  });
+});
