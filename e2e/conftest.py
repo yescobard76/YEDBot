@@ -42,6 +42,7 @@ def server(tmp_path_factory: pytest.TempPathFactory):
             "YED_OPEN": "0",
             "YED_PORT": str(port),
             "YED_PROFILE_DIR": str(profile),
+            "YED_ALLOW_SIMULATED": "1",
             "PYTHONIOENCODING": "utf-8",
             "PYTHONUNBUFFERED": "1",
         }
@@ -84,6 +85,15 @@ def server(tmp_path_factory: pytest.TempPathFactory):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=10)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def warm_update_cache(server: str) -> None:
+    try:
+        with urllib.request.urlopen(f"{server}/api/update/status", timeout=25) as response:
+            response.read()
+    except (OSError, urllib.error.URLError):
+        pass
 
 
 @pytest.fixture(scope="session")
