@@ -584,6 +584,7 @@ class TradingEngine:
 
     def _session_guard(self, bar: Bar) -> None:
         rcfg = self.settings.risk
+        del rcfg  # se conserva por el contexto de var/arreglo_fill/pending_guard.patch
         close_time = self.risk.prop_forced_close_time()
         if not close_time:
             return

@@ -33,8 +33,7 @@ from fastapi.requests import HTTPConnection
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import __version__
-from . import update as update_service
+from . import __version__, update as update_service
 from .backtest import (
     DEFAULT_PRESETS,
     MAX_BACKTEST_DAYS,
@@ -950,8 +949,8 @@ def _check_disk(path: Path, min_free_mb: int) -> dict:
     }
 
 
-@router.get("/health")
-async def health(request: Request) -> dict:
+@router.get("/health", response_model=dict)
+async def health(request: Request) -> dict | JSONResponse:
     engine = _engine(request)
     now = time.time()
     stale_sec = _env_int("YED_HEALTH_STALE_SEC", 180)
@@ -2072,7 +2071,7 @@ def _compare_backtest_results(
     for row in ordered:
         data = metrics_data(row)
         values = {}
-        delta = {}
+        delta: dict[str, float | None] = {}
         for metric in selected:
             if metric not in data:
                 warn(f"missing_metric:{metric}")
