@@ -669,7 +669,7 @@ class TradingEngine:
                 return False, f"Configuración no aplicada: {exc}"
         prop_changed = new.prop != self.settings.prop
         self.settings = new
-        self.execution.settings = new
+        self.execution.set_settings(new)
         self.risk.settings = new
         if prop_changed:
             self.risk.prop_reset()

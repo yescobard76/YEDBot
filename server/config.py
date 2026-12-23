@@ -94,6 +94,8 @@ class StrategyConfig(BaseModel):
     min_range_ticks: int = Field(default=10, ge=0, le=400)
     setup_validity_minutes: int = Field(default=150, ge=15, le=480)
     use_smt: bool = True
+    # If false, SMT is still measured as a label but does not block signals.
+    require_smt: bool = True
     allow_reentry_after_false_breakout: bool = False
     # Referencia de entrada. Ver docs/ESTRATEGIA.md para la fórmula exacta.
     #   or_mid         -> 50% del Opening Range: (High + Low) / 2
@@ -321,6 +323,19 @@ class ExecutionConfig(BaseModel):
     max_slippage_ticks: int = Field(default=4, ge=0, le=50)
 
 
+class NewsConfig(BaseModel):
+    """Optional news filter and extra slippage on news bars. Off by default."""
+
+    filter_enabled: bool = False
+    calendar_path: str = "var/news_filter/news_calendar_2023_2026.csv"
+    slippage_extra_ticks: int = Field(
+        default=0,
+        ge=0,
+        le=20,
+        description="Extra adverse ticks on bars inside a news window; total is capped by max_slippage_ticks.",
+    )
+
+
 class FeedConfig(BaseModel):
     """Origen de datos y velocidad de replay."""
 
@@ -359,6 +374,7 @@ class Settings(BaseModel):
     risk: RiskConfig = Field(default_factory=RiskConfig)
     prop: PropFirmConfig = Field(default_factory=PropFirmConfig)
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
+    news: NewsConfig = Field(default_factory=NewsConfig)
     feed: FeedConfig = Field(default_factory=FeedConfig)
     live: LiveConfig = Field(default_factory=LiveConfig)
 

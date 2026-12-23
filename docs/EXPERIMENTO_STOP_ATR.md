@@ -145,11 +145,11 @@ un **lock de ejecución nuevo**, no una edición de este.
 | Archivo | SHA-256 |
 |---|---|
 | `server/strategy/indicators.py` | `549dfa0d2afe39d09d6196b50902cf42092f942e728631b55e062ccc8e06826a` |
-| `server/strategy/strategy.py` | `4150d01cdee8364d14bc34610bb9ac9e4536fbb9a4c6bf3eeb4a13a2177ea628` |
+| `server/strategy/strategy.py` | `506c934d1bff1b17ad09000f3d14d608e6bb49caa54e687cb5cfd0c8e7a04df0` |
 
 - Algoritmo `sha256-files-v1`: ruta, longitud y contenido de cada archivo completo, en orden
   lexicográfico. Hash combinado:
-  `db00b24de78fc51117430fe2b6df75066ed745ab6e9aa21eff0edf28bd31f0d9`.
+  `2d8d3fbc9fa1efa44da67be31352b9f748eaecfb46679c127eb301ab181ace19`.
 - Puntos de entrada: `ORBStrategy.evaluate`, `ORBStrategy._stop`, `atr`, `true_range` y
   `aggregate`. Cualquier cambio en esos archivos invalida este pre-registro.
 
@@ -159,8 +159,8 @@ El lock de ejecución debe incluir:
 {
   "pre_registration": {
     "path": "docs/experimento_stop_atr.lock.json",
-    "payload_sha256": "227af811a4450e1fce598053f777af457c242de63f2ed554bee1c6470ad42bbc",
-    "code_provenance_sha256": "db00b24de78fc51117430fe2b6df75066ed745ab6e9aa21eff0edf28bd31f0d9"
+    "payload_sha256": "8d0650d2454859db1bec7ca0f4cc1ae6dd7ed63fe193dc37ff0ec85e64401ad8",
+    "code_provenance_sha256": "2d8d3fbc9fa1efa44da67be31352b9f748eaecfb46679c127eb301ab181ace19"
   },
   "code_provenance": { "...": "copia exacta del bloque del lock" }
 }

@@ -1,17 +1,17 @@
-"""Filtro de noticias macro de EE.UU. para el motor ORB, APAGADO por defecto.
+"""US macro news filter for the ORB engine. Off by default.
 
-Modulo independiente y de solo lectura:
+The filter is optional. `Settings.news.filter_enabled` turns it on; when it is
+off, every session is OPERABLE and the engine behaves as before.
 
-  - No importa ni modifica `server.engine`, `server.config`, `server.db` ni el
-    servidor HTTP. El motor no lo llama. Por eso, con el flag apagado, el motor
-    se comporta exactamente igual que antes de que este archivo existiera.
-  - No abre el puerto 8765, no arranca procesos y no escribe en `data/` ni en
-    `profiles/`. El unico archivo que puede escribir es la tabla de auditoria
-    que el llamador indique de forma explicita.
-  - Lee el calendario ya construido (`news_calendar_2023_2026.csv` o SQLite).
+Read-only module:
 
-Interruptor unico: `news_filter_enabled`. Con `False` toda sesion es OPERABLE
-y el motivo lo dice.
+  - It does not open the 8765 port, start processes or write to `data/` or
+    `profiles/`. The only file it can write is the audit table the caller
+    passes explicitly.
+  - It reads the calendar CSV (`news_calendar_2023_2026.csv`).
+
+Module switch: `news_filter_enabled`. With `False` every session is OPERABLE
+and the reason says so.
 """
 
 from __future__ import annotations
@@ -100,6 +100,47 @@ def quarantine_windows(events: Iterable[NewsEvent]) -> list[tuple[time, time]]:
         end_dt = datetime.combine(item.date_et, item.time_et) + timedelta(minutes=QUARANTINE_AFTER_MIN)
         windows.append((start_dt.time(), end_dt.time()))
     return sorted(windows)
+
+
+def event_windows(events: Iterable[NewsEvent]) -> list[tuple[time, time]]:
+    """All high-impact windows (15 min before, 30 min after) for slippage."""
+    windows: list[tuple[time, time]] = []
+    for item in events:
+        if item.impact != "High" or item.time_et is None:
+            continue
+        start_dt = datetime.combine(item.date_et, item.time_et) - timedelta(minutes=QUARANTINE_BEFORE_MIN)
+        end_dt = datetime.combine(item.date_et, item.time_et) + timedelta(minutes=QUARANTINE_AFTER_MIN)
+        if start_dt.date() != item.date_et or end_dt.date() != item.date_et:
+            continue
+        windows.append((start_dt.time(), end_dt.time()))
+    return sorted(windows)
+
+
+class NewsCalendar:
+    """News events indexed by day for fast lookups."""
+
+    def __init__(self, events: Iterable[NewsEvent]) -> None:
+        self._by_day: dict[date, list[NewsEvent]] = {}
+        for item in events:
+            self._by_day.setdefault(item.date_et, []).append(item)
+        self._windows: dict[date, tuple[tuple[time, time], ...]] = {}
+
+    @classmethod
+    def from_csv(cls, path: str | Path) -> "NewsCalendar":
+        return cls(load_events(path))
+
+    def decision(self, day: date, enabled: bool = news_filter_enabled) -> DayDecision:
+        return evaluate_day(day, self._by_day.get(day, []), enabled=enabled)
+
+    def windows(self, day: date) -> tuple[tuple[time, time], ...]:
+        cached = self._windows.get(day)
+        if cached is None:
+            cached = tuple(event_windows(self._by_day.get(day, [])))
+            self._windows[day] = cached
+        return cached
+
+    def in_window(self, day: date, clock: time) -> bool:
+        return any(start <= clock <= end for start, end in self.windows(day))
 
 
 def evaluate_day(day: date, events: Sequence[NewsEvent], enabled: bool = news_filter_enabled) -> DayDecision:

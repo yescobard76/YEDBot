@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 
-from ..config import Settings
+from ..config import BASE_DIR, Settings
 from ..models import Bar, Divergence, Signal
-from ..timeutil import et_date, et_hm, timestamp_for
+from ..news_filter import STATE_BLOCKED, NewsCalendar, in_quarantine
+from ..timeutil import et_date, et_hm, local_dt, timestamp_for
 from .indicators import aggregate, atr, find_swing
 from .orb import OpeningRange, build_opening_range
 from .smt import detect_divergences, recovery_of
@@ -92,6 +94,12 @@ class ORBStrategy:
         # los niveles en la base sin ajustar y trasladarlos despues, de modo
         # que raw y adjusted compartan exactamente la misma rejilla de precio.
         self.price_offsets = price_offsets or {}
+        self._news: NewsCalendar | None = None
+        if settings.news.filter_enabled:
+            path = Path(settings.news.calendar_path)
+            if not path.is_absolute():
+                path = BASE_DIR / path
+            self._news = NewsCalendar.from_csv(path)
 
     def _round_price(self, value: float, day: date) -> float:
         offset = self.price_offsets.get(day.isoformat(), 0.0)
@@ -268,35 +276,41 @@ class ORBStrategy:
             if not ready:
                 if smt_diagnostics.get("pending_recovery"):
                     detail = f"Divergencia {bias_label} detectada · esperando recuperación del nivel"
-                    ph.set("smt", IN_PROGRESS, detail, None)
+                    status = IN_PROGRESS
                 elif smt_diagnostics.get("matching"):
-                    ph.set("smt", EXPIRED, f"Divergencia {bias_label} caducada antes de recuperar", None)
+                    detail = f"Divergencia {bias_label} caducada antes de recuperar"
+                    status = EXPIRED
                 else:
-                    ph.set("smt", IN_PROGRESS, f"Sin divergencia {bias_label} confirmada todavía", None)
-                ph.set("retest", PENDING, "Bloqueado: la estrategia exige divergencia SMT")
-                assess.phases = ph.as_list()
-                return assess
+                    detail = f"Sin divergencia {bias_label} confirmada todavía"
+                    status = IN_PROGRESS
+                if sc.require_smt:
+                    ph.set("smt", status, detail, None)
+                    ph.set("retest", PENDING, "Bloqueado: la estrategia exige divergencia SMT")
+                    assess.phases = ph.as_list()
+                    return assess
+                ph.set("smt", status, f"{detail} (no obligatoria: etiqueta)", None)
 
-            # La divergencia relevante es la última confirmada ANTES de la
-            # ruptura; si la SMT llegó después, se usa la primera posterior.
-            divergence, rec_ts = self._select_divergence(ready, breakout)
-            assess.smt = divergence.as_dict()
-            ph.set(
-                "smt",
-                CONFIRMED,
-                f"{bias_label.capitalize()} · NQ {divergence.primary_last:.2f} vs {divergence.primary_prev:.2f} · "
-                f"ES {divergence.reference_last:.2f} vs {divergence.reference_prev:.2f}",
-                rec_ts or divergence.confirm_ts,
-            )
-            assess.markers.append(
-                {
-                    "ts": divergence.pivot_ts,
-                    "price": divergence.primary_last,
-                    "type": "smt",
-                    "direction": divergence.bias,
-                    "label": f"Divergencia SMT {bias_label} (NQ vs ES)",
-                }
-            )
+            if ready:
+                # La divergencia relevante es la última confirmada ANTES de la
+                # ruptura; si la SMT llegó después, se usa la primera posterior.
+                divergence, rec_ts = self._select_divergence(ready, breakout)
+                assess.smt = divergence.as_dict()
+                ph.set(
+                    "smt",
+                    CONFIRMED,
+                    f"{bias_label.capitalize()} · NQ {divergence.primary_last:.2f} vs {divergence.primary_prev:.2f} · "
+                    f"ES {divergence.reference_last:.2f} vs {divergence.reference_prev:.2f}",
+                    rec_ts or divergence.confirm_ts,
+                )
+                assess.markers.append(
+                    {
+                        "ts": divergence.pivot_ts,
+                        "price": divergence.primary_last,
+                        "type": "smt",
+                        "direction": divergence.bias,
+                        "label": f"Divergencia SMT {bias_label} (NQ vs ES)",
+                    }
+                )
 
         # ------------------------------------------------------------- Fase D
         direct = sc.entry_reference == "none"
@@ -407,6 +421,25 @@ class ORBStrategy:
             assess.phases = ph.as_list()
             return assess
 
+        if self._news is not None:
+            decision = self._news.decision(day, enabled=True)
+            if decision.state == STATE_BLOCKED:
+                reason = f"Día bloqueado por noticia: {decision.reason}"
+                ph.set("entry", REJECTED, reason, entry_ts)
+                assess.reject = reason
+                assess.reject_code = "news_blocked"
+                assess.reject_ts = entry_ts
+                assess.phases = ph.as_list()
+                return assess
+            if in_quarantine(local_dt(entry_ts, oc.timezone), decision):
+                reason = f"Entrada en ventana de noticia: {decision.reason}"
+                ph.set("entry", REJECTED, reason, entry_ts)
+                assess.reject = reason
+                assess.reject_code = "news_window"
+                assess.reject_ts = entry_ts
+                assess.phases = ph.as_list()
+                return assess
+
         # ------------------------------------------------------------- Fase E
         atr_value = atr(bars_conf[-max(sc.atr_period, 2):], sc.atr_period) or 0.0
         assess.atr = round(atr_value, 3) if atr_value else None
@@ -481,6 +514,8 @@ class ORBStrategy:
                 "retest_ts": retest_ts,
                 "trigger_ts": trigger_bar.ts,
                 "direct_entry": direct,
+                "smt_required": sc.require_smt,
+                "smt_label": self._smt_label(smt_diagnostics, divergence),
             },
         )
         assess.signal = signal
@@ -747,6 +782,12 @@ class ORBStrategy:
             else:
                 text += " sin exigir cierre de recuperación (rechazo dentro de tolerancia)"
         return text
+
+    @staticmethod
+    def _smt_label(diagnostics: dict, divergence: Divergence | None) -> str:
+        if not diagnostics.get("enabled"):
+            return "disabled"
+        return "confirmed" if divergence is not None else "none"
 
     def _signal_type(self, use_smt: bool, use_retest: bool) -> str:
         parts = ["ORB"]

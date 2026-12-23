@@ -44,8 +44,14 @@ def test_flag_apagado_en_un_solo_sitio() -> None:
     assert news_filter.QUARANTINE_AFTER_MIN == 30
 
 
-def test_el_motor_no_usa_el_modulo() -> None:
-    for name in ("engine.py", "config.py", "backtest.py", "db.py", "api.py"):
+def test_filtro_opcional_apagado_por_defecto() -> None:
+    from server.config import Settings
+
+    settings = Settings()
+    assert settings.news.filter_enabled is False
+    assert settings.news.slippage_extra_ticks == 0
+    assert settings.strategy.require_smt is True
+    for name in ("engine.py", "backtest.py", "db.py", "api.py"):
         text = (ROOT / "server" / name).read_text(encoding="utf-8")
         assert "news_filter" not in text, name
 
