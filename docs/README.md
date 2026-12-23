@@ -9,6 +9,7 @@
 - [ARQUITECTURA.md](ARQUITECTURA.md) — cómo está armado el sistema y flujo de datos.
 - [ESTRATEGIA.md](ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [PROVEEDORES.md](PROVEEDORES.md) — fuentes de datos, formato CSV y broker.
+- [CSV_DATOS.md](CSV_DATOS.md) — formato del CSV y qué se valida.
 - [BACKTEST.md](BACKTEST.md) — backtesting, presets, historial y ledger.
 - [DATOS_Y_REINICIO.md](DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [OPS.md](OPS.md) — health check, watchdog, backup y alertas.

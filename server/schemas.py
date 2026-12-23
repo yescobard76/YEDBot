@@ -454,6 +454,7 @@ class FeedInfo(BaseModel):
     first_ts: int | None = None
     last_ts: int | None = None
     aligned: bool | None = None
+    validation: dict[str, Any] | None = None
     session: str | None = None
     last_bar_ts: int | None = None
     last_update_ms: int | None = None

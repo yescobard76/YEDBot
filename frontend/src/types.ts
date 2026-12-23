@@ -287,6 +287,7 @@ export interface FeedInfo {
   first_ts?: number | null;
   last_ts?: number | null;
   aligned?: boolean | null;
+  validation?: Record<string, unknown>;
   session?: string | null;
   last_bar_ts?: number | null;
   last_update_ms?: number | null;

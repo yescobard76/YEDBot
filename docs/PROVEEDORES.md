@@ -41,6 +41,8 @@ CSV en formato largo con cabecera, separador coma y una fila por **símbolo, con
 
 Ejemplo de formato (ilustrativo, no es historia real y **no es una sesión completa**: el validador estricto lo rechaza): `docs/ejemplo_bars.csv`.
 
+Resumen simple de formato y reglas: [CSV_DATOS.md](CSV_DATOS.md).
+
 ```csv
 timestamp,symbol,open,high,low,close,volume,contract,expiry
 2025-06-03T09:30:00-04:00,MNQ,20838.25,20840.00,20836.50,20839.75,1200,MNQZ26,2026-12-18
@@ -51,6 +53,7 @@ timestamp,symbol,open,high,low,close,volume,contract,expiry
 Reglas que aplica el validador (`server/market/csv_data.py`):
 
 - **Una fila por símbolo, contrato y timestamp.** Los duplicados del mismo contrato se rechazan indicando la línea; dos contratos distintos sí pueden coexistir en el mismo minuto para calcular el spread de roll.
+- **Orden por serie:** las filas de cada símbolo/contrato deben venir de menor a mayor timestamp. Un CSV agrupado por símbolo se acepta si cada serie está ordenada. El volumen 0 se avisa; el negativo se rechaza.
 - **Sin zona horaria no se acepta** para ISO-8601; se evita asumir UTC o ET por error.
 - **Las tres series son obligatorias**: MNQ (ejecución), NQ (referencia) y ES (comparación).
   No se deriva MNQ desde NQ ni se rellena una serie ausente.
