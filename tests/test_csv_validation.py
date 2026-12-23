@@ -241,6 +241,22 @@ def test_timestamp_validation_rejects_bad_precision_and_timezone(
         parse_timestamp(raw, 4)
 
 
+def test_unknown_symbol_is_rejected_with_clear_error(tmp_path: Path):
+    rows = _session_rows(date(2025, 6, 3))
+    rows.append("2025-06-03T09:30:00-04:00,CL,70,71,69,70,10")
+    path = _write(tmp_path / "unknown_symbol.csv", rows)
+
+    report = inspect_csv(path)
+
+    assert report["ok"] is False
+    validation = report["validation"]
+    assert validation["error_counts"]["symbol"] == 1
+    assert "símbolo desconocido 'CL'" in report["errors"][0]
+    assert "MNQ, NQ, ES" in report["errors"][0]
+    with pytest.raises(CsvValidationError, match="símbolo desconocido"):
+        CsvDataset.load(path)
+
+
 def test_timestamp_error_is_counted_in_validation_report(tmp_path: Path):
     path = _write(
         tmp_path / "bad_ts.csv",

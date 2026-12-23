@@ -58,6 +58,7 @@ def test_parse_timestamp_reports_line_and_reason(raw: str, message: str) -> None
             "La columna expiry requiere la columna contract",
         ),
         (HEADER, [f"{TS},,10,11,9,10,1"], "symbol vacío"),
+        (HEADER, [f"{TS},CL,10,11,9,10,1"], "símbolo desconocido"),
         (
             f"{HEADER},contract",
             [f"{TS},MNQ,10,11,9,10,1,"],

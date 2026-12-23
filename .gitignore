@@ -52,6 +52,7 @@ data/backups/
 var/
 screenshots/
 research-kit/
+reports/experiments/
 
 # Binarios locales de túnel (cloudflared)
 tools/

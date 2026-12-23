@@ -1159,7 +1159,7 @@ def _filters(
             raise HTTPException(status_code=400, detail="date_from inválido") from exc
     if date_to:
         try:
-            filters["date_to"] = _parse_ts(date_to)
+            filters["date_to"] = _parse_ts(date_to, end=True)
         except (ValueError, OverflowError) as exc:
             raise HTTPException(status_code=400, detail="date_to inválido") from exc
     if direction and direction != "all":
@@ -1171,14 +1171,24 @@ def _filters(
     return filters
 
 
-def _parse_ts(value: str) -> int:
+def _parse_ts(value: str, *, end: bool = False) -> int:
+    """Convierte fechas/epoch a segundos para los filtros de trades.
+
+    Una fecha ISO sin hora en ``date_to`` incluye el día completo en ET.
+    """
+    text = str(value).strip()
     try:
-        return int(float(value))
+        return int(float(text))
     except (ValueError, OverflowError):
-        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=ET)
-        return int(dt.timestamp())
+        pass
+    dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=ET)
+    date_only = len(text) == 10 and text[4:5] == "-" and text[7:8] == "-"
+    if end and date_only:
+        dt += timedelta(days=1)
+        return int(dt.timestamp()) - 1
+    return int(dt.timestamp())
 
 
 def _parse_backtest_ts(value: str, *, end: bool = False) -> int:
