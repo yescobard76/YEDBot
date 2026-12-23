@@ -18,8 +18,8 @@ from server.engine import TradingEngine
 from server.models import Bar, Position as EnginePosition, Signal
 
 
-def candle(ts: int, o: float, h: float, l: float, c: float, symbol: str = "MNQ") -> Candle:
-    return Candle(symbol=symbol, ts=ts, open=o, high=h, low=l, close=c)
+def candle(ts: int, o: float, h: float, lo: float, c: float, symbol: str = "MNQ") -> Candle:
+    return Candle(symbol=symbol, ts=ts, open=o, high=h, low=lo, close=c)
 
 
 def bracket(

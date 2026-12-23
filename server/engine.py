@@ -681,15 +681,14 @@ class TradingEngine:
         """Make the engine's local state match the reconciled broker state."""
         ex = self.execution
         kept_orders = {o.order_id for o in report.orders}
-        if ex.pending_entry is not None:
-            if ex.pending_entry.id not in kept_orders:
-                ex.seen_signals.add(ex.pending_entry.id)
-                ex.pending_entry = None
-                for order in ex.pending_orders:
-                    if order.role == "entry" and order.status == "pending":
-                        order.status = "cancelled"
-                        order.reason = "broker reconciliation"
-                ex.pending_orders = [o for o in ex.pending_orders if o.status == "pending"]
+        if ex.pending_entry is not None and ex.pending_entry.id not in kept_orders:
+            ex.seen_signals.add(ex.pending_entry.id)
+            ex.pending_entry = None
+            for order in ex.pending_orders:
+                if order.role == "entry" and order.status == "pending":
+                    order.status = "cancelled"
+                    order.reason = "broker reconciliation"
+            ex.pending_orders = [o for o in ex.pending_orders if o.status == "pending"]
         broker_pos = next(
             (p for p in report.positions if p.symbol == self.settings.instrument),
             None,
