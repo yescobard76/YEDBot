@@ -26,6 +26,7 @@ timestamp,symbol,open,high,low,close,volume,contract,expiry
 ## 2. Qué se valida
 
 - **Cabecera:** columnas requeridas, sin nombres repetidos y `expiry` solo con `contract`.
+- **Símbolos:** solo `MNQ`, `NQ` y `ES`; cualquier otro símbolo es error.
 - **Timestamp:** con zona horaria, alineado al minuto y sin fracciones de segundo. Se aceptan epoch en segundos; se rechazan milisegundos.
 - **Zona horaria:** las sesiones se miden en `America/New_York`. Un offset fijo que no cambia con el horario de verano desplaza la sesión y se rechaza.
 - **Orden:** las filas de cada símbolo/contrato deben venir de menor a mayor timestamp. Un CSV agrupado por símbolo está bien si cada serie está ordenada.

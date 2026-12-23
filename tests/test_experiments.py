@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 
 from server.backtest import run_backtest
-from server.config import Settings
+from server.config import BASE_DIR, Settings
 from server.db import Store
 from server.engine import TradingEngine
 from server.experiments import (
+    DEFAULT_ATTEMPT_REGISTRY_PATH,
+    DEFAULT_LEDGER_PATH,
     ExperimentIdentity,
     ExperimentLedger,
     LedgerError,
@@ -23,6 +25,20 @@ from server.experiments import (
     config_sha256,
     dataset_sha256,
 )
+
+
+def test_default_ledger_paths_are_gitignored() -> None:
+    patterns = [
+        line.strip().lstrip("/")
+        for line in (BASE_DIR / ".gitignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith(("#", "!"))
+    ]
+    for path in (DEFAULT_LEDGER_PATH, DEFAULT_ATTEMPT_REGISTRY_PATH):
+        relative = path.relative_to(BASE_DIR).as_posix()
+        assert any(
+            (pattern.endswith("/") and relative.startswith(pattern)) or relative == pattern
+            for pattern in patterns
+        ), f"{relative} no está en .gitignore"
 
 
 def test_canonical_config_excludes_operational_sections() -> None:

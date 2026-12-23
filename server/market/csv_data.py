@@ -370,6 +370,15 @@ def _read_csv(path: Path) -> CsvRows:
                         "symbol", f"Línea {line}: symbol vacío", line=line, row=raw_row
                     )
                     continue
+                if symbol not in REQUIRED_SYMBOLS:
+                    report.add_error(
+                        "symbol",
+                        f"Línea {line}: símbolo desconocido {symbol!r}; "
+                        f"permitidos: {', '.join(REQUIRED_SYMBOLS)}",
+                        line=line,
+                        row=raw_row,
+                    )
+                    continue
                 contract = raw[i_contract].strip().upper()
                 expiry_raw = raw[i_expiry].strip()
                 if contract_column and not contract:
