@@ -76,7 +76,8 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   operaciones cerradas.
 - **Configuración:** estrategia, riesgo, horarios, instrumentos, proveedor de datos y LIVE.
   En la pestaña **Avanzado** están **Broker**, **Notificaciones**, **Salud del sistema**,
-  **Copia de seguridad** y **Apariencia** (tema e idioma).
+  **Copia de seguridad** y **Apariencia** (tema e idioma). Arriba hay un buscador
+  **Buscar ajuste…** que filtra por sección, campo o ayuda; al guardar se envía toda la configuración.
 - **Consola:** eventos en tiempo real con filtros por nivel, categoría y búsqueda.
 - **Ayuda:** guía rápida con pasos, glosario, preguntas frecuentes, atajos de teclado y
   buscador. También se abre desde el enlace **¿Dudas? Abre la Ayuda** del pie de Básico.
