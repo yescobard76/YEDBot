@@ -720,8 +720,8 @@ def _import_databento() -> Any:
         import databento as db
     except ImportError as exc:
         raise SystemExit(
-            "Falta el paquete databento. Instala con "
-            "`python -m pip install 'databento>=0.40,<1.0'`."
+            "Missing databento package. Install it with "
+            "`python -m pip install -e \".[data]\"`."
         ) from exc
     return db
 
