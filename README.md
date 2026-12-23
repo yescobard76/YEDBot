@@ -47,9 +47,9 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 **Básico** (por defecto): 3 pantallas simples.
 
 - **Inicio:** tarjeta **Primeros pasos** (3 pasos para empezar, con botón **Ocultar**),
-  tarjeta **Sesión** (si el mercado está abierto o cerrado con datos en vivo, o el tipo
-  de datos con replay/CSV; muestra la hora ET y el horario 09:00–16:00 ET y se actualiza
-  cada 30 s), estado del bot, dinero, resultado de hoy, posición abierta, últimas
+  estado del bot, tarjeta **Sesión** (si el mercado está abierto o cerrado con datos en
+  vivo, o el tipo de datos con replay/CSV; muestra la hora ET y el horario 09:00–16:00 ET
+  y se actualiza cada 30 s), dinero, resultado de hoy, posición abierta, últimas
   operaciones, curva de la cuenta y botones Empezar / Pausar / Detener.
 - **Operaciones:** posición abierta, números de la operación, tarjeta **Broker** y últimas
   operaciones cerradas.
@@ -333,7 +333,7 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/ESTRATEGIA.md](docs/ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [docs/PROVEEDORES.md](docs/PROVEEDORES.md) — datos, CSV y broker.
 - [docs/BROKER_SIMULADO.md](docs/BROKER_SIMULADO.md) — broker simulado, reconciliación y brokers reales bloqueados.
-- [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial y ledger.
+- [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial, ledger y Monte Carlo.
 - [docs/INFORME.md](docs/INFORME.md) — informe en HTML y exportación CSV.
 - [docs/DATOS_Y_REINICIO.md](docs/DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [docs/OPS.md](docs/OPS.md) — health check, watchdog, backups y alertas.
