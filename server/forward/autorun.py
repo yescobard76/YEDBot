@@ -269,6 +269,14 @@ def run(window_id: str, ports: dict[str, int], panel: bool, max_restarts: int = 
 def _pid_alive(pid: int) -> bool:
     if not pid:
         return False
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
     try:
         output = subprocess.run(
             ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
