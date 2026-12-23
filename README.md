@@ -86,6 +86,20 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 
 Cada control llama a un endpoint real del motor. No hay botones decorativos.
 
+## Capturas
+
+Así se ve el dashboard con el **replay simulado**. Son datos de demo, no del mercado real.
+
+| Inicio · oscuro | Inicio · claro |
+|:---:|:---:|
+| [![Inicio en tema oscuro](docs/screenshots/inicio-oscuro.png)](docs/screenshots/inicio-oscuro.png) | [![Inicio en tema claro](docs/screenshots/inicio-claro.png)](docs/screenshots/inicio-claro.png) |
+| **Operaciones · Básico** | **Gráfico** |
+| [![Operaciones en modo Básico](docs/screenshots/operaciones.png)](docs/screenshots/operaciones.png) | [![Gráfico de velas MNQ](docs/screenshots/grafico.png)](docs/screenshots/grafico.png) |
+| **Estadísticas · calendario de resultados** | **Configuración** |
+| [![Calendario de resultados en Estadísticas](docs/screenshots/estadisticas.png)](docs/screenshots/estadisticas.png) | [![Configuración](docs/screenshots/configuracion.png)](docs/screenshots/configuracion.png) |
+| **Ayuda** | **En el móvil (390 px)** |
+| [![Ayuda](docs/screenshots/ayuda.png)](docs/screenshots/ayuda.png) | <a href="docs/screenshots/movil-inicio.png"><img src="docs/screenshots/movil-inicio.png" width="150" alt="Inicio en el móvil"></a> <a href="docs/screenshots/movil-grafico.png"><img src="docs/screenshots/movil-grafico.png" width="150" alt="Gráfico en el móvil"></a> |
+
 ## Alertas de operaciones
 
 En la barra superior hay un botón **Alertas** (la campana). Empieza apagado.
