@@ -149,7 +149,7 @@ ALLOWED_CHANGES = {
     "execution.simulate_partial_fills",
     "feed.provider", "feed.csv_path", "feed.series_mode",
     "feed.exclude_roll_sessions", "feed.start_date", "feed.loop_sessions",
-    "risk.risk_per_trade_pct", "risk.max_contracts",
+    "risk.risk_per_trade_pct", "risk.max_contracts", "risk.size_at_fill",
 }
 
 
@@ -180,6 +180,7 @@ def build_settings(spec: Spec) -> Settings:
         "risk": {
             "risk_per_trade_pct": BYPASS_PCT,
             "max_contracts": BYPASS_MAX_CONTRACTS,
+            "size_at_fill": True,
         },
     }
     settings = apply_settings(live, patch)
@@ -193,7 +194,7 @@ def build_settings(spec: Spec) -> Settings:
             raise RuntimeError(f"{group} cambió; la regla debe quedar congelada")
     live_risk, new_risk = live.risk.model_dump(), settings.risk.model_dump()
     for key, value in live_risk.items():
-        if key in {"risk_per_trade_pct", "max_contracts"}:
+        if key in {"risk_per_trade_pct", "max_contracts", "size_at_fill"}:
             continue
         if new_risk[key] != value:
             raise RuntimeError(f"risk.{key} cambió; solo se permite el tamaño")
@@ -201,6 +202,8 @@ def build_settings(spec: Spec) -> Settings:
         raise RuntimeError(f"bypass de porcentaje {settings.risk.risk_per_trade_pct} != {BYPASS_PCT}")
     if settings.risk.max_contracts != BYPASS_MAX_CONTRACTS:
         raise RuntimeError(f"bypass de contratos {settings.risk.max_contracts} != {BYPASS_MAX_CONTRACTS}")
+    if settings.risk.size_at_fill is not True:
+        raise RuntimeError("size_at_fill debe estar activo para el presupuesto 1R")
     if abs(settings.strategy.tp_rr - 2.0) > 1e-9:
         raise RuntimeError(f"tp_rr {settings.strategy.tp_rr} != 2.0")
     if settings.feed.csv_path != str(DATA):
@@ -590,6 +593,37 @@ def discard_row(
     }
 
 
+class FixedRiskSizer:
+    """Size at fill with the signal's 1R budget, capped by the signal qty."""
+
+    def __init__(self, execution: ExecutionEngine) -> None:
+        self.execution = execution
+
+    def size(self, equity: float, stop_ticks: float) -> tuple[int, float, str]:
+        sig = self.execution.pending_entry
+        if sig is None:
+            return 0, 0.0, "sin señal pendiente"
+        tick = self.execution.tick
+        tick_value = self.execution.settings.execution.tick_value
+        budget = float(sig.risk_amount) or (
+            sig.qty * abs(sig.entry_price - sig.stop) / tick * tick_value
+        )
+        per_contract = stop_ticks * tick_value
+        max_qty = math.floor(budget / per_contract) if per_contract > 0 else 0
+        qty = min(sig.qty, max_qty)
+        if qty < 1:
+            return 0, 0.0, "Capital/riesgo insuficiente"
+        return qty, round(qty * per_contract, 2), ""
+
+
+class FixedRiskExecution(ExecutionEngine):
+    """Research engine: enforce the 1R fill budget at entry."""
+
+    def __init__(self, settings: Settings, **kwargs: Any) -> None:
+        super().__init__(settings, **kwargs)
+        self._risk = FixedRiskSizer(self)
+
+
 def run_instrument(
     spec: Spec,
     sessions: list[tuple[date, dict[str, list[Any]]]],
@@ -598,7 +632,7 @@ def run_instrument(
     force_qty: int | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     settings = build_settings(spec)
-    execution = ExecutionEngine(settings, emit=lambda *a, **k: None, mode="backtest")
+    execution = FixedRiskExecution(settings, emit=lambda *a, **k: None, mode="backtest")
     risk = RiskManager(settings)
     strategy = ORBStrategy(settings, price_offsets=price_offsets(spec, ds))
     equity = float(settings.risk.initial_capital)

@@ -105,22 +105,19 @@ def simulate_exit(
     stop: float, target: float, close_ts: int,
 ) -> tuple[int, float, str, bool, bool, bool]:
     sign = 1.0 if direction == "long" else -1.0
-    b = bars[idx]
-    if sign > 0:
-        if b[1] <= stop:
-            return b[0] + 60, b[1], "stop_loss", True, False, False
-        if b[1] >= target:
-            return b[0] + 60, b[1], "take_profit", False, True, False
-    else:
-        if b[1] >= stop:
-            return b[0] + 60, b[1], "stop_loss", True, False, False
-        if b[1] <= target:
-            return b[0] + 60, b[1], "take_profit", False, True, False
     for b in bars[idx:]:
         ts, o, h, l, c = b
         if sign > 0:
+            if o <= stop:
+                return ts + 60, o, "stop_loss", True, False, False
+            if o >= target:
+                return ts + 60, o, "take_profit", False, True, False
             hit_s, hit_t = l <= stop, h >= target
         else:
+            if o >= stop:
+                return ts + 60, o, "stop_loss", True, False, False
+            if o <= target:
+                return ts + 60, o, "take_profit", False, True, False
             hit_s, hit_t = h >= stop, l <= target
         if hit_s and hit_t:
             return ts + 60, stop, "stop_loss", False, False, True

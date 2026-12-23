@@ -69,6 +69,60 @@ def test_one_r_qty() -> None:
     assert abs(risk - 400.0) < 1e-9
 
 
+def test_later_bar_gap_stop_exits_at_open() -> None:
+    bars = [bar(100, 105, 106, 104, 105), bar(160, 98, 99, 97, 98)]
+    ex_ts, ex_raw, reason, gap_stop, gap_target, ambiguous = m.simulate_exit(
+        bars, 0, "long", 100.0, 110.0, 105.0, 300
+    )
+    assert (ex_ts, ex_raw, reason) == (220, 98, "stop_loss")
+    assert gap_stop is True and gap_target is False and ambiguous is False
+
+
+def test_later_bar_gap_target_exits_at_open() -> None:
+    bars = [bar(100, 105, 106, 104, 105), bar(160, 112, 113, 111, 112)]
+    ex_ts, ex_raw, reason, gap_stop, gap_target, ambiguous = m.simulate_exit(
+        bars, 0, "long", 100.0, 110.0, 105.0, 300
+    )
+    assert (ex_ts, ex_raw, reason) == (220, 112, "take_profit")
+    assert gap_stop is False and gap_target is True and ambiguous is False
+
+
+def test_short_later_bar_gaps_exit_at_open() -> None:
+    bars = [bar(100, 95, 96, 94, 95), bar(160, 102, 103, 101, 102)]
+    ex_ts, ex_raw, reason, gap_stop, gap_target, ambiguous = m.simulate_exit(
+        bars, 0, "short", 100.0, 90.0, 95.0, 300
+    )
+    assert (ex_ts, ex_raw, reason) == (220, 102, "stop_loss")
+    assert gap_stop is True and gap_target is False and ambiguous is False
+
+    bars = [bar(100, 95, 96, 94, 95), bar(160, 88, 89, 87, 88)]
+    ex_ts, ex_raw, reason, gap_stop, gap_target, ambiguous = m.simulate_exit(
+        bars, 0, "short", 100.0, 90.0, 95.0, 300
+    )
+    assert (ex_ts, ex_raw, reason) == (220, 88, "take_profit")
+    assert gap_stop is False and gap_target is True and ambiguous is False
+
+
+def test_later_bar_ambiguous_still_uses_stop() -> None:
+    bars = [bar(100, 105, 106, 104, 105), bar(160, 105, 111, 99, 105)]
+    ex_ts, ex_raw, reason, gap_stop, gap_target, ambiguous = m.simulate_exit(
+        bars, 0, "long", 100.0, 110.0, 105.0, 300
+    )
+    assert (ex_ts, ex_raw, reason) == (220, 100.0, "stop_loss")
+    assert gap_stop is False and gap_target is False and ambiguous is True
+
+
+def test_verifier_later_bar_gap_exits_at_open() -> None:
+    import verify_entrada_limite as v
+
+    bars = [(100, 105.0, 106.0, 104.0, 105.0), (160, 98.0, 99.0, 97.0, 98.0)]
+    ex_ts, ex_raw, reason, gap_stop, gap_target, ambiguous = v.simulate_exit(
+        bars, 0, "long", 100.0, 110.0, 300
+    )
+    assert (ex_ts, ex_raw, reason) == (220, 98.0, "stop_loss")
+    assert gap_stop is True and gap_target is False and ambiguous is False
+
+
 @pytest.mark.skipif(
     not DATA.is_file(),
     reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",

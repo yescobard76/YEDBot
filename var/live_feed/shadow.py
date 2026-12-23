@@ -42,13 +42,13 @@ def load_seen_signals(path: Path) -> set[str]:
     return seen
 
 
-def last_session_records(path: Path) -> list[dict]:
+def last_session_records(path: Path, end_offset: int | None = None) -> list[dict]:
     """Última sesión del diario, leída desde el final (sin cargar 18 meses)."""
     records: list[dict] = []
     session: str | None = None
     with path.open("rb") as fh:
         fh.seek(0, 2)
-        pos = fh.tell()
+        pos = fh.tell() if end_offset is None else min(end_offset, fh.tell())
         buf = b""
         while pos > 0:
             step = min(1 << 20, pos)
@@ -80,11 +80,42 @@ def last_session_records(path: Path) -> list[dict]:
     return sorted(records, key=lambda r: (r["ts"], r["symbol"] != "NQ"))
 
 
-def _open_source(path: Path, from_start: bool):
+def _open_source(path: Path, from_start: bool, offset: int | None = None):
     fh = path.open("r", encoding="utf-8")
-    if not from_start:
+    if from_start:
+        return fh
+    if offset is not None:
+        fh.seek(offset)
+    else:
         fh.seek(0, 2)
     return fh
+
+
+def prime_session(
+    core: ShadowCore,
+    source: Path,
+    signal_path: Path,
+    state_path: Path,
+    on_signal,
+) -> int:
+    """Seed the current session and return the journal offset to tail from."""
+    offset = source.stat().st_size
+    core.mark_seen(load_seen_signals(signal_path))
+    primed = last_session_records(source, end_offset=offset)
+    today = datetime.now(ET).date()
+    allowed = {today.isoformat(), (today - timedelta(days=1)).isoformat()}
+    last_session = primed[-1]["session"] if primed else None
+    if primed and last_session in allowed:
+        for record in primed:
+            for signal in core.feed(record):
+                on_signal(signal)
+        LOGGER.info("sesión %s sembrada con %s barras y %s señales conocidas",
+                    core.day, len(primed), len(core.seen_ids))
+    else:
+        # Un diario viejo no debe resucitar señales de días pasados.
+        LOGGER.info("sin siembra: última sesión %s fuera de hoy/ayer", last_session)
+    write_json(state_path, core.status())
+    return offset
 
 
 def process_lines(core: ShadowCore, lines, on_signal, state_path: Path) -> int:
@@ -160,24 +191,11 @@ def main() -> int:
     # existía, se sigue desde el final para no repetir señales viejas.
     # Sembrar la sesión en curso: si la sombra se reinicia a media mañana,
     # necesita el OR y el histórico del día, no solo las barras nuevas.
+    start_offset: int | None = None
     if not args.once and not args.no_prime:
-        core.mark_seen(load_seen_signals(signal_path))
-        primed = last_session_records(source)
-        today = datetime.now(ET).date()
-        allowed = {today.isoformat(), (today - timedelta(days=1)).isoformat()}
-        last_session = primed[-1]["session"] if primed else None
-        if primed and last_session in allowed:
-            for record in primed:
-                for signal in core.feed(record):
-                    on_signal(signal)
-            LOGGER.info("sesión %s sembrada con %s barras y %s señales conocidas",
-                        core.day, len(primed), len(core.seen_ids))
-        else:
-            # Un diario viejo no debe resucitar señales de días pasados.
-            LOGGER.info("sin siembra: última sesión %s fuera de hoy/ayer", last_session)
-        write_json(state_path, core.status())
+        start_offset = prime_session(core, source, signal_path, state_path, on_signal)
 
-    fh = _open_source(source, args.from_start or not existed)
+    fh = _open_source(source, args.from_start or not existed, start_offset)
     LOGGER.info("sombra siguiendo %s", source)
     if args.once:
         process_lines(core, fh.readlines(), on_signal, state_path)
