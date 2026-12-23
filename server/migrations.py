@@ -6,7 +6,8 @@ pueden faltar en bases antiguas. La versión 002 crea ``backtest_runs`` y
 añade la idempotencia opcional de las peticiones de backtest. La versión 004
 añade el outbox que relaciona una corrida persistida con su registro de
 hipótesis en el ledger. La versión 005 guarda el ``event_id`` y el hash del
-registro exacto del ledger en ese outbox.
+registro exacto del ledger en ese outbox. La versión 006 añade a ``trades``
+las columnas del diario: ``notes``, ``tags`` y ``screenshot``.
 
 La migración nunca renombra, reconstruye ni escribe ``backtests``. El backfill
 solo copia el índice y las métricas; ``trades``, ``equity``, ``config`` y
@@ -24,7 +25,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 BASE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS trades (
@@ -207,6 +208,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_backtest_ledger_outbox_event
     WHERE ledger_event_id IS NOT NULL;
 """
 
+# Diario de operaciones: notas libres, etiquetas separadas por comas y una
+# captura opcional (ruta local o URL).
+V6_COLUMNS = {
+    "notes": "TEXT NOT NULL DEFAULT ''",
+    "tags": "TEXT NOT NULL DEFAULT ''",
+    "screenshot": "TEXT NOT NULL DEFAULT ''",
+}
+
+V6_SCHEMA = """
+ALTER TABLE trades ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+ALTER TABLE trades ADD COLUMN tags TEXT NOT NULL DEFAULT '';
+ALTER TABLE trades ADD COLUMN screenshot TEXT NOT NULL DEFAULT '';
+"""
+
 
 def migrate(conn: sqlite3.Connection, path: Path) -> None:
     """Aplica las migraciones pendientes de forma transaccional.
@@ -233,6 +248,8 @@ def migrate(conn: sqlite3.Connection, path: Path) -> None:
                 _apply_004(conn)
             if applied < 5:
                 _apply_005(conn)
+            if applied < 6:
+                _apply_006(conn)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -295,6 +312,19 @@ def _apply_005(conn: sqlite3.Connection) -> None:
         "INSERT OR IGNORE INTO schema_migrations (version, applied_ts, checksum) "
         "VALUES (?, ?, ?)",
         (5, _now_ms(), _checksum(V5_SCHEMA)),
+    )
+
+
+def _apply_006(conn: sqlite3.Connection) -> None:
+    exists = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='trades'"
+    ).fetchone()
+    if exists is not None:
+        _ensure_columns(conn, "trades", V6_COLUMNS)
+    conn.execute(
+        "INSERT OR IGNORE INTO schema_migrations (version, applied_ts, checksum) "
+        "VALUES (?, ?, ?)",
+        (6, _now_ms(), _checksum(V6_SCHEMA)),
     )
 
 

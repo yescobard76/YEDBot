@@ -10,7 +10,7 @@ import os
 import shutil
 import sqlite3
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -52,12 +52,15 @@ from .schemas import (
     DatasetInfo,
     DatasetRange,
     EventsResponse,
+    JournalUpdate,
     OrdersResponse,
     PresetCatalogResponse,
     PresetSample,
     Snapshot,
     Stats,
+    Trade,
     TradesResponse,
+    WeeklyReview,
 )
 from .timeutil import et_date_str, local_dt
 from .validation import ValidationReportError, load_forward_validation
@@ -1102,7 +1105,7 @@ async def export_trades(
         [
             "Fecha", "Hora", "Instrumento", "Direccion", "Cantidad", "Entrada", "Salida",
             "StopLoss", "TakeProfit", "ResultadoUSD", "R", "DuracionSeg", "TipoSenal",
-            "MotivoEntrada", "MotivoSalida", "Modo",
+            "MotivoEntrada", "MotivoSalida", "Modo", "Notas", "Etiquetas", "Captura",
         ]
     )
     for t in sorted(rows, key=lambda r: r["exit_ts"]):
@@ -1125,6 +1128,9 @@ async def export_trades(
                 t["entry_reason"],
                 t["exit_reason"],
                 t["mode"],
+                t.get("notes") or "",
+                ", ".join(t.get("tags") or []),
+                t.get("screenshot") or "",
             ]
         )
     stamp = et_date_str(int(time.time()))
@@ -1133,6 +1139,96 @@ async def export_trades(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="yedbot_operaciones_{stamp}.csv"'},
     )
+
+
+@router.get("/trades/{trade_id}", response_model=Trade)
+async def get_trade(trade_id: str, request: Request) -> dict:
+    trade = _engine(request).store.get_trade(trade_id)
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Operación no encontrada")
+    return trade
+
+
+@router.patch("/trades/{trade_id}/journal", response_model=Trade)
+async def update_trade_journal(
+    trade_id: str, payload: JournalUpdate, request: Request
+) -> dict:
+    try:
+        trade = _engine(request).store.update_trade_journal(
+            trade_id,
+            notes=payload.notes,
+            tags=payload.tags,
+            screenshot=payload.screenshot,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Operación no encontrada")
+    return trade
+
+
+R_BUCKETS = ("<=-1R", "-1R..0", "0..1R", "1R..2R", "2R..3R", ">=3R")
+
+
+def _r_histogram(rows: list[dict]) -> list[dict]:
+    counts = [0] * len(R_BUCKETS)
+    for row in rows:
+        r = float(row.get("r_multiple") or 0)
+        if r <= -1:
+            counts[0] += 1
+        elif r < 0:
+            counts[1] += 1
+        elif r < 1:
+            counts[2] += 1
+        elif r < 2:
+            counts[3] += 1
+        elif r < 3:
+            counts[4] += 1
+        else:
+            counts[5] += 1
+    return [{"label": label, "count": count} for label, count in zip(R_BUCKETS, counts)]
+
+
+@router.get("/journal/weekly", response_model=WeeklyReview)
+async def weekly_review(request: Request, week_of: str | None = None) -> dict:
+    engine = _engine(request)
+    now = datetime.now(ET)
+    if week_of:
+        try:
+            day = date.fromisoformat(week_of)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400, detail="week_of debe ser una fecha YYYY-MM-DD"
+            ) from exc
+        now = datetime(day.year, day.month, day.day, tzinfo=ET)
+    start = (now - timedelta(days=now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    end = start + timedelta(days=7)
+    rows = engine.store.list_trades(
+        {"date_from": int(start.timestamp()), "date_to": int(end.timestamp()) - 1},
+        limit=100_000,
+    )
+    from .stats import compute_stats
+
+    stats = compute_stats(rows, engine.settings.risk.initial_capital)
+    rs = [float(row.get("r_multiple") or 0) for row in rows]
+    return {
+        "week_start": start.date().isoformat(),
+        "week_end": (end - timedelta(days=1)).date().isoformat(),
+        "trades": stats["trades"],
+        "wins": stats["wins"],
+        "losses": stats["losses"],
+        "breakeven": stats["breakeven"],
+        "win_rate": stats["win_rate"],
+        "expectancy": stats["expectancy"],
+        "expectancy_r": round(sum(rs) / len(rs), 2) if rs else 0.0,
+        "profit_factor": stats["profit_factor"],
+        "net_profit": stats["net_profit"],
+        "max_drawdown": stats["max_drawdown"],
+        "max_drawdown_pct": stats["max_drawdown_pct"],
+        "r_histogram": _r_histogram(rows),
+    }
 
 
 @router.get("/stats", response_model=Stats)

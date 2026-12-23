@@ -1,4 +1,4 @@
-import type { EventItem, Order, Position, Snapshot, Stats, Trade } from '../types';
+import type { EventItem, Order, Position, Snapshot, Stats, Trade, WeeklyReview } from '../types';
 
 export function makeStats(overrides: Partial<Stats> = {}): Stats {
   return {
@@ -63,6 +63,36 @@ export function makeTrade(overrides: Partial<Trade> = {}): Trade {
     entry_reason: 'Ruptura del ORH con SMT',
     exit_reason: 'take_profit',
     duration_sec: 600,
+    notes: '',
+    tags: [],
+    screenshot: '',
+    ...overrides,
+  };
+}
+
+export function makeWeeklyReview(overrides: Partial<WeeklyReview> = {}): WeeklyReview {
+  return {
+    week_start: '2026-12-21',
+    week_end: '2026-12-27',
+    trades: 3,
+    wins: 2,
+    losses: 1,
+    breakeven: 0,
+    win_rate: 66.67,
+    expectancy: 25,
+    expectancy_r: 0.33,
+    profit_factor: 1.8,
+    net_profit: 75,
+    max_drawdown: 50,
+    max_drawdown_pct: 0.2,
+    r_histogram: [
+      { label: '<=-1R', count: 1 },
+      { label: '-1R..0', count: 0 },
+      { label: '0..1R', count: 0 },
+      { label: '1R..2R', count: 1 },
+      { label: '2R..3R', count: 1 },
+      { label: '>=3R', count: 0 },
+    ],
     ...overrides,
   };
 }

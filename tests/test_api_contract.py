@@ -59,6 +59,9 @@ CSV_HEADERS = [
     "MotivoEntrada",
     "MotivoSalida",
     "Modo",
+    "Notas",
+    "Etiquetas",
+    "Captura",
 ]
 
 GET_MATRIX = [
@@ -597,6 +600,9 @@ def test_trades_export_contract(client) -> None:
     assert [row[9] for row in rows] == ["-75.00", "150.00"]
     assert [row[10] for row in rows] == ["-1.00", "2.00"]
     assert [row[15] for row in rows] == ["paper", "paper"]
+    assert [row[16] for row in rows] == ["", ""]
+    assert [row[17] for row in rows] == ["", ""]
+    assert [row[18] for row in rows] == ["", ""]
 
     filtered = client.get("/api/trades/export.csv", params={"direction": "short"})
     assert filtered.status_code == 200

@@ -1,16 +1,22 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeSnapshot, makeTrade } from '../test/fixtures';
+import { makeSnapshot, makeTrade, makeWeeklyReview } from '../test/fixtures';
 import HistoryPage from './HistoryPage';
 
 const mocks = vi.hoisted(() => ({
   trades: vi.fn(),
+  weeklyReview: vi.fn(),
+  updateJournal: vi.fn(),
   snap: null as ReturnType<typeof makeSnapshot> | null,
 }));
 
 vi.mock('../api', () => ({
-  api: { trades: mocks.trades },
+  api: {
+    trades: mocks.trades,
+    weeklyReview: mocks.weeklyReview,
+    updateJournal: mocks.updateJournal,
+  },
 }));
 
 vi.mock('../store', () => ({
@@ -22,12 +28,15 @@ mocks.snap = makeSnapshot();
 describe('HistoryPage', () => {
   beforeEach(() => {
     mocks.trades.mockReset();
+    mocks.weeklyReview.mockReset();
+    mocks.updateJournal.mockReset();
     mocks.trades.mockResolvedValue({
       items: [makeTrade()],
       total: 1,
       limit: 25,
       offset: 0,
     });
+    mocks.weeklyReview.mockResolvedValue(makeWeeklyReview());
   });
 
   it('loads trades with the default filters', async () => {
@@ -137,5 +146,91 @@ describe('HistoryPage', () => {
 
     expect(await screen.findByText('Sin operaciones en el periodo')).toBeInTheDocument();
     expect(screen.getByText('Mostrando 0–0 de 0')).toBeInTheDocument();
+  });
+
+  it('shows the weekly summary with metrics and R histogram', async () => {
+    render(<HistoryPage />);
+
+    expect(await screen.findByText('Resumen semanal')).toBeInTheDocument();
+    expect(screen.getByText('Semana del 2026-12-21 al 2026-12-27')).toBeInTheDocument();
+    expect(screen.getByText('+$25.00')).toBeInTheDocument();
+    expect(screen.getByText('0.33 R por operación')).toBeInTheDocument();
+    expect(screen.getByText('66.7%')).toBeInTheDocument();
+    expect(screen.getByText('1.80')).toBeInTheDocument();
+    expect(screen.getByText('0.20%')).toBeInTheDocument();
+    expect(screen.getByText('Histograma de R')).toBeInTheDocument();
+    expect(screen.getByText('<=-1R')).toBeInTheDocument();
+    expect(screen.getByText('>=3R')).toBeInTheDocument();
+    expect(mocks.weeklyReview).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows existing notes, tags and R-multiple in the detail modal', async () => {
+    mocks.trades.mockResolvedValue({
+      items: [
+        makeTrade({
+          notes: 'Entrada limpia',
+          tags: ['objetivo', 'limpio'],
+          screenshot: 'https://example.com/trade.png',
+        }),
+      ],
+      total: 1,
+      limit: 25,
+      offset: 0,
+    });
+    render(<HistoryPage />);
+    const pnl = await screen.findByText('+$200.00');
+
+    expect(screen.getByText('objetivo')).toBeInTheDocument();
+    expect(screen.getByText('Nota')).toBeInTheDocument();
+    fireEvent.click(pnl.closest('tr')!);
+
+    expect(screen.getByLabelText('Notas')).toHaveValue('Entrada limpia');
+    expect(screen.getByLabelText('Etiquetas')).toHaveValue('objetivo, limpio');
+    expect(screen.getByLabelText('Captura (ruta o URL)')).toHaveValue('https://example.com/trade.png');
+    expect(screen.getByText('2.00 R')).toBeInTheDocument();
+  });
+
+  it('saves notes, tags and screenshot from the detail modal', async () => {
+    const updated = makeTrade({
+      notes: 'Salida antes de tiempo',
+      tags: ['error', 'noticia'],
+      screenshot: 'capturas/trade.png',
+    });
+    mocks.updateJournal.mockResolvedValue(updated);
+    render(<HistoryPage />);
+    const pnl = await screen.findByText('+$200.00');
+    fireEvent.click(pnl.closest('tr')!);
+
+    fireEvent.change(screen.getByLabelText('Notas'), {
+      target: { value: 'Salida antes de tiempo' },
+    });
+    fireEvent.change(screen.getByLabelText('Etiquetas'), {
+      target: { value: 'error, noticia' },
+    });
+    fireEvent.change(screen.getByLabelText('Captura (ruta o URL)'), {
+      target: { value: 'capturas/trade.png' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar diario' }));
+
+    await waitFor(() =>
+      expect(mocks.updateJournal).toHaveBeenCalledWith('trade-1', {
+        notes: 'Salida antes de tiempo',
+        tags: ['error', 'noticia'],
+        screenshot: 'capturas/trade.png',
+      }),
+    );
+    expect(await screen.findByText('Diario guardado.')).toBeInTheDocument();
+    expect(screen.getByText('Captura actual: capturas/trade.png')).toBeInTheDocument();
+  });
+
+  it('shows an error when saving the journal fails', async () => {
+    mocks.updateJournal.mockRejectedValue(new Error('No se pudo guardar'));
+    render(<HistoryPage />);
+    const pnl = await screen.findByText('+$200.00');
+    fireEvent.click(pnl.closest('tr')!);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar diario' }));
+
+    expect(await screen.findByText('No se pudo guardar')).toBeInTheDocument();
   });
 });

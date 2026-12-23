@@ -30,8 +30,64 @@ TRADE_FIELDS = (
     "id, mode, signal_id, symbol, direction, qty, entry_ts, entry_price, exit_ts, exit_price, "
     "stop, target, pnl, gross_pnl, fees, r_multiple, risk_amount, signal_type, "
     "entry_reason, exit_reason, duration_sec, mfe_r, mae_r, mfe_usd, mae_usd, "
-    "open_drawdown, contract, expiry, meta"
+    "open_drawdown, contract, expiry, meta, notes, tags, screenshot"
 )
+
+MAX_NOTES_LENGTH = 5000
+MAX_SCREENSHOT_LENGTH = 2000
+MAX_TAGS = 20
+MAX_TAG_LENGTH = 40
+
+
+def _normalise_tags(value: Any, *, strict: bool = True) -> list[str]:
+    """Convierte etiquetas (lista o texto con comas) en una lista limpia."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        items = value.split(",")
+    elif isinstance(value, (list, tuple, set)):
+        items = list(value)
+    else:
+        raise ValueError("tags debe ser una lista o texto separado por comas")
+    tags: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        tag = " ".join(str(item).strip().split())
+        if not tag:
+            continue
+        if len(tag) > MAX_TAG_LENGTH:
+            if strict:
+                raise ValueError(
+                    f"cada etiqueta puede tener como máximo {MAX_TAG_LENGTH} caracteres"
+                )
+            tag = tag[:MAX_TAG_LENGTH].strip()
+        key = tag.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        tags.append(tag)
+    if len(tags) > MAX_TAGS:
+        if strict:
+            raise ValueError(f"no se admiten más de {MAX_TAGS} etiquetas")
+        tags = tags[:MAX_TAGS]
+    return tags
+
+
+def _resolve_r_multiple(stored: Any, pnl: Any, risk_amount: Any) -> float:
+    """Usa el R guardado; si falta, lo calcula con P&L y riesgo."""
+    try:
+        value = float(stored) if stored is not None else None
+    except (TypeError, ValueError):
+        value = None
+    try:
+        pnl_value = float(pnl or 0)
+        risk_value = float(risk_amount or 0)
+    except (TypeError, ValueError):
+        return value if value is not None else 0.0
+    if (value is None or (value == 0 and pnl_value != 0)) and risk_value > 0:
+        return round(pnl_value / risk_value, 2)
+    return value if value is not None else 0.0
+
 
 BACKTEST_RUN_KINDS = frozenset({"single", "variants", "presets"})
 
@@ -284,6 +340,15 @@ class Store:
             row["meta"] = json.dumps(meta)
         else:
             row["meta"] = meta or "{}"
+        if "notes" in row:
+            row["notes"] = str(row["notes"] or "").strip()
+        if "tags" in row:
+            row["tags"] = ", ".join(_normalise_tags(row["tags"]))
+        if "screenshot" in row:
+            row["screenshot"] = str(row["screenshot"] or "").strip()
+        row["r_multiple"] = _resolve_r_multiple(
+            row.get("r_multiple"), row.get("pnl"), row.get("risk_amount")
+        )
         cols = ", ".join(row.keys())
         marks = ", ".join("?" for _ in row)
         with self._lock:
@@ -444,6 +509,58 @@ class Store:
                 out.add(sid)
         return out
 
+    def get_trade(self, trade_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {TRADE_FIELDS} FROM trades WHERE id = ?", (str(trade_id),)
+            ).fetchone()
+        return self._trade_row(row) if row else None
+
+    def update_trade_journal(
+        self,
+        trade_id: str,
+        *,
+        notes: str | None = None,
+        tags: Any = None,
+        screenshot: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Actualiza notas, etiquetas y captura de una operación."""
+        updates: list[str] = []
+        values: list[Any] = []
+        if notes is not None:
+            text = str(notes).strip()
+            if len(text) > MAX_NOTES_LENGTH:
+                raise ValueError(f"notes no puede superar {MAX_NOTES_LENGTH} caracteres")
+            updates.append("notes = ?")
+            values.append(text)
+        if tags is not None:
+            clean = _normalise_tags(tags)
+            updates.append("tags = ?")
+            values.append(", ".join(clean))
+        if screenshot is not None:
+            url = str(screenshot).strip()
+            if len(url) > MAX_SCREENSHOT_LENGTH:
+                raise ValueError(
+                    f"screenshot no puede superar {MAX_SCREENSHOT_LENGTH} caracteres"
+                )
+            if url.lower().startswith(("javascript:", "data:", "vbscript:")):
+                raise ValueError("screenshot debe ser una ruta o una URL http(s)")
+            updates.append("screenshot = ?")
+            values.append(url)
+        with self._lock:
+            exists = self._conn.execute(
+                "SELECT 1 FROM trades WHERE id = ?", (str(trade_id),)
+            ).fetchone()
+            if exists is None:
+                return None
+            if updates:
+                self._conn.execute(
+                    f"UPDATE trades SET {', '.join(updates)} WHERE id = ?",
+                    (*values, str(trade_id)),
+                )
+                self._conn.commit()
+        return self.get_trade(trade_id)
+
     @staticmethod
     def _trade_row(row: sqlite3.Row) -> dict[str, Any]:
         data = dict(row)
@@ -451,6 +568,12 @@ class Store:
             data["meta"] = json.loads(data.get("meta") or "{}")
         except json.JSONDecodeError:
             data["meta"] = {}
+        data["tags"] = _normalise_tags(data.get("tags") or "", strict=False)
+        data["notes"] = str(data.get("notes") or "")
+        data["screenshot"] = str(data.get("screenshot") or "")
+        data["r_multiple"] = _resolve_r_multiple(
+            data.get("r_multiple"), data.get("pnl"), data.get("risk_amount")
+        )
         return data
 
     # ------------------------------------------------------------------ events
