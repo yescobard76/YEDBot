@@ -182,6 +182,7 @@ class Broker(ABC):
             local = local_by_symbol.get(symbol)
             remote = broker_positions.get(symbol)
             if remote is None:
+                assert local is not None
                 report.mismatches.append(
                     Mismatch(
                         kind="position_missing_at_broker",
@@ -233,39 +234,40 @@ class Broker(ABC):
         broker_orders = {o.order_id: o for o in self.open_orders()}
         local_by_id = {o.order_id: o for o in local_orders}
         for order_id in sorted(set(broker_orders) | set(local_by_id)):
-            local = local_by_id.get(order_id)
-            remote = broker_orders.get(order_id)
-            if remote is None:
+            local_order = local_by_id.get(order_id)
+            remote_order = broker_orders.get(order_id)
+            if remote_order is None:
+                assert local_order is not None
                 report.mismatches.append(
                     Mismatch(
                         kind="order_missing_at_broker",
-                        symbol=local.symbol,
+                        symbol=local_order.symbol,
                         order_id=order_id,
                         detail="local pending order is not open at the broker",
                         fix="dropped local order",
                     )
                 )
                 continue
-            if local is None:
+            if local_order is None:
                 cancelled = self.cancel(order_id)
                 report.mismatches.append(
                     Mismatch(
                         kind="order_missing_locally",
-                        symbol=remote.symbol,
+                        symbol=remote_order.symbol,
                         order_id=order_id,
                         detail="broker order is not in local state",
                         fix="cancelled broker order" if cancelled else "could not cancel broker order",
                     )
                 )
                 if not cancelled:
-                    report.orders.append(replace(remote))
+                    report.orders.append(replace(remote_order))
                 continue
-            if _order_key(local) != _order_key(remote):
+            if _order_key(local_order) != _order_key(remote_order):
                 cancelled = self.cancel(order_id)
                 report.mismatches.append(
                     Mismatch(
                         kind="order_mismatch",
-                        symbol=remote.symbol,
+                        symbol=remote_order.symbol,
                         order_id=order_id,
                         detail="local order does not match broker order",
                         fix=(
@@ -276,9 +278,9 @@ class Broker(ABC):
                     )
                 )
                 if not cancelled:
-                    report.orders.append(replace(remote))
+                    report.orders.append(replace(remote_order))
                 continue
-            report.orders.append(replace(remote))
+            report.orders.append(replace(remote_order))
         return report
 
 
@@ -415,7 +417,7 @@ class SimulatedBroker(Broker):
         self._require_connected()
         out: list[Position] = []
         for order in self._orders.values():
-            if order.status != "open":
+            if order.status != "open" or order.entry_fill_price is None:
                 continue
             out.append(
                 Position(
@@ -439,14 +441,16 @@ class SimulatedBroker(Broker):
     def _try_entry(self, order: BracketOrder, candle: Candle) -> None:
         if order.entry_type == "market":
             price = candle.open
-        elif order.side == "buy":
-            if candle.low > order.entry_price:
-                return
-            price = order.entry_price
         else:
-            if candle.high < order.entry_price:
+            limit = order.entry_price
+            if limit is None:
                 return
-            price = order.entry_price
+            if order.side == "buy":
+                if candle.low > limit:
+                    return
+            elif candle.high < limit:
+                return
+            price = limit
         order.status = "open"
         order.entry_fill_price = price
         order.entry_fill_ts = candle.ts
@@ -509,6 +513,8 @@ class SimulatedBroker(Broker):
             elif order.status == "open":
                 last = self._last_candle(order.symbol)
                 price = last.close if last is not None else order.entry_fill_price
+                if price is None:
+                    price = order.stop
                 ts = last.ts if last is not None else (order.entry_fill_ts or 0)
                 self._close(order, price, ts, "flatten")
                 fills.append(self._fills[-1])
