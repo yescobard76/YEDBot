@@ -5,7 +5,7 @@ import { Lang, translate } from './i18n';
 export const ALERTS_STORAGE_KEY = 'yed.alerts.enabled';
 export const ERROR_COOLDOWN_MS = 60_000;
 
-export type AlertKind = 'entry' | 'exit' | 'stop' | 'target' | 'emergency' | 'error';
+export type AlertKind = 'entry' | 'exit' | 'stop' | 'target' | 'emergency' | 'error' | 'price';
 export type AlertTone = 'success' | 'error' | 'warning' | 'info';
 export type AlertSound = 'entry' | 'win' | 'loss' | 'alert';
 export type AlertPermission = NotificationPermission | 'unsupported';

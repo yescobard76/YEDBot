@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import CandleChart from '../components/CandleChart';
 import ComparisonChart from '../components/ComparisonChart';
 import { PositionPanel, StrategyPanel } from '../components/panels';
+import PriceAlertsCard from '../components/PriceAlertsCard';
 import { Card, Empty, Pill } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
@@ -195,6 +196,7 @@ export default function ChartPage() {
         <div className="dash-side">
           <StrategyPanel snap={snap} />
           <PositionPanel snap={snap} />
+          <PriceAlertsCard />
           <Card
             title={<><Icon name="chart" size={14} /> {t('Detalle de señal')}</>}
             actions={snap.assessment.signal ? <Pill tone="success">{t('Validada')}</Pill> : <Pill tone="muted">{t('Sin señal')}</Pill>}

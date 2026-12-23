@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { AppProvider } from './store';
 import { AlertsProvider } from './alerts';
+import { PriceAlertsProvider } from './priceAlerts';
 import { UIModeProvider } from './mode';
 import { ThemeProvider } from './theme';
 import { I18nProvider } from './i18n';
@@ -15,7 +16,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <UIModeProvider>
           <AppProvider>
             <AlertsProvider>
-              <App />
+              <PriceAlertsProvider>
+                <App />
+              </PriceAlertsProvider>
             </AlertsProvider>
           </AppProvider>
         </UIModeProvider>
