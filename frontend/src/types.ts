@@ -842,3 +842,13 @@ export interface SystemStatus {
   update: SystemUpdateInfo;
   checks: Record<string, 'ok' | 'warning'>;
 }
+
+export interface MarketStatus {
+  now_et: string;
+  session_start: string;
+  session_end: string;
+  is_open: boolean;
+  next_open: string;
+  feed_kind: 'simulated' | 'csv' | 'live';
+  state: 'open' | 'closed' | 'replay' | 'csv';
+}

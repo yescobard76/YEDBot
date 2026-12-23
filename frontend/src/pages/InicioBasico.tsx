@@ -7,6 +7,7 @@ import { navigateTo } from '../navigation';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
 import { useCurrentPaper } from '../components/PaperCurrentCard';
 import FirstStepsCard from '../components/FirstStepsCard';
+import MarketSessionCard from '../components/MarketSessionCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 import type { Snapshot } from '../types';
@@ -147,6 +148,8 @@ export default function InicioBasico() {
           {risk.emergency && <Pill tone="danger">{t('Emergencia activa')}</Pill>}
         </div>
       </section>
+
+      <MarketSessionCard />
 
       <div className="grid cols-3 basic-metrics">
         <Card bodyClass="tight">

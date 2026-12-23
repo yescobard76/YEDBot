@@ -47,7 +47,8 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 **Básico** (por defecto): 3 pantallas simples.
 
 - **Inicio:** estado del bot, dinero, resultado de hoy, posición abierta y botones
-  Empezar / Pausar / Detener.
+  Empezar / Pausar / Detener. La tarjeta **Sesión** dice si el mercado está abierto o
+  cerrado, cuándo abre, la ventana 09:00–16:00 ET y la hora ET; se actualiza cada 30 s.
 - **Operaciones:** posición abierta, números de la operación y últimas operaciones cerradas.
 - **Historial:** operaciones cerradas agrupadas por mes.
 

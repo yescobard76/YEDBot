@@ -33,7 +33,7 @@ from fastapi.requests import HTTPConnection
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import __version__, system as system_service, update as update_service
+from . import __version__, market_status as market_status_service, system as system_service, update as update_service
 from .backtest import (
     DEFAULT_PRESETS,
     MAX_BACKTEST_DAYS,
@@ -72,6 +72,7 @@ from .schemas import (
     DatasetRange,
     EventsResponse,
     JournalUpdate,
+    MarketStatus,
     OrdersResponse,
     PresetCatalogResponse,
     PresetSample,
@@ -1008,6 +1009,11 @@ async def health(request: Request) -> dict | JSONResponse:
 @router.get("/system/status", response_model=SystemStatus)
 async def system_status(request: Request) -> dict:
     return await asyncio.to_thread(system_service.build_status, _engine(request))
+
+
+@router.get("/market/status", response_model=MarketStatus)
+async def market_status(request: Request) -> dict:
+    return market_status_service.build_market_status(_engine(request))
 
 
 @router.get("/validation/forward", response_model=ForwardValidationReport)
