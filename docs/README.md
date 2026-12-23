@@ -11,6 +11,7 @@
 - [PROVEEDORES.md](PROVEEDORES.md) — fuentes de datos, formato CSV y broker.
 - [CSV_DATOS.md](CSV_DATOS.md) — formato del CSV y qué se valida.
 - [BACKTEST.md](BACKTEST.md) — backtesting, presets, historial y ledger.
+- [INFORME.md](INFORME.md) — informe en HTML para descargar o imprimir.
 - [DATOS_Y_REINICIO.md](DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [OPS.md](OPS.md) — health check, watchdog, backup y alertas.
 - [SEGURIDAD.md](SEGURIDAD.md) — login, acceso desde el teléfono y qué protege el servidor.

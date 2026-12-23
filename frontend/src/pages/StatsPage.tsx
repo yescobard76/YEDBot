@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { AreaChart, BarsChart, Card, Donut, Empty, Metric, Pill } from '../components/ui';
 import { Icon } from '../icons';
+import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
 import {
   BacktestResult,
@@ -260,6 +261,20 @@ export default function StatsPage() {
 
   if (!snap || !s) return null;
   const noTrades = s.trades === 0;
+
+  const exportReport = () =>
+    act(async () => {
+      const { trades, total } = await loadReportTrades({ period });
+      const html = buildReportHtml({
+        stats: s,
+        trades,
+        snapshot: snap,
+        periodLabel: PERIODS.find((p) => p.value === period)?.label ?? period,
+        totalTrades: total,
+      });
+      saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename());
+      return { message: 'Informe descargado' };
+    });
   const presetSample = presetComparison?.sample;
   const presetStale = Boolean(presetComparison && presetResultKey !== presetInputKey);
   const defaultPresets: PresetCatalogEntry[] = presetCatalog
@@ -298,6 +313,9 @@ export default function StatsPage() {
               </button>
             ))}
           </div>
+          <button type="button" className="btn" onClick={exportReport}>
+            <Icon name="download" size={13} /> Exportar informe
+          </button>
           <button
             type="button"
             className="btn"
