@@ -17,6 +17,7 @@ import {
 import { dateTimeET, drawdownSeries, elapsed, money, moneySigned, num, pct } from '../utils';
 import { TFunction, useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
+import { renderUiMessage, uiServer, type UiMessage } from '../uiMessage';
 
 const PERIODS = [
   { value: 'all', label: 'Todo' },
@@ -86,20 +87,16 @@ function normalizeSavedBacktest(result: BacktestResult): BacktestResult {
   };
 }
 
-type UiMessage = { key: string; vars?: Record<string, string | number> } | { server: string };
-
 export default function StatsPage() {
   const { snap, act } = useApp();
   const { lang, t } = useI18n();
-  const renderUiMessage = (message: UiMessage) =>
-    'key' in message ? t(message.key, message.vars) : translateServerMessage(message.server, lang);
   const [period, setPeriod] = useState('all');
   const [stats, setStats] = useState<Stats | null>(snap?.stats || null);
   const [tab, setTab] = useState<Tab>('resumen');
   const [days, setDays] = useState(20);
   const [startDate, setStartDate] = useState('');
   const [running, setRunning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UiMessage | null>(null);
   const [bt, setBt] = useState<BacktestResult | null>(null);
   const [loadedSavedBacktest, setLoadedSavedBacktest] = useState(false);
   const [variants, setVariants] = useState<BacktestResult[]>([]);
@@ -246,7 +243,7 @@ export default function StatsPage() {
       if (compare) setVariants(result.variants || []);
       else setBt(result);
     } catch (e: any) {
-      setError(e?.message || t('El backtest falló'));
+      setError(uiServer(e?.message, 'El backtest falló'));
     } finally {
       setRunning(false);
     }
@@ -326,7 +323,7 @@ export default function StatsPage() {
         lang,
       });
       saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename(undefined, lang));
-      return { message: t('Informe descargado') };
+      return { message: 'Informe descargado' };
     });
   const presetSample = presetComparison?.sample;
   const presetStale = Boolean(presetComparison && presetResultKey !== presetInputKey);
@@ -372,7 +369,7 @@ export default function StatsPage() {
               act(async () => {
                 const blob = await api.exportTrades({ period });
                 saveBlob(blob, 'trades.csv');
-                return { message: t('CSV descargado') };
+                return { message: 'CSV descargado' };
               })
             }
           >
@@ -588,7 +585,7 @@ export default function StatsPage() {
           </span>
         </div>
 
-        {error && <div className="banner danger" role="alert" style={{ marginBottom: 12 }}><Icon name="alert" size={14} /><div>{translateServerMessage(error, lang)}</div></div>}
+        {error && <div className="banner danger" role="alert" style={{ marginBottom: 12 }}><Icon name="alert" size={14} /><div>{renderUiMessage(error, lang, t)}</div></div>}
 
         {loadedSavedBacktest && bt && (
           <div className="banner info" style={{ marginBottom: 12 }} data-loaded-backtest="true">
@@ -818,7 +815,7 @@ export default function StatsPage() {
           {presetSearchMessage && (
             <div className="banner info" role="status" style={{ marginBottom: 12 }} data-search-message>
               <Icon name="search" size={14} />
-              <div>{renderUiMessage(presetSearchMessage)}</div>
+              <div>{renderUiMessage(presetSearchMessage, lang, t)}</div>
             </div>
           )}
 
@@ -835,7 +832,7 @@ export default function StatsPage() {
           {presetError && (
             <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
-              <div>{renderUiMessage(presetError)}</div>
+              <div>{renderUiMessage(presetError, lang, t)}</div>
             </div>
           )}
 

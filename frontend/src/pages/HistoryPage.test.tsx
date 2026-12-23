@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot, makeStats, makeTrade, makeWeeklyReview } from '../test/fixtures';
-import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANG_STORAGE_KEY, LanguageSwitch } from '../i18n';
 import HistoryPage from './HistoryPage';
 
 const mocks = vi.hoisted(() => ({
@@ -361,5 +361,24 @@ describe('HistoryPage', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByText('Detalle de la operación')).not.toBeInTheDocument();
+  });
+
+  it('updates the journal error when the language changes', async () => {
+    window.localStorage.clear();
+    mocks.updateJournal.mockRejectedValueOnce(new Error(''));
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <HistoryPage />
+      </I18nProvider>,
+    );
+    const pnl = await screen.findByText('+$200.00');
+    fireEvent.click(pnl.closest('tr')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar diario' }));
+    expect(await screen.findByText('No se pudo guardar el diario')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Could not save the journal')).toBeInTheDocument();
+    window.localStorage.clear();
   });
 });

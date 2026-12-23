@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NotifyStatus } from '../api';
-import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANG_STORAGE_KEY, LanguageSwitch } from '../i18n';
 import NotifyCard from './NotifyCard';
 
 const ALL_EVENTS: NotifyStatus['events'] = ['entry', 'exit', 'stop', 'emergency', 'daily_loss', 'error'];
@@ -349,5 +349,37 @@ describe('NotifyCard', () => {
     expect(screen.getByRole('checkbox', { name: 'Emergency stop' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Daily loss limit' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Engine errors' })).toBeChecked();
+  });
+
+  it('updates visible errors and feedback when the language changes', async () => {
+    window.localStorage.clear();
+    mocks.api.notifyStatus.mockRejectedValueOnce(new Error(''));
+    const { unmount } = render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <NotifyCard />
+      </I18nProvider>,
+    );
+    expect(await screen.findByText('No se pudo cargar el estado de las notificaciones')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Could not load the notification status')).toBeInTheDocument();
+    unmount();
+    window.localStorage.clear();
+
+    mocks.api.notifyStatus.mockResolvedValue(makeStatus());
+    mocks.api.saveNotifyConfig.mockResolvedValue({ ok: true, message: '', status: makeStatus() });
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <NotifyCard />
+      </I18nProvider>,
+    );
+    await screen.findByText('Las notificaciones están apagadas.');
+    fireEvent.click(screen.getByRole('button', { name: /Guardar notificaciones/ }));
+    expect(await screen.findByText('Notificaciones guardadas.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Notifications saved.')).toBeInTheDocument();
   });
 });

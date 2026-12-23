@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from support import Dashboard, click_nav, wait_heading, wait_nav
+from support import Dashboard, click_nav, set_mode, wait_heading, wait_nav
 
 NAV_BASICO_EN = ["Home", "Trades", "History"]
 NAV_AVANZADO_EN = ["Home", "Chart", "Trades", "History", "Stats", "Settings", "Console", "Help"]
@@ -65,3 +65,52 @@ def test_language_switch_translates_pages_and_persists(dashboard: Dashboard) -> 
     assert page.evaluate("() => localStorage.getItem('yed.ui.lang')") == "es"
     assert page.evaluate("() => document.documentElement.lang") == "es"
     dashboard.assert_clean("idioma")
+
+
+def test_language_switch_updates_visible_messages(dashboard: Dashboard) -> None:
+    dashboard.open()
+    page = dashboard.page
+
+    click_nav(page, "Operaciones")
+    wait_heading(page, "Operaciones")
+    dashboard.wait_idle()
+    page.get_by_role("button", name="Conectar broker simulado").click()
+    page.wait_for_function(
+        "() => document.querySelector('.toast')?.innerText.includes('Broker simulado conectado')",
+        timeout=5000,
+    )
+
+    page.locator(".topbar .lang-switch button", has_text="EN").click()
+    page.wait_for_function(
+        "() => document.querySelector('.toast')?.innerText.includes('Simulated broker connected')",
+        timeout=5000,
+    )
+    page.get_by_role("button", name="Disconnect").click()
+    page.wait_for_function(
+        "() => document.querySelector('.toast')?.innerText.includes('Broker disconnected')",
+        timeout=5000,
+    )
+    page.locator(".topbar .lang-switch button", has_text="ES").click()
+    page.wait_for_function(
+        "() => document.querySelector('.toast')?.innerText.includes('Broker desconectado')",
+        timeout=5000,
+    )
+
+    set_mode(page, "Avanzado")
+    wait_heading(page, "Operaciones")
+    click_nav(page, "Configuración")
+    wait_heading(page, "Configuración")
+    dashboard.wait_idle()
+    page.locator(".tab-row button", has_text="Avanzado").click()
+    page.get_by_role("button", name="Descargar copia", exact=True).click()
+    page.wait_for_function(
+        "() => document.querySelector('.banner.success')?.innerText.includes('Copia descargada:')",
+        timeout=10000,
+    )
+    page.locator(".topbar .lang-switch button", has_text="EN").click()
+    page.wait_for_function(
+        "() => document.querySelector('.banner.success')?.innerText.includes('Backup downloaded:')",
+        timeout=5000,
+    )
+    page.locator(".topbar .lang-switch button", has_text="ES").click()
+    dashboard.assert_clean("mensajes al cambiar idioma")

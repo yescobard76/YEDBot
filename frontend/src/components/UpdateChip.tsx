@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import type { UpdateStatus } from '../types';
 import { useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
+import { renderUiMessage, uiServer, type UiMessage } from '../uiMessage';
 
 const POLL_MS = 10 * 60 * 1000;
 
@@ -12,8 +13,8 @@ export default function UpdateChip() {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [appliedMessage, setAppliedMessage] = useState<string | null>(null);
+  const [error, setError] = useState<UiMessage | null>(null);
+  const [appliedMessage, setAppliedMessage] = useState<UiMessage | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const chipRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -89,11 +90,11 @@ export default function UpdateChip() {
     setError(null);
     try {
       const result = await api.applyUpdate();
-      setAppliedMessage(result.message || t('Actualización aplicada. Reinicia la app para usar la nueva versión.'));
+      setAppliedMessage(uiServer(result.message, 'Actualización aplicada. Reinicia la app para usar la nueva versión.'));
       setStatus((prev) => (prev ? { ...prev, available: false, can_apply: false, blocked_reason: null } : prev));
       setOpen(false);
     } catch (e: any) {
-      setError(e?.message || t('No se pudo aplicar la actualización.'));
+      setError(uiServer(e?.message, 'No se pudo aplicar la actualización.'));
     } finally {
       setApplying(false);
     }
@@ -104,7 +105,7 @@ export default function UpdateChip() {
       <div className="update-strip applied" role="status">
         <span className="update-chip static">
           <Icon name="check" size={13} />
-          <span>{translateServerMessage(appliedMessage, lang)}</span>
+          <span>{renderUiMessage(appliedMessage, lang, t)}</span>
         </span>
       </div>
     );
@@ -176,7 +177,7 @@ export default function UpdateChip() {
           {error && (
             <div className="update-note danger">
               <Icon name="alert" size={13} />
-              <span>{translateServerMessage(error, lang)}</span>
+              <span>{renderUiMessage(error, lang, t)}</span>
             </div>
           )}
           <div className="update-popover-foot">

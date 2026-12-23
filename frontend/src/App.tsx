@@ -13,6 +13,7 @@ import LoginScreen from './components/LoginScreen';
 import LegalFooter from './components/LegalFooter';
 import { useI18n } from './i18n';
 import { translateServerMessage } from './serverMessages';
+import { renderUiMessage } from './uiMessage';
 import InicioBasico from './pages/InicioBasico';
 import OperacionesBasico from './pages/OperacionesBasico';
 import HistorialBasico from './pages/HistorialBasico';
@@ -171,7 +172,7 @@ export default function App() {
       <div className="error-screen" role="alert">
         <span className="error-icon"><Icon name="alert" size={24} /></span>
         <strong>{t('No se pudo conectar con el motor')}</strong>
-        <span>{translateServerMessage(error, lang)}</span>
+        <span>{renderUiMessage(error, lang, t)}</span>
         <span className="muted">{t('Revisa que el motor esté encendido y vuelve a intentarlo.')}</span>
         <button type="button" className="btn primary" onClick={() => refresh()}>
           <Icon name="refresh" size={14} /> {t('Reintentar')}
@@ -239,7 +240,7 @@ export default function App() {
             <div className="banner warn" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={15} />
               <div style={{ flex: 1 }}>
-                <strong>{t('Sin conexión con el motor.')}</strong> {translateServerMessage(error, lang)}
+                <strong>{t('Sin conexión con el motor.')}</strong> {renderUiMessage(error, lang, t)}
               </div>
               <button type="button" className="btn sm" onClick={() => refresh()}>
                 {t('Reintentar')}
@@ -267,7 +268,7 @@ export default function App() {
       {toast && (
         <div key={toast.id} className={`toast ${toast.kind}`} role="status" aria-live="polite" onClick={dismissToast}>
           <Icon name={toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'alert'} size={15} />
-          <div>{translateServerMessage(toast.text, lang)}</div>
+          <div>{renderUiMessage(toast.message, lang, t)}</div>
           <button
             type="button"
             className="btn ghost icon toast-close"

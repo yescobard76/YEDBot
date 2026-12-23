@@ -3,12 +3,12 @@ import { api, wsUrl } from './api';
 import { Auth, getAuth, setAuth } from './auth';
 import { EventItem, OHLC, Snapshot } from './types';
 import { useI18n } from './i18n';
-import { translateServerMessage } from './serverMessages';
+import { uiServer, type UiMessage } from './uiMessage';
 
 interface Toast {
   id: number;
   kind: 'success' | 'error' | 'info';
-  text: string;
+  message: UiMessage;
 }
 
 export type LoginResult = 'ok' | 'auth' | 'network';
@@ -18,7 +18,7 @@ interface AppState {
   chartHistory: OHLC[];
   events: EventItem[];
   wsState: 'connecting' | 'open' | 'closed';
-  error: string | null;
+  error: UiMessage | null;
   refresh: () => Promise<void>;
   act: (fn: () => Promise<any>, success?: string) => Promise<boolean>;
   toast: Toast | null;
@@ -51,7 +51,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [chartHistory, setChartHistory] = useState<OHLC[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [wsState, setWsState] = useState<'connecting' | 'open' | 'closed'>('connecting');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UiMessage | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [auth, setAuthState] = useState<Auth | null>(() => getAuth());
   const [authRequired, setAuthRequired] = useState(false);
@@ -89,9 +89,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAuthRequired(true);
         return;
       }
-      setError(e?.message || t('No se pudo conectar con el motor'));
+      setError(uiServer(e?.message, 'No se pudo conectar con el motor'));
     }
-  }, [mergeEvents, t]);
+  }, [mergeEvents]);
 
   useEffect(() => {
     if (authRequired) return;
@@ -170,8 +170,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [sessionDate, wsState]);
 
-  const showToast = useCallback((kind: Toast['kind'], text: string) => {
-    setToast({ id: Date.now(), kind, text });
+  const showToast = useCallback((kind: Toast['kind'], message: UiMessage) => {
+    setToast({ id: Date.now(), kind, message });
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 6500);
   }, []);
@@ -185,15 +185,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (fn: () => Promise<any>, success?: string) => {
       try {
         const res = await fn();
-        showToast('success', translateServerMessage(res?.message, lang) || success || t('Acción completada'));
+        const message: UiMessage = res?.message
+          ? { server: res.message }
+          : success
+            ? { key: success }
+            : { key: 'Acción completada' };
+        showToast('success', message);
         await refresh();
         return true;
       } catch (e: any) {
-        showToast('error', translateServerMessage(e?.message, lang) || t('La acción falló'));
+        showToast('error', uiServer(e?.message, 'La acción falló'));
         return false;
       }
     },
-    [refresh, showToast, t, lang],
+    [refresh, showToast],
   );
 
   const login = useCallback(

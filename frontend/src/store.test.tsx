@@ -2,6 +2,8 @@ import React from 'react';
 import { act as reactAct, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeEvent, makeSnapshot } from './test/fixtures';
+import { I18nProvider, LanguageSwitch, useI18n } from './i18n';
+import { renderUiMessage } from './uiMessage';
 import { AppProvider, useApp } from './store';
 
 const mocks = vi.hoisted(() => ({
@@ -47,6 +49,7 @@ class FakeWebSocket {
 function Probe() {
   const { snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast, authRequired, login, logout } =
     useApp();
+  const { lang, t } = useI18n();
   const [loginResult, setLoginResult] = React.useState('');
   const previousEvents = React.useRef(events);
   const [eventUpdates, setEventUpdates] = React.useState(0);
@@ -63,25 +66,30 @@ function Probe() {
       <span data-testid="event-updates">{eventUpdates}</span>
       <span data-testid="bars">{chartHistory.length}</span>
       <span data-testid="ws">{wsState}</span>
-      <span data-testid="error">{error || ''}</span>
-      <span data-testid="toast">{toast ? `${toast.kind}:${toast.text}` : ''}</span>
+      <span data-testid="error">{error ? renderUiMessage(error, lang, t) : ''}</span>
+      <span data-testid="toast">{toast ? `${toast.kind}:${renderUiMessage(toast.message, lang, t)}` : ''}</span>
       <span data-testid="auth">{authRequired ? 'required' : 'ok'}</span>
       <span data-testid="login-result">{loginResult}</span>
       <button onClick={() => refresh()}>refresh</button>
       <button onClick={() => act(() => Promise.resolve({ message: 'Hecho' }))}>ok</button>
       <button onClick={() => act(() => Promise.reject(new Error('Falló')))}>fail</button>
+      <button onClick={() => act(() => Promise.reject(new Error('')))}>fail-empty</button>
+      <button onClick={() => act(() => Promise.resolve({}), 'Bot pausado')}>ok-key</button>
       <button onClick={dismissToast}>dismiss</button>
       <button onClick={async () => setLoginResult(await login({ kind: 'token', token: 'tok' }))}>login</button>
       <button onClick={logout}>logout</button>
+      <LanguageSwitch />
     </div>
   );
 }
 
 function renderStore() {
   return render(
-    <AppProvider>
-      <Probe />
-    </AppProvider>,
+    <I18nProvider>
+      <AppProvider>
+        <Probe />
+      </AppProvider>
+    </I18nProvider>,
   );
 }
 
@@ -226,5 +234,31 @@ describe('AppProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'login' }));
     await waitFor(() => expect(screen.getByTestId('login-result')).toHaveTextContent('network'));
     expect(screen.getByTestId('auth')).toHaveTextContent('required');
+  });
+
+  it('updates the connection error when the language changes', async () => {
+    mocks.status.mockRejectedValueOnce(new Error(''));
+    renderStore();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('error')).toHaveTextContent('No se pudo conectar con el motor'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByTestId('error')).toHaveTextContent('Could not connect to the engine');
+  });
+
+  it('updates visible toasts when the language changes', async () => {
+    renderStore();
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('running'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'fail-empty' }));
+    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('error:La acción falló'));
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByTestId('toast')).toHaveTextContent('error:The action failed');
+
+    fireEvent.click(screen.getByRole('button', { name: 'ok-key' }));
+    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('success:Bot paused'));
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }));
+    expect(screen.getByTestId('toast')).toHaveTextContent('success:Bot pausado');
   });
 });

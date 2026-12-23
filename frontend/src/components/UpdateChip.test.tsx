@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UpdateStatus } from '../types';
-import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANG_STORAGE_KEY, LanguageSwitch } from '../i18n';
 import UpdateChip from './UpdateChip';
 
 const mocks = vi.hoisted(() => ({
@@ -162,5 +162,43 @@ describe('UpdateChip', () => {
     expect(mocks.updateStatus).toHaveBeenCalledTimes(1);
     fireEvent.click(chip);
     await waitFor(() => expect(mocks.updateStatus).toHaveBeenCalledWith(true));
+  });
+
+  it('updates the applied message and error when the language changes', async () => {
+    window.localStorage.clear();
+    mocks.updateStatus.mockResolvedValue(makeStatus());
+    mocks.applyUpdate.mockResolvedValueOnce({ ok: true, updated: true, message: '' });
+    const { unmount } = render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <UpdateChip />
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Nueva versión disponible/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Actualizar/ }));
+    expect(
+      await screen.findByText('Actualización aplicada. Reinicia la app para usar la nueva versión.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Update applied. Restart the app to use the new version.')).toBeInTheDocument();
+    unmount();
+    window.localStorage.clear();
+
+    mocks.updateStatus.mockResolvedValue(makeStatus());
+    mocks.applyUpdate.mockRejectedValueOnce(new Error(''));
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <UpdateChip />
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Nueva versión disponible/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Actualizar/ }));
+    expect(await screen.findByText('No se pudo aplicar la actualización.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Could not apply the update.')).toBeInTheDocument();
+    window.localStorage.clear();
   });
 });

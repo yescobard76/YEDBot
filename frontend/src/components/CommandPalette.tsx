@@ -137,7 +137,7 @@ export default function CommandPalette({
         icon: 'pause',
         keywords: botKeywords,
         run: () => {
-          void act(() => api.bot('pause'), t('Bot pausado'));
+          void act(() => api.bot('pause'), 'Bot pausado');
         },
       });
     } else {
@@ -150,7 +150,7 @@ export default function CommandPalette({
         run: () => {
           void act(
             () => api.bot(paused ? 'resume' : 'start'),
-            paused ? t('Bot reanudado') : t('Bot iniciado'),
+            paused ? 'Bot reanudado' : 'Bot iniciado',
           );
         },
       });
@@ -163,7 +163,7 @@ export default function CommandPalette({
         icon: 'stop',
         keywords: botKeywords,
         run: () => {
-          void act(() => api.bot('stop'), t('Bot detenido'));
+          void act(() => api.bot('stop'), 'Bot detenido');
         },
       });
     }

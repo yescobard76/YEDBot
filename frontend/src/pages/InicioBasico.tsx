@@ -116,7 +116,7 @@ export default function InicioBasico() {
         </div>
         <div className="basic-head-actions">
           {running ? (
-            <button type="button" className="btn" onClick={() => act(() => api.bot('pause'), t('Bot pausado'))}>
+            <button type="button" className="btn" onClick={() => act(() => api.bot('pause'), 'Bot pausado')}>
               <Icon name="pause" size={14} /> {t('Pausar')}
             </button>
           ) : (
@@ -124,12 +124,12 @@ export default function InicioBasico() {
               ref={startRef}
               type="button"
               className="btn primary"
-              onClick={() => act(() => api.bot(paused ? 'resume' : 'start'), paused ? t('Bot reanudado') : t('Bot iniciado'))}
+              onClick={() => act(() => api.bot(paused ? 'resume' : 'start'), paused ? 'Bot reanudado' : 'Bot iniciado')}
             >
               <Icon name="play" size={14} /> {paused ? t('Reanudar') : t('Empezar')}
             </button>
           )}
-          <button type="button" className="btn danger" onClick={() => act(() => api.bot('stop'), t('Bot detenido'))} disabled={!running && !paused}>
+          <button type="button" className="btn danger" onClick={() => act(() => api.bot('stop'), 'Bot detenido')} disabled={!running && !paused}>
             <Icon name="stop" size={13} /> {t('Detener')}
           </button>
         </div>

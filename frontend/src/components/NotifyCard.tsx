@@ -4,7 +4,7 @@ import type { NotifyConfigInput, NotifyEventKind, NotifyStatus, NotifyTestResult
 import { Icon } from '../icons';
 import { Card, Pill, Toggle } from './ui';
 import { useI18n } from '../i18n';
-import { translateServerMessage } from '../serverMessages';
+import { renderUiMessage, uiKey, uiServer, type UiMessage } from '../uiMessage';
 
 type Provider = 'off' | 'telegram' | 'ntfy';
 
@@ -53,7 +53,7 @@ export default function NotifyCard() {
   const urlId = useId();
   const ntfyTokenId = useId();
   const [status, setStatus] = useState<NotifyStatus | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<UiMessage | null>(null);
   const [provider, setProvider] = useState<Provider>('off');
   const [token, setToken] = useState('');
   const [chat, setChat] = useState('');
@@ -61,7 +61,7 @@ export default function NotifyCard() {
   const [ntfyToken, setNtfyToken] = useState('');
   const [events, setEvents] = useState<NotifyEventKind[]>(ALL_EVENTS);
   const [busy, setBusy] = useState<'save' | 'test' | null>(null);
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: UiMessage } | null>(null);
 
   const applyStatus = (next: NotifyStatus) => {
     setStatus(next);
@@ -84,7 +84,7 @@ export default function NotifyCard() {
       .notifyStatus()
       .then(applyStatus)
       .catch((e: any) =>
-        setLoadError(e?.message || t('No se pudo cargar el estado de las notificaciones')),
+        setLoadError(uiServer(e?.message, 'No se pudo cargar el estado de las notificaciones')),
       );
   };
 
@@ -107,9 +107,9 @@ export default function NotifyCard() {
     try {
       const res = await api.saveNotifyConfig(payload());
       applyStatus(res.status);
-      setFeedback({ ok: true, text: res.message || t('Notificaciones guardadas.') });
+      setFeedback({ ok: true, message: uiServer(res.message, 'Notificaciones guardadas.') });
     } catch (e: any) {
-      setFeedback({ ok: false, text: e?.message || t('No se pudieron guardar las notificaciones.') });
+      setFeedback({ ok: false, message: uiServer(e?.message, 'No se pudieron guardar las notificaciones.') });
     } finally {
       setBusy(null);
     }
@@ -117,7 +117,7 @@ export default function NotifyCard() {
 
   const test = async () => {
     if (provider === 'off') {
-      setFeedback({ ok: false, text: t('Elige Telegram o ntfy para probar.') });
+      setFeedback({ ok: false, message: uiKey('Elige Telegram o ntfy para probar.') });
       return;
     }
     setBusy('test');
@@ -127,15 +127,15 @@ export default function NotifyCard() {
       applyStatus(saved.status);
       const res: NotifyTestResult = await api.testNotify();
       if (res.ok) {
-        setFeedback({ ok: true, text: res.message || t('Mensaje de prueba enviado.') });
+        setFeedback({ ok: true, message: uiServer(res.message, 'Mensaje de prueba enviado.') });
       } else {
         setFeedback({
           ok: false,
-          text: res.error || res.message || t('No se pudo enviar el mensaje de prueba.'),
+          message: uiServer(res.error || res.message, 'No se pudo enviar el mensaje de prueba.'),
         });
       }
     } catch (e: any) {
-      setFeedback({ ok: false, text: e?.message || t('No se pudo enviar el mensaje de prueba.') });
+      setFeedback({ ok: false, message: uiServer(e?.message, 'No se pudo enviar el mensaje de prueba.') });
     } finally {
       setBusy(null);
     }
@@ -152,7 +152,7 @@ export default function NotifyCard() {
           <div className="banner danger" role="alert">
             <Icon name="alert" size={15} />
             <div>
-              {translateServerMessage(loadError, lang)}
+              {renderUiMessage(loadError, lang, t)}
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn sm" onClick={load}>
                   {t('Reintentar')}
@@ -328,7 +328,7 @@ export default function NotifyCard() {
           style={{ marginTop: 10 }}
         >
           <Icon name={feedback.ok ? 'check' : 'alert'} size={15} />
-          <div>{translateServerMessage(feedback.text, lang)}</div>
+          <div>{renderUiMessage(feedback.message, lang, t)}</div>
         </div>
       )}
 
