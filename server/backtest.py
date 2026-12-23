@@ -14,6 +14,7 @@ import time
 import uuid
 from collections import Counter
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -293,16 +294,22 @@ def _validate_days(days: int) -> int:
     return days
 
 
-def _code_provenance() -> dict[str, Any]:
-    """Identidad del árbol de código ejecutado, con el mismo algoritmo del preflight."""
+@lru_cache(maxsize=1)
+def _code_provenance_cached() -> tuple[str, str, int, tuple[str, ...]]:
     from .confirmatory import CODE_HASH_ALGORITHM, compute_code_hash
 
     roots = [path for path in (BASE_DIR / "server", BASE_DIR / "tests") if path.exists()]
     sha256, files = compute_code_hash(BASE_DIR, roots)
+    return sha256, CODE_HASH_ALGORITHM, files, tuple(path.name for path in roots)
+
+
+def _code_provenance() -> dict[str, Any]:
+    """Identidad del árbol de código ejecutado, con el mismo algoritmo del preflight."""
+    sha256, algorithm, files, roots = _code_provenance_cached()
     return {
         "sha256": sha256,
-        "algorithm": CODE_HASH_ALGORITHM,
-        "roots": [path.name for path in roots],
+        "algorithm": algorithm,
+        "roots": list(roots),
         "files": files,
     }
 
@@ -386,7 +393,9 @@ def prepare_dataset(
         by_day: dict[date, dict[str, list[Bar]]] = {}
         for tick in dataset.bars:
             day = et_date(tick["NQ"].ts)
-            bucket = by_day.setdefault(day, {s: [] for s in REQUIRED_SYMBOLS})
+            bucket = by_day.get(day)
+            if bucket is None:
+                bucket = by_day[day] = {s: [] for s in REQUIRED_SYMBOLS}
             for symbol in REQUIRED_SYMBOLS:
                 bucket[symbol].append(tick[symbol])
         all_sessions = [(day, data) for day, data in sorted(by_day.items()) if data["NQ"]]
@@ -649,28 +658,36 @@ def _simulate(
     funnel = FunnelRecorder(settings)
     equity = settings.risk.initial_capital
     trades: list[dict] = []
-    recorded: set[str] = set()
+    processed_trades = 0
     equity_points: list[dict] = []
     day_records: list[dict] = []
     stop_cap_days: set[str] = set()
     no_stop_days: set[str] = set()
     qty_zero_days: set[str] = set()
+    contracts_by_session = dataset.get("contracts_by_session") or {}
+    expiry_by_session = dataset.get("expiry_by_session") or {}
+    timezone = settings.orb.timezone
+    orb_end_minute = hm_to_minutes(settings.orb.end)
+    trade_window_end_minute = hm_to_minutes(settings.risk.trade_window_end)
+    close_at_session_end = settings.risk.close_at_session_end
+    session_close_time = settings.risk.session_close_time
+    max_trades_per_day = settings.risk.max_trades_per_day
 
     def collect(day_pnl: list[float], day_trades: list[int]) -> None:
-        nonlocal equity
-        for trade in execution.closed_trades:
-            if trade.id in recorded:
-                continue
-            recorded.add(trade.id)
+        nonlocal equity, processed_trades
+        closed = execution.closed_trades
+        while processed_trades < len(closed):
+            trade = closed[processed_trades]
+            processed_trades += 1
             trade_dict = trade.as_dict()
             if source == "csv":
-                active = (dataset.get("contracts_by_session") or {}).get(
+                active = contracts_by_session.get(
                     et_date(trade.entry_ts).isoformat(), {}
                 )
                 contract = active.get("MNQ")
                 if contract:
                     trade_dict["contract"] = contract
-                    trade_dict["expiry"] = (dataset.get("expiry_by_session") or {}).get(
+                    trade_dict["expiry"] = expiry_by_session.get(
                         et_date(trade.entry_ts).isoformat(), {}
                     ).get("MNQ")
                     trade_dict.setdefault("meta", {})["contract"] = contract
@@ -697,7 +714,7 @@ def _simulate(
         seen: set[str] = set()
 
         for i, nq_bar in enumerate(nq_all):
-            mnq_bar, es_bar = mnq_all[i], es_all[i]
+            mnq_bar = mnq_all[i]
             before = len(execution.closed_trades)
             execution.on_bar(mnq_bar)
             collect(day_pnl, day_trades)
@@ -706,20 +723,20 @@ def _simulate(
                 losses[0] = losses[0] + 1 if execution.closed_trades[-1].pnl < 0 else 0
 
             if (
-                settings.risk.close_at_session_end
+                close_at_session_end
                 and execution.position
-                and et_hm(nq_bar.ts, settings.orb.timezone) >= settings.risk.session_close_time
+                and et_hm(nq_bar.ts, timezone) >= session_close_time
             ):
                 execution.close(mnq_bar.close, nq_bar.ts + 60, "session_close")
                 collect(day_pnl, day_trades)
 
             if execution.position or execution.pending_entry:
                 continue
-            if day_trades[0] >= settings.risk.max_trades_per_day:
+            if day_trades[0] >= max_trades_per_day:
                 continue
             ts = nq_bar.ts + 60
-            minute = et_minutes(ts, settings.orb.timezone)
-            if minute < hm_to_minutes(settings.orb.end) or minute > hm_to_minutes(settings.risk.trade_window_end):
+            minute = et_minutes(ts, timezone)
+            if minute < orb_end_minute or minute > trade_window_end_minute:
                 continue
             if i + 1 >= len(nq_all):
                 continue
@@ -754,12 +771,12 @@ def _simulate(
                 continue
             signal.qty = decision.qty
             signal.risk_amount = decision.risk_amount
-            active = (dataset.get("contracts_by_session") or {}).get(
+            active = contracts_by_session.get(
                 et_date(nq_bar.ts).isoformat(), {}
             )
             if active.get("MNQ"):
                 signal.meta["contract"] = active["MNQ"]
-                signal.meta["expiry"] = (dataset.get("expiry_by_session") or {}).get(
+                signal.meta["expiry"] = expiry_by_session.get(
                     et_date(nq_bar.ts).isoformat(), {}
                 ).get("MNQ")
             execution.arm(signal)

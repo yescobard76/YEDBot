@@ -10,23 +10,29 @@ from __future__ import annotations
 import math
 import time
 import uuid
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Protocol
 
-from .config import Settings
+from .config import BASE_DIR, Settings
 from .models import Order, Position, Signal, TradeRecord
+from .news_filter import CALENDAR_TIMEZONE, STATE_BLOCKED, NewsCalendar, in_quarantine
 from .risk import RiskManager
-from .timeutil import et_minutes, hm_to_minutes
+from .timeutil import et_minutes, hm_to_minutes, local_dt
 
 
 def pos_label(direction: str) -> str:
     return "larga" if direction == "long" else "corta"
 
 
+class EmitFn(Protocol):
+    def __call__(self, level: str, category: str, message: str, data: dict | None = None, /) -> None: ...
+
+
 class ExecutionEngine:
     def __init__(
         self,
         settings: Settings,
-        emit: Callable[[str, str, str, dict | None], None] | None = None,
+        emit: EmitFn | None = None,
         mode: str = "paper",
         equity_source: Callable[[], float] | None = None,
     ) -> None:
@@ -35,6 +41,7 @@ class ExecutionEngine:
         self.mode = mode
         self.equity_source = equity_source
         self._risk = RiskManager(settings)
+        self._news = self._load_news(settings)
         # M2: en paper/live el sizing al fill exige la equity real de la
         # cuenta. Reconstruirla con los trades de la sesión infravalora el
         # capital tras un reinicio y dimensiona de más.
@@ -61,10 +68,37 @@ class ExecutionEngine:
     def tick(self) -> float:
         return self.settings.execution.tick_size
 
-    def _slip(self) -> float:
-        """Slippage adverso efectivo, acotado por ``max_slippage_ticks``."""
+    @staticmethod
+    def _load_news(settings: Settings) -> NewsCalendar | None:
+        if not (settings.news.filter_enabled or settings.news.slippage_extra_ticks > 0):
+            return None
+        path = Path(settings.news.calendar_path)
+        if not path.is_absolute():
+            path = BASE_DIR / path
+        return NewsCalendar.from_csv(path)
+
+    def set_settings(self, settings: Settings, news: NewsCalendar | None = None) -> None:
+        self.settings = settings
+        self._news = news if news is not None else self._load_news(settings)
+
+    def _news_blocked(self, ts: int) -> bool:
+        if self._news is None or not self.settings.news.filter_enabled:
+            return False
+        moment = local_dt(ts, CALENDAR_TIMEZONE)
+        decision = self._news.decision(moment.date(), enabled=True)
+        if decision.state == STATE_BLOCKED:
+            return True
+        return in_quarantine(moment, decision)
+
+    def _slip(self, ts: int | None = None) -> float:
+        """Adverse slippage, capped by ``max_slippage_ticks``."""
         ecfg = self.settings.execution
-        return min(ecfg.slippage_ticks, ecfg.max_slippage_ticks) * self.tick
+        ticks = min(ecfg.slippage_ticks, ecfg.max_slippage_ticks)
+        if ts is not None and self._news is not None:
+            moment = local_dt(ts, CALENDAR_TIMEZONE)
+            if self._news.in_window(moment.date(), moment.time()):
+                ticks = min(ticks + self.settings.news.slippage_extra_ticks, ecfg.max_slippage_ticks)
+        return ticks * self.tick
 
     def ambiguous_report(self) -> dict:
         """Informe auditable de velas donde se tocaron SL y TP a la vez."""
@@ -172,6 +206,8 @@ class ExecutionEngine:
                 self._cancel_pending_entry(
                     "entrada pendiente al entrar en la ventana de exclusión"
                 )
+        if self.pending_entry is not None and self._news_blocked(bar.ts):
+            self._cancel_pending_entry("entrada en ventana de noticia")
         if self.pending_entry is not None and bar.ts >= self.pending_entry.ts:
             self._fill_entry(bar)
         if self.position is not None:
@@ -180,7 +216,7 @@ class ExecutionEngine:
     def _fill_entry(self, bar) -> None:
         sig = self.pending_entry
         assert sig is not None
-        slip = self._slip()
+        slip = self._slip(bar.ts)
         base = bar.open if self.settings.execution.fill_model == "next_open" else sig.entry_price
         price = base + slip if sig.direction == "long" else base - slip
         price = round(price / self.tick) * self.tick
@@ -349,14 +385,14 @@ class ExecutionEngine:
     def _stop_exit_price(self, pos, bar, gap_stop: bool) -> float:
         """Stop market: si la vela abre más allá del stop, el fill es al open."""
         base = bar.open if gap_stop else pos.stop
-        price = base - self._slip() if pos.direction == "long" else base + self._slip()
+        price = base - self._slip(bar.ts) if pos.direction == "long" else base + self._slip(bar.ts)
         return round(price / self.tick) * self.tick
 
     def _target_exit_price(self, pos, bar, gap_target: bool) -> float:
         """Take profit: descuento adverso al target; un gap favorable es mejora."""
         if gap_target:
             return round(bar.open / self.tick) * self.tick
-        price = pos.target - self._slip() if pos.direction == "long" else pos.target + self._slip()
+        price = pos.target - self._slip(bar.ts) if pos.direction == "long" else pos.target + self._slip(bar.ts)
         return round(price / self.tick) * self.tick
 
     def _update_excursions(self, pos, bar) -> None:

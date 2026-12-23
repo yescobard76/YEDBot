@@ -6,21 +6,26 @@ import HistoryPage from './HistoryPage';
 
 const mocks = vi.hoisted(() => ({
   trades: vi.fn(),
+  exportTrades: vi.fn(),
   weeklyReview: vi.fn(),
   updateJournal: vi.fn(),
+  saveBlob: vi.fn(),
+  act: vi.fn((fn: () => Promise<unknown>) => fn()),
   snap: null as ReturnType<typeof makeSnapshot> | null,
 }));
 
 vi.mock('../api', () => ({
   api: {
     trades: mocks.trades,
+    exportTrades: mocks.exportTrades,
     weeklyReview: mocks.weeklyReview,
     updateJournal: mocks.updateJournal,
   },
+  saveBlob: mocks.saveBlob,
 }));
 
 vi.mock('../store', () => ({
-  useApp: () => ({ snap: mocks.snap }),
+  useApp: () => ({ snap: mocks.snap, act: mocks.act }),
 }));
 
 mocks.snap = makeSnapshot();
@@ -28,8 +33,11 @@ mocks.snap = makeSnapshot();
 describe('HistoryPage', () => {
   beforeEach(() => {
     mocks.trades.mockReset();
+    mocks.exportTrades.mockReset();
     mocks.weeklyReview.mockReset();
     mocks.updateJournal.mockReset();
+    mocks.saveBlob.mockReset();
+    mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
     mocks.trades.mockResolvedValue({
       items: [makeTrade()],
       total: 1,
@@ -65,10 +73,11 @@ describe('HistoryPage', () => {
         offset: 0,
       }),
     );
-    expect(screen.getByRole('link', { name: /Exportar CSV/ })).toHaveAttribute(
-      'href',
-      '/api/trades/export.csv?period=all&direction=long',
+    fireEvent.click(screen.getByRole('button', { name: /Exportar CSV/ }));
+    await waitFor(() =>
+      expect(mocks.exportTrades).toHaveBeenCalledWith({ period: 'all', direction: 'long' }),
     );
+    expect(mocks.saveBlob).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
 
@@ -232,5 +241,19 @@ describe('HistoryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar diario' }));
 
     expect(await screen.findByText('No se pudo guardar')).toBeInTheDocument();
+  });
+
+  it('opens the detail with the keyboard and closes it with Escape', async () => {
+    render(<HistoryPage />);
+    const pnl = await screen.findByText('+$200.00');
+    const row = pnl.closest('tr')!;
+    expect(row).toHaveAttribute('tabindex', '0');
+
+    row.focus();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(screen.getByText('Detalle de la operación')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText('Detalle de la operación')).not.toBeInTheDocument();
   });
 });

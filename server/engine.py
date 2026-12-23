@@ -835,14 +835,19 @@ class TradingEngine:
                 candidate = build_feed(new)
             except Exception as exc:  # noqa: BLE001
                 return False, f"Configuración no aplicada: {exc}"
+        try:
+            new_strategy = ORBStrategy(new)
+            new_news = ExecutionEngine._load_news(new)
+        except Exception as exc:  # noqa: BLE001
+            return False, f"Configuración inválida: {exc}"
         prop_changed = new.prop != self.settings.prop
         self.settings = new
-        self.execution.settings = new
+        self.execution.set_settings(new, new_news)
         self.risk.settings = new
         if prop_changed:
             self.risk.prop_reset()
             self._prop_closed_day = None
-        self.strategy = ORBStrategy(new)
+        self.strategy = new_strategy
         save_settings(new)
         self.config_sha256 = self._config_file_sha256()
         if candidate is not None:

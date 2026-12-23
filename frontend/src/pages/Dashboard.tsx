@@ -88,7 +88,7 @@ export default function Dashboard() {
       </div>
 
       <div className="section-title" style={{ marginTop: 0 }}>
-                  Rendimiento histórico
+        Rendimiento histórico
         <span className="muted" style={{ fontWeight: 400, marginLeft: 6 }}>
           · todas las configuraciones, incluidas las anteriores; la actual va en «Paper actual»
         </span>
@@ -265,7 +265,11 @@ export default function Dashboard() {
                 </table>
                 </div>
               ) : (
-                <Empty title="Sin posiciones abiertas" text="La gestión de SL/TP se supervisa en tiempo real." icon="trades" />
+                <Empty
+                  title="Sin posiciones abiertas"
+                  text="Cuando el bot abra una operación verás aquí su entrada, stop y objetivo."
+                  icon="trades"
+                />
               )}
             </Card>
 
@@ -293,7 +297,11 @@ export default function Dashboard() {
                 </table>
                 </div>
               ) : (
-                <Empty title="Sin operaciones cerradas" text="El registro aparecerá aquí con P&L y R." icon="history" />
+                <Empty
+                  title="Sin operaciones cerradas"
+                  text="Cuando el bot cierre la primera, aparecerá aquí con su resultado y su R."
+                  icon="history"
+                />
               )}
             </Card>
 
@@ -306,7 +314,7 @@ export default function Dashboard() {
                   {equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}
                 </>
               ) : (
-                <Empty title="Curva vacía" text="Se dibuja al cerrar operaciones." />
+                <Empty title="Curva vacía" text="Se dibuja cuando el bot cierra su primera operación." />
               )}
             </Card>
           </div>

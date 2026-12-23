@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from server.config import Settings
 from server.experiments import config_sha256
 from server.forward import identity, paths
 from server.forward.capture import (
@@ -28,7 +29,6 @@ from server.forward.ledger import Ledger, LedgerError, read_records, verify_chai
 from server.forward.loader import ForwardIntegrityError, load_strict
 from server.forward.panel import build_app, summarize_window
 from server.forward.session import SessionError, close_session
-from server.config import Settings
 from server.timeutil import timestamp_for
 
 WINDOW = "TEST-FORWARD-HARNESS"
@@ -370,7 +370,7 @@ def test_capture_loader_fails_on_tampered_stream(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _make_window(tmp_path, monkeypatch)
-    manifest = init_capture(window_id=WINDOW, root=tmp_path)
+    init_capture(window_id=WINDOW, root=tmp_path)
     assert load_manifest_strict(window_id=WINDOW, root=tmp_path)["status"] == "skeleton_awaiting_capture"
 
     trades = tmp_path / WINDOW / "capture" / "arms" / ARM / "trades.jsonl"

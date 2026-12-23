@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api';
-import { Card, Empty, Gauge, Metric, Modal, Pill } from '../components/ui';
+import { Card, Empty, Gauge, Metric, Modal, Pill, SkeletonRows } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { Trade } from '../types';
@@ -10,15 +10,19 @@ export default function TradesPage() {
   const { snap, act } = useApp();
   const [tab, setTab] = useState<'positions' | 'orders' | 'closed'>('positions');
   const [closed, setClosed] = useState<Trade[]>([]);
+  const [closedLoading, setClosedLoading] = useState(true);
   const [confirm, setConfirm] = useState<null | 'close' | 'cancel'>(null);
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [reason, setReason] = useState('Intervención manual del operador');
   const [closeOnEmergency, setCloseOnEmergency] = useState(true);
+  const reasonId = useId();
 
   useEffect(() => {
+    setClosedLoading(true);
     api.trades({ period: 'today', limit: 100 })
       .then((res) => setClosed(res.items || []))
-      .catch(() => setClosed([]));
+      .catch(() => setClosed([]))
+      .finally(() => setClosedLoading(false));
   }, [snap?.recent_trades.length, snap?.position?.id]);
 
   if (!snap) return null;
@@ -44,17 +48,17 @@ export default function TradesPage() {
           <p className="page-sub">Posiciones, órdenes y controles de riesgo del motor.</p>
         </div>
         <div className="page-actions">
-          <button className="btn" onClick={() => act(() => api.bot(botAction))}>
+          <button type="button" className="btn" onClick={() => act(() => api.bot(botAction))}>
             <Icon name={running ? 'pause' : 'play'} size={13} />
             {botLabel}
           </button>
-          <button className="btn" onClick={() => setConfirm('cancel')}>
+          <button type="button" className="btn" onClick={() => setConfirm('cancel')}>
             <Icon name="close" size={13} /> Cancelar órdenes
           </button>
-          <button className="btn success" disabled={!pos} onClick={() => setConfirm('close')}>
+          <button type="button" className="btn success" disabled={!pos} onClick={() => setConfirm('close')}>
             <Icon name="check" size={13} /> Cerrar posición
           </button>
-          <button className="btn danger" onClick={() => setEmergencyOpen(true)}>
+          <button type="button" className="btn danger" onClick={() => setEmergencyOpen(true)}>
             <Icon name="shield" size={13} /> Parada de emergencia
           </button>
         </div>
@@ -124,27 +128,27 @@ export default function TradesPage() {
           <div className="vstack" style={{ gap: 8 }}>
             {risk.emergency ? (
               <>
-                <div className="banner danger"><Icon name="shield" size={14} /><div>Emergencia activa: {risk.emergency_reason}</div></div>
-                <button className="btn success block" onClick={() => act(() => api.clearEmergency())}>Desactivar parada de emergencia</button>
+                <div className="banner danger" role="alert"><Icon name="shield" size={14} /><div>Emergencia activa: {risk.emergency_reason}</div></div>
+                <button type="button" className="btn success block" onClick={() => act(() => api.clearEmergency())}>Desactivar parada de emergencia</button>
               </>
             ) : (
               <div className="banner info"><Icon name="shield" size={14} /><div>La parada de emergencia bloquea entradas, cancela órdenes y permite cerrar posiciones.</div></div>
             )}
-            <button className="btn block" disabled={!pos} onClick={() => setConfirm('close')}><Icon name="close" size={13} /> Cerrar posición al mercado</button>
-            <button className="btn block" onClick={() => setConfirm('cancel')}><Icon name="x" size={13} /> Cancelar órdenes pendientes</button>
+            <button type="button" className="btn block" disabled={!pos} onClick={() => setConfirm('close')}><Icon name="close" size={13} /> Cerrar posición al mercado</button>
+            <button type="button" className="btn block" onClick={() => setConfirm('cancel')}><Icon name="x" size={13} /> Cancelar órdenes pendientes</button>
           </div>
         </Card>
       </div>
 
       <Card noBody>
-        <div className="tab-row">
-          <button className={`tab ${tab === 'positions' ? 'active' : ''}`} onClick={() => setTab('positions')}>
+        <div className="tab-row" role="group" aria-label="Vistas de operaciones">
+          <button type="button" className={`tab ${tab === 'positions' ? 'active' : ''}`} aria-pressed={tab === 'positions'} onClick={() => setTab('positions')}>
             Posiciones abiertas <span className="count">{pos ? 1 : 0}</span>
           </button>
-          <button className={`tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
+          <button type="button" className={`tab ${tab === 'orders' ? 'active' : ''}`} aria-pressed={tab === 'orders'} onClick={() => setTab('orders')}>
             Órdenes pendientes <span className="count">{orders.filter((o) => o.status === 'pending').length}</span>
           </button>
-          <button className={`tab ${tab === 'closed' ? 'active' : ''}`} onClick={() => setTab('closed')}>
+          <button type="button" className={`tab ${tab === 'closed' ? 'active' : ''}`} aria-pressed={tab === 'closed'} onClick={() => setTab('closed')}>
             Operaciones cerradas <span className="count">{closed.length}</span>
           </button>
         </div>
@@ -177,7 +181,7 @@ export default function TradesPage() {
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin posiciones abiertas" text="El motor no tiene exposición al mercado en este momento." icon="trades" />
+              <Empty title="Sin posiciones abiertas" text="Cuando el bot abra una operación, aparecerá aquí con su stop y objetivo." icon="trades" />
             )}
           </div>
         )}
@@ -205,14 +209,16 @@ export default function TradesPage() {
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin órdenes" text="Las órdenes de entrada y los brackets SL/TP aparecerán aquí." icon="trades" />
+              <Empty title="Sin órdenes" text="Cuando el bot envíe una orden, la verás aquí con su estado." icon="trades" />
             )}
           </div>
         )}
 
         {tab === 'closed' && (
           <div className="table-wrap">
-            {closed.length ? (
+            {closedLoading ? (
+              <SkeletonRows rows={4} label="Cargando operaciones cerradas…" />
+            ) : closed.length ? (
               <table className="table">
                 <thead>
                   <tr><th>Fecha y hora (ET)</th><th>Dirección</th><th>Cantidad</th><th>Entrada</th><th>Salida</th><th>SL</th><th>TP</th><th>Resultado</th><th>R</th><th>Motivo</th><th>Duración</th></tr>
@@ -239,7 +245,7 @@ export default function TradesPage() {
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin operaciones cerradas hoy" text="Las operaciones del día aparecerán aquí al ejecutarse." icon="history" />
+              <Empty title="Sin operaciones cerradas hoy" text="Cuando el bot cierre una operación hoy, aparecerá aquí." icon="history" />
             )}
           </div>
         )}
@@ -251,8 +257,9 @@ export default function TradesPage() {
         onClose={() => setConfirm(null)}
         footer={
           <>
-            <button className="btn ghost" onClick={() => setConfirm(null)}>Cancelar</button>
+            <button type="button" className="btn ghost" onClick={() => setConfirm(null)}>Cancelar</button>
             <button
+              type="button"
               className="btn danger"
               onClick={async () => {
                 const action = confirm;
@@ -279,8 +286,9 @@ export default function TradesPage() {
         onClose={() => setEmergencyOpen(false)}
         footer={
           <>
-            <button className="btn ghost" onClick={() => setEmergencyOpen(false)}>Cancelar</button>
+            <button type="button" className="btn ghost" onClick={() => setEmergencyOpen(false)}>Cancelar</button>
             <button
+              type="button"
               className="btn danger"
               onClick={async () => {
                 setEmergencyOpen(false);
@@ -297,8 +305,8 @@ export default function TradesPage() {
           <div>Bloquea nuevas entradas, cancela órdenes pendientes y registra el motivo en la consola de eventos.</div>
         </div>
         <div className="field">
-          <label>Motivo de la intervención</label>
-          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe el motivo" />
+          <label htmlFor={reasonId}>Motivo de la intervención</label>
+          <input id={reasonId} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe el motivo" />
         </div>
         <label className="hstack" style={{ fontSize: 11.5, color: '#9aa9bd' }}>
           <input type="checkbox" checked={closeOnEmergency} onChange={(e) => setCloseOnEmergency(e.target.checked)} />

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
+import ShortcutsHelp, { shortcutsForMode } from './components/ShortcutsHelp';
+import { AlertToasts } from './alerts';
 import { useApp } from './store';
 import { BASIC_PAGES, useUIMode } from './mode';
 import { Icon } from './icons';
@@ -15,6 +17,7 @@ import StatsPage from './pages/StatsPage';
 import ConfigPage from './pages/ConfigPage';
 import ConsolePage from './pages/ConsolePage';
 import { Loading } from './components/ui';
+import LoginScreen from './components/LoginScreen';
 
 export type PageKey = 'inicio' | 'grafico' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola';
 
@@ -37,7 +40,8 @@ const BASIC_PAGES_UI: Partial<Record<PageKey, React.ComponentType>> = {
 
 export default function App() {
   const [page, setPage] = useState<PageKey>('inicio');
-  const { snap, toast, dismissToast, error, refresh } = useApp();
+  const [helpOpen, setHelpOpen] = useState(false);
+  const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
   const { mode } = useUIMode();
 
   // Al pasar a Básico, si la página actual es solo de avanzado, volvemos al inicio.
@@ -47,14 +51,42 @@ export default function App() {
     }
   }, [mode, page]);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
+      if (event.key === '?') {
+        if (dialogOpen && !helpOpen) return;
+        event.preventDefault();
+        setHelpOpen((open) => !open);
+        return;
+      }
+      if (dialogOpen) return;
+      const shortcut = shortcutsForMode(mode).find((item) => item.key === event.key);
+      if (shortcut) {
+        event.preventDefault();
+        setPage(shortcut.page);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, helpOpen]);
+
+  if (authRequired) {
+    return <LoginScreen onLogin={login} />;
+  }
+
   if (!snap) {
     if (!error) return <Loading />;
     return (
-      <div className="loading-screen" style={{ padding: 24, textAlign: 'center' }}>
-        <Icon name="alert" size={26} />
+      <div className="error-screen" role="alert">
+        <span className="error-icon"><Icon name="alert" size={24} /></span>
         <strong>No se pudo conectar con el motor</strong>
         <span>{error}</span>
-        <button className="btn primary" onClick={() => refresh()}>
+        <span className="muted">Revisa que el motor esté encendido y vuelve a intentar.</span>
+        <button type="button" className="btn primary" onClick={() => refresh()}>
           <Icon name="refresh" size={14} /> Reintentar
         </button>
       </div>
@@ -65,11 +97,12 @@ export default function App() {
 
   return (
     <div className={`app mode-${mode}`}>
+      <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <Sidebar page={page} onNavigate={setPage} />
       <div className="main">
-        <TopBar />
+        <TopBar onOpenHelp={() => setHelpOpen(true)} />
         {snap.mode === 'live' && (
-          <div className="banner danger" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
+          <div className="banner danger" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
             <Icon name="alert" size={15} />
             <div>
               <strong>MODO LIVE — DINERO REAL.</strong> Cada orden se envía al broker configurado. Verifica límites de riesgo y
@@ -78,7 +111,7 @@ export default function App() {
           </div>
         )}
         {emergency && (
-          <div className="banner danger" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
+          <div className="banner danger" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
             <Icon name="shield" size={15} />
             <div>
               <strong>PARADA DE EMERGENCIA ACTIVA.</strong> {snap.risk.emergency_reason || 'Intervención manual'} — nuevas entradas
@@ -86,26 +119,38 @@ export default function App() {
             </div>
           </div>
         )}
-        <main className="content">
+        <main className="content" id="contenido" tabIndex={-1}>
           {error && (
-            <div className="banner warn" style={{ marginBottom: 12 }}>
+            <div className="banner warn" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={15} />
               <div style={{ flex: 1 }}>
                 <strong>Sin conexión con el motor.</strong> {error}
               </div>
-              <button className="btn sm" onClick={() => refresh()}>
+              <button type="button" className="btn sm" onClick={() => refresh()}>
                 Reintentar
               </button>
             </div>
           )}
-          <Page />
+          <div className="page-transition" key={page}>
+            <Page />
+          </div>
         </main>
       </div>
+      <ShortcutsHelp open={helpOpen} mode={mode} onClose={() => setHelpOpen(false)} />
+      <AlertToasts />
       {toast && (
-        <div className={`toast ${toast.kind}`} onClick={dismissToast}>
+        <div key={toast.id} className={`toast ${toast.kind}`} role="status" aria-live="polite" onClick={dismissToast}>
           <Icon name={toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'alert'} size={15} />
           <div>{toast.text}</div>
-          <button className="btn ghost icon" style={{ padding: 2, width: 20, height: 20 }} onClick={dismissToast}>
+          <button
+            type="button"
+            className="btn ghost icon toast-close"
+            aria-label="Cerrar aviso"
+            onClick={(event) => {
+              event.stopPropagation();
+              dismissToast();
+            }}
+          >
             <Icon name="close" size={12} />
           </button>
         </div>

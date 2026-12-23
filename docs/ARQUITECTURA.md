@@ -32,6 +32,9 @@
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+La interfaz tiene dos vistas: **Básico** (Inicio, Operaciones e Historial simplificados) y
+**Avanzado** (las 7 pantallas).
+
 ## 2. Flujo de una vela
 
 1. `MarketFeed.next_tick()` entrega `{MNQ, NQ, ES}` alineados por timestamp.
@@ -102,4 +105,4 @@ inventado. Los brackets SL/TP se reconstruyen desde la posición guardada.
 2. Adaptador de ejecución con reconciliación de posiciones del broker.
 3. Migración de `Store` a PostgreSQL manteniendo la interfaz.
 4. Walk-forward automático con ventanas de entrenamiento/validación/prueba.
-5. Alertas externas y exportación de métricas.
+5. Exportación de métricas (las alertas externas ya están en [`OPS.md`](OPS.md)).

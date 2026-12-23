@@ -65,10 +65,10 @@ def _easter(year: int) -> date:
     h = (19 * a + b - d - g + 15) % 30
     i = c // 4
     k = c % 4
-    l = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * l) // 451
-    month = (h + l - 7 * m + 114) // 31
-    day = ((h + l - 7 * m + 114) % 31) + 1
+    ell = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * ell) // 451
+    month = (h + ell - 7 * m + 114) // 31
+    day = ((h + ell - 7 * m + 114) % 31) + 1
     return date(year, month, day)
 
 
@@ -189,6 +189,8 @@ def validate_sessions(
             trading
             and in_window
             and missing
+            and first_in_window is not None
+            and last_in_window is not None
             and first_in_window == expected[0]
             and last_in_window < expected[-1]
             and all(ts > last_in_window for ts in missing)
@@ -196,6 +198,7 @@ def validate_sessions(
         unexpected_early_close = bool(
             trailing_missing
             and or_present == len(or_expected)
+            and last_in_window is not None
             and expected[-1] - last_in_window >= EARLY_CLOSE_MIN_GAP
         )
         session = {

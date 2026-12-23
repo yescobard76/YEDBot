@@ -12,6 +12,8 @@ Esto evita que un pivote intermedio superficial oculte un barrido real.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
+
 from ..config import SMTConfig
 from ..models import Bar, Divergence, Pivot
 
@@ -20,21 +22,65 @@ def find_pivots(bars: list[Bar], depth: int, kind: str) -> list[Pivot]:
     out: list[Pivot] = []
     n = len(bars)
     for i in range(depth, n - depth):
-        left = bars[i - depth:i]
-        right = bars[i + 1:i + depth + 1]
         # Lado izquierdo estricto, derecho no estricto: los dobles suelos/techos
         # son pivotes válidos y la confirmación ocurre exactamente d velas después.
         if kind == "low":
-            if all(bars[i].low < b.low for b in left) and all(bars[i].low <= b.low for b in right):
-                out.append(Pivot(i, bars[i].ts, bars[i].low, "low", i + depth))
+            price = bars[i].low
+            ok = True
+            for j in range(i - depth, i):
+                if bars[j].low <= price:
+                    ok = False
+                    break
+            if ok:
+                for j in range(i + 1, i + depth + 1):
+                    if bars[j].low < price:
+                        ok = False
+                        break
+            if ok:
+                out.append(Pivot(i, bars[i].ts, price, "low", i + depth))
         else:
-            if all(bars[i].high > b.high for b in left) and all(bars[i].high >= b.high for b in right):
-                out.append(Pivot(i, bars[i].ts, bars[i].high, "high", i + depth))
+            price = bars[i].high
+            ok = True
+            for j in range(i - depth, i):
+                if bars[j].high >= price:
+                    ok = False
+                    break
+            if ok:
+                for j in range(i + 1, i + depth + 1):
+                    if bars[j].high > price:
+                        ok = False
+                        break
+            if ok:
+                out.append(Pivot(i, bars[i].ts, price, "high", i + depth))
     return out
 
 
-def _swing_extreme(bars: list[Bar], ts: int, half_window: int, kind: str) -> float | None:
+def _swing_extreme(
+    bars: list[Bar],
+    ts: int,
+    half_window: int,
+    kind: str,
+    timestamps: list[int] | None = None,
+) -> float | None:
     """Extremo del instrumento de referencia en la ventana de swing del pivote."""
+    if timestamps is not None:
+        start = bisect_left(timestamps, ts - half_window)
+        end = bisect_right(timestamps, ts + half_window)
+        if start >= end:
+            return None
+        if kind == "low":
+            best = bars[start].low
+            for i in range(start + 1, end):
+                value = bars[i].low
+                if value < best:
+                    best = value
+            return best
+        best = bars[start].high
+        for i in range(start + 1, end):
+            value = bars[i].high
+            if value > best:
+                best = value
+        return best
     window = [b for b in bars if abs(b.ts - ts) <= half_window]
     if not window:
         return None
@@ -58,6 +104,8 @@ def detect_divergences(
 
     nq_lows = find_pivots(nq, depth, "low")
     nq_highs = find_pivots(nq, depth, "high")
+    es_ts = [b.ts for b in es]
+    es_index = es_ts if all(es_ts[i] <= es_ts[i + 1] for i in range(len(es_ts) - 1)) else None
     out: list[Divergence] = []
 
     # ---------------------------------------------------------------- alcista
@@ -69,8 +117,8 @@ def detect_divergences(
         if not priors:
             continue
         p1 = min(priors, key=lambda p: p.price)
-        ref1 = _swing_extreme(es, p1.ts, half_window, "low")
-        ref2 = _swing_extreme(es, p2.ts, half_window, "low")
+        ref1 = _swing_extreme(es, p1.ts, half_window, "low", es_index)
+        ref2 = _swing_extreme(es, p2.ts, half_window, "low", es_index)
         if ref1 is None or ref2 is None:
             continue
         # ES no consigue romper su mínimo equivalente (tolerancia configurable).
@@ -100,8 +148,8 @@ def detect_divergences(
         if not priors:
             continue
         p1 = max(priors, key=lambda p: p.price)
-        ref1 = _swing_extreme(es, p1.ts, half_window, "high")
-        ref2 = _swing_extreme(es, p2.ts, half_window, "high")
+        ref1 = _swing_extreme(es, p1.ts, half_window, "high", es_index)
+        ref2 = _swing_extreme(es, p2.ts, half_window, "high", es_index)
         if ref1 is None or ref2 is None:
             continue
         if ref2 > ref1 + tolerance:

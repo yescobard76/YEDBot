@@ -1,16 +1,16 @@
-# Operations
+# Operación
 
-How to run YEDBot every day: health check, watchdog, database backup and alerts.
+Cómo mantener YEDBot en el día a día: health check, watchdog, backup de la base y alertas.
 
 ## Health check
 
-`GET /api/health` returns JSON and checks:
+`GET /api/health` devuelve JSON y comprueba:
 
-- engine status and last candle time/age;
-- database readable and writable;
-- free disk space on the database drive.
+- estado del motor y hora/edad de la última vela;
+- que la base se pueda leer y escribir;
+- espacio libre en el disco de la base.
 
-HTTP 200 when `status` is `ok`, HTTP 503 when `status` is `degraded`.
+HTTP 200 cuando `status` es `ok`; HTTP 503 cuando es `degraded`.
 
 ```json
 {
@@ -30,57 +30,70 @@ HTTP 200 when `status` is `ok`, HTTP 503 when `status` is `degraded`.
 }
 ```
 
-- `engine.status` is `running`, `paused` or `stopped`. A stopped engine is not an error: the server is healthy and the engine is idle.
-- `engine.last_candle_age_sec` is the age of the last candle timestamp. For replay/CSV feeds this can be large because the data is historical.
-- `engine.last_tick_age_sec` is the wall-clock time since the engine processed the last candle. If the engine is `running` and this is older than `YED_HEALTH_STALE_SEC` (default 180), health is `degraded`.
-- `db.writable` is checked with a real write test (`PRAGMA user_version` set to its current value).
-- `disk.ok` is false when free space is below `YED_HEALTH_MIN_FREE_MB` (default 500 MB).
+- `engine.status` es `running`, `paused` o `stopped`. Un motor detenido no es un error: el
+  servidor está sano y el motor está en reposo.
+- `engine.last_candle_age_sec` es la edad de la última vela. Con replay/CSV puede ser
+  grande porque los datos son históricos.
+- `engine.last_tick_age_sec` es el tiempo real desde que el motor procesó la última vela.
+  Si el motor está `running` y supera `YED_HEALTH_STALE_SEC` (180 por defecto), el health
+  pasa a `degraded`.
+- `db.writable` se comprueba con una escritura real (`PRAGMA user_version` con su valor
+  actual).
+- `disk.ok` es falso cuando el espacio libre baja de `YED_HEALTH_MIN_FREE_MB` (500 MB por
+  defecto).
 
-Environment variables:
+Variables de entorno:
 
-- `YED_HEALTH_STALE_SEC` (default 180)
-- `YED_HEALTH_MIN_FREE_MB` (default 500)
+- `YED_HEALTH_STALE_SEC` (180 por defecto)
+- `YED_HEALTH_MIN_FREE_MB` (500 por defecto)
 
 ## Watchdog (Windows)
 
-`scripts/watchdog_8765.ps1` checks `GET http://127.0.0.1:8765/api/health` every 15 seconds.
-If 3 checks fail in a row, it stops the old server process (only if it is `python`) and starts `run.py` again, hidden, with `YED_OPEN=0`.
-It logs to `logs/watchdog_8765.log` and shows no popups or windows.
+`scripts/watchdog_8765.ps1` consulta `GET http://127.0.0.1:8765/api/health` cada 15
+segundos. Si fallan 3 comprobaciones seguidas, para el proceso viejo del servidor (solo si
+es `python`) y arranca `run.py` otra vez, oculto y con `YED_OPEN=0`. Escribe en
+`logs/watchdog_8765.log` y no muestra ventanas ni popups.
 
-Run once (check and restart if needed):
+Ejecutar una vez (comprueba y reinicia si hace falta):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\watchdog_8765.ps1" -Once
 ```
 
-Run in a loop:
+Ejecutar en bucle:
 
 ```powershell
 powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "scripts\watchdog_8765.ps1"
 ```
 
-Options: `-HealthUrl`, `-Port`, `-RepoRoot`, `-PythonPath`, `-ServerScript`, `-IntervalSeconds`, `-FailureThreshold`, `-StartTimeoutSeconds`, `-MaxRestartsPerHour`, `-LogPath`, `-StopFile`, `-Once`, `-DryRun`.
+Opciones: `-HealthUrl`, `-Port`, `-RepoRoot`, `-PythonPath`, `-ServerScript`,
+`-IntervalSeconds`, `-FailureThreshold`, `-StartTimeoutSeconds`, `-MaxRestartsPerHour`,
+`-LogPath`, `-StopFile`, `-Once`, `-DryRun`.
 
-Stop the watchdog: create `logs\watchdog_8765.stop`. Delete it to allow restarts again.
-Stop the watchdog task: `Stop-ScheduledTask -TaskName "YEDBot-8765-Watchdog"`.
+Parar el watchdog: crea `logs\watchdog_8765.stop`. Bórralo para permitir reinicios otra vez.
+Parar la tarea del watchdog: `Stop-ScheduledTask -TaskName "YEDBot-8765-Watchdog"`.
 
-Install as a scheduled task (starts at logon, hidden, restarts on failure):
+Instalar como tarea programada (arranca al iniciar sesión, oculto, reinicia si falla):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\setup_watchdog_8765.ps1"
 ```
 
-Remove it:
+Quitarla:
 
 ```powershell
 Unregister-ScheduledTask -TaskName "YEDBot-8765-Watchdog" -Confirm:$false
 ```
 
-The task runs as the current user at logon. If you log out, Windows stops it. For 24/7 operation without a logged-in user, run it as a Windows service or use systemd/Docker on a server.
+La tarea corre como el usuario actual al iniciar sesión. Si cierras sesión, Windows la
+para. Para operar 24/7 sin sesión abierta, usa un servicio de Windows o systemd/Docker en
+un servidor.
 
 ## Backup
 
-`scripts/backup_db.py` makes a safe copy of the SQLite database with the SQLite backup API, checks the copy with `PRAGMA integrity_check`, deletes backups older than `--keep-days` (default 14), and can copy the backup to another folder.
+`scripts/backup_db.py` hace una copia segura de la base SQLite con la API de backup de
+SQLite, comprueba la copia con `PRAGMA integrity_check`, borra backups con más de
+`--keep-days` días (14 por defecto) y puede copiar el backup a otra carpeta.
 
 ```bash
 python scripts/backup_db.py
@@ -88,9 +101,10 @@ python scripts/backup_db.py --keep-days 14 --copy-to "D:/Backups/yedbot"
 python scripts/backup_db.py --db data/yedbot.db --out-dir backups/db
 ```
 
-Defaults: database from `server.config.DB_PATH` (respects `YED_PROFILE_DIR`, `YED_CONFIG_PATH`, `YED_DB_PATH`), output `backups/db/yedbot_<UTC timestamp>.db`.
+Por defecto: base de `server.config.DB_PATH` (respeta `YED_PROFILE_DIR`, `YED_CONFIG_PATH`
+y `YED_DB_PATH`), salida en `backups/db/yedbot_<UTC timestamp>.db`.
 
-Daily scheduled task (Windows, 21:00):
+Tarea programada diaria (Windows, 21:00):
 
 ```powershell
 $python = (Get-Command python.exe).Source
@@ -99,19 +113,19 @@ $trigger = New-ScheduledTaskTrigger -Daily -At 21:00
 Register-ScheduledTask -TaskName "YEDBot-Backup" -Action $action -Trigger $trigger
 ```
 
-Use a folder outside the PC (OneDrive, Google Drive, network share) for `--copy-to`.
+Usa una carpeta fuera del PC (OneDrive, Google Drive, carpeta de red) para `--copy-to`.
 
-Restore:
+Restaurar:
 
-1. Stop the bot and the watchdog (create `logs\watchdog_8765.stop` first).
-2. Copy the backup file over `data/yedbot.db`.
-3. Delete `data/yedbot.db-wal` and `data/yedbot.db-shm` if they exist.
-4. Start the bot again.
+1. Para el bot y el watchdog (crea antes `logs\watchdog_8765.stop`).
+2. Copia el archivo de backup sobre `data/yedbot.db`.
+3. Borra `data/yedbot.db-wal` y `data/yedbot.db-shm` si existen.
+4. Arranca el bot otra vez.
 
-## Alerts
+## Alertas
 
-`server/notify.py` sends alerts on entry, exit, stop, daily loss limit and errors.
-It is disabled when no environment variable is set.
+`server/notify.py` envía alertas al entrar, salir, parar, tocar el límite de pérdida diaria
+y ante errores. Está apagado si no hay ninguna variable de entorno configurada.
 
 Telegram:
 
@@ -124,23 +138,23 @@ ntfy:
 
 ```text
 NTFY_URL=https://ntfy.sh/my-secret-topic
-NTFY_TOKEN=tk_...   # optional, for protected topics
+NTFY_TOKEN=tk_...   # opcional, para temas protegidos
 ```
 
-If both are set, Telegram is used. Test:
+Si están las dos, se usa Telegram. Prueba:
 
 ```bash
 python -m server.notify "test alert"
 ```
 
-Events:
+Eventos:
 
-- entry: `Entrada ejecutada ...`
-- exit: `Operación cerrada ...`
-- stop: `Motor detenido` or `Fin de los datos disponibles`
-- daily loss limit: `Límite de pérdida diaria alcanzado` (one alert per day)
-- errors: `ERROR` events from engine, data, system or config
-- emergency stop: `PARADA DE EMERGENCIA`
+- entrada: `Entrada ejecutada ...`
+- salida: `Operación cerrada ...`
+- parada: `Motor detenido` o `Fin de los datos disponibles`
+- límite de pérdida diaria: `Límite de pérdida diaria alcanzado` (una alerta por día)
+- errores: eventos `ERROR` del motor, datos, sistema o configuración
+- parada de emergencia: `PARADA DE EMERGENCIA`
 
 ## systemd / Docker
 
@@ -162,7 +176,8 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-For health-based restarts, add a timer that calls the health endpoint and restarts the service when it fails:
+Para reinicios por health check, añade un timer que llame al endpoint de health y reinicie
+el servicio si falla:
 
 ```ini
 # /etc/systemd/system/yedbot-watchdog.service
@@ -185,7 +200,7 @@ OnUnitActiveSec=1min
 WantedBy=timers.target
 ```
 
-Docker: use `restart: unless-stopped` and a healthcheck:
+Docker: usa `restart: unless-stopped` y un healthcheck:
 
 ```yaml
 services:
@@ -203,4 +218,6 @@ services:
       retries: 3
 ```
 
-Docker restarts the container when the process exits. A failing healthcheck marks it unhealthy; use an orchestrator or a restart policy that acts on unhealthy containers if you need health-based restarts.
+Docker reinicia el contenedor cuando el proceso termina. Un healthcheck fallido lo marca
+como unhealthy; si necesitas reinicios por health, usa un orquestador o una política que
+actúe sobre contenedores unhealthy.

@@ -103,7 +103,7 @@ def run_supervisor(
     while not stopping["value"]:
         with log_path.open("ab") as log:
             log.write(
-                f"\n=== {now_utc()} supervisor spawn {command[-1]} ===\n".encode("utf-8")
+                f"\n=== {now_utc()} supervisor spawn {command[-1]} ===\n".encode()
             )
             log.flush()
             process = subprocess.Popen(

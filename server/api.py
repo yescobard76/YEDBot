@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import csv
 import io
 import json
 import os
+import secrets
 import shutil
 import sqlite3
 import time
@@ -15,11 +18,23 @@ from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+    WebSocketException,
+    status as http_status,
+)
+from fastapi.requests import HTTPConnection
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import __version__
+from . import update as update_service
 from .backtest import (
     DEFAULT_PRESETS,
     MAX_BACKTEST_DAYS,
@@ -31,7 +46,7 @@ from .backtest import (
     run_presets,
     run_variants,
 )
-from .config import BASE_DIR, Settings
+from .config import BASE_DIR, AuthConfig, Settings, load_auth_config
 from .db import IdempotencyConflict
 from .experiments import (
     ExperimentLedger,
@@ -60,12 +75,112 @@ from .schemas import (
     Stats,
     Trade,
     TradesResponse,
+    UpdateApplyResult,
+    UpdateStatus,
     WeeklyReview,
 )
+from .security import host_allowed, origin_allowed
 from .timeutil import et_date_str, local_dt
 from .validation import ValidationReportError, load_forward_validation
 
-router = APIRouter()
+
+def _unauthorized() -> HTTPException:
+    cfg = load_auth_config()
+    challenge = 'Basic realm="YEDBot"' if cfg.basic_enabled else "Bearer"
+    return HTTPException(
+        status_code=401,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": challenge},
+    )
+
+
+def _basic_ok(header: str, cfg: AuthConfig) -> bool:
+    scheme, _, value = header.partition(" ")
+    if scheme.lower() != "basic" or not value.strip():
+        return False
+    try:
+        decoded = base64.b64decode(value.strip(), validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return False
+    user, sep, password = decoded.partition(":")
+    if not sep:
+        return False
+    user_ok = secrets.compare_digest(user.encode("utf-8"), cfg.user.encode("utf-8"))
+    password_ok = secrets.compare_digest(
+        password.encode("utf-8"), cfg.password.encode("utf-8")
+    )
+    return user_ok and password_ok
+
+
+def _token_ok(candidate: str, cfg: AuthConfig) -> bool:
+    return secrets.compare_digest(candidate.encode("utf-8"), cfg.token.encode("utf-8"))
+
+
+def _authorized(connection: HTTPConnection) -> bool:
+    cfg = load_auth_config()
+    if not cfg.enabled:
+        return True
+    authorization = connection.headers.get("authorization", "")
+    if cfg.token_enabled:
+        scheme, _, value = authorization.partition(" ")
+        if scheme.lower() == "bearer" and value.strip() and _token_ok(value.strip(), cfg):
+            return True
+        token = connection.query_params.get("token", "")
+        if token and _token_ok(token, cfg):
+            return True
+    if cfg.basic_enabled:
+        if authorization and _basic_ok(authorization, cfg):
+            return True
+        auth = connection.query_params.get("auth", "")
+        if auth and _basic_ok(f"Basic {auth}", cfg):
+            return True
+    return False
+
+
+def require_auth(connection: HTTPConnection) -> None:
+    if _authorized(connection):
+        return
+    if isinstance(connection, WebSocket):
+        raise WebSocketException(code=http_status.WS_1008_POLICY_VIOLATION)
+    raise _unauthorized()
+
+
+def require_origin(connection: HTTPConnection) -> None:
+    """Bloquea DNS rebinding y peticiones cruzadas de otro sitio."""
+    host = connection.headers.get("host", "")
+    origin = connection.headers.get("origin", "")
+    host_ok = host_allowed(host)
+    if host_ok and origin_allowed(origin, host):
+        return
+    if isinstance(connection, WebSocket):
+        raise WebSocketException(code=http_status.WS_1008_POLICY_VIOLATION)
+    detail = "Host no permitido" if not host_ok else "Origen no permitido"
+    raise HTTPException(status_code=403, detail=detail)
+
+
+DOC_PATHS = ("/docs", "/redoc", "/openapi.json")
+
+
+def _is_doc_path(path: str) -> bool:
+    return path in DOC_PATHS or path.startswith("/docs/")
+
+
+async def protect_http(request: Request, call_next):
+    """Valida Host/Origin en todo el servidor y login en docs/openapi."""
+    try:
+        require_origin(request)
+        if _is_doc_path(request.url.path):
+            require_auth(request)
+    except HTTPException as exc:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
+    return await call_next(request)
+
+
+router = APIRouter(dependencies=[Depends(require_origin), Depends(require_auth)])
 ET = ZoneInfo("America/New_York")
 
 DEFAULT_COMPARE_METRICS = ("net_profit", "profit_factor", "max_drawdown_pct", "avg_r")
@@ -230,7 +345,7 @@ class ForwardValidationReport(BaseModel):
 
 
 class EmergencyRequest(BaseModel):
-    reason: str = "Intervención manual"
+    reason: str = Field(default="Intervención manual", max_length=500)
     close_positions: bool = False
 
 
@@ -256,7 +371,7 @@ class BacktestRequest(BaseModel):
     days: int = Field(default=30, ge=3, le=250)
     overrides: dict[str, Any] = Field(default_factory=dict)
     compare: bool = False
-    label: str | None = None
+    label: str | None = Field(default=None, max_length=200)
     persist: bool = True
     start_date: str | None = None
     hypothesis_id: str | None = Field(default=None, min_length=1, max_length=120)
@@ -267,7 +382,7 @@ class PresetBacktestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     days: int = Field(default=20, ge=3, le=250)
-    presets: list[str] = Field(default_factory=list)
+    presets: list[str] = Field(default_factory=list, max_length=len(PRESETS))
     overrides: dict[str, Any] = Field(default_factory=dict)
     start_date: str | None = None
     persist: bool = True
@@ -281,7 +396,9 @@ class BacktestCompareRequest(BaseModel):
 
     result_ids: list[str] = Field(min_length=2, max_length=4)
     baseline_id: str | None = None
-    metrics: list[str] = Field(default_factory=list)
+    metrics: list[str] = Field(
+        default_factory=list, max_length=len(COMPARE_METRIC_CATALOG)
+    )
 
 
 class LegacyRepairRequest(BaseModel):
@@ -905,6 +1022,36 @@ async def status(request: Request) -> dict:
     return _engine(request).snapshot()
 
 
+@router.get("/update/status", response_model=UpdateStatus)
+async def update_status(request: Request, refresh: bool = Query(False)) -> dict:
+    engine = _engine(request)
+    result = await asyncio.to_thread(update_service.check_for_update, force=refresh)
+    engine_blocker = update_service.engine_blocker(engine)
+    blocker = engine_blocker or result.get("reason")
+    result["engine_busy"] = engine_blocker is not None
+    result["blocked_reason"] = blocker
+    result["can_apply"] = bool(result.get("available") and not blocker)
+    return result
+
+
+@router.post("/update/apply", response_model=UpdateApplyResult)
+async def update_apply(request: Request) -> dict:
+    engine = _engine(request)
+    blocker = update_service.engine_blocker(engine)
+    if blocker:
+        raise HTTPException(status_code=409, detail=blocker)
+    result = await asyncio.to_thread(
+        update_service.apply_update,
+        guard=lambda: update_service.engine_blocker(engine),
+    )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=409,
+            detail=result.get("message") or "No se pudo aplicar la actualización.",
+        )
+    return result
+
+
 @router.get("/config")
 async def get_config(request: Request) -> dict:
     engine = _engine(request)
@@ -1006,9 +1153,15 @@ def _filters(
             filters["date_from"] = int(start.timestamp())
             filters["date_to"] = int(now.timestamp())
     if date_from:
-        filters["date_from"] = _parse_ts(date_from)
+        try:
+            filters["date_from"] = _parse_ts(date_from)
+        except (ValueError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail="date_from inválido") from exc
     if date_to:
-        filters["date_to"] = _parse_ts(date_to)
+        try:
+            filters["date_to"] = _parse_ts(date_to)
+        except (ValueError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail="date_to inválido") from exc
     if direction and direction != "all":
         filters["direction"] = direction
     if result and result != "all":
@@ -1021,7 +1174,7 @@ def _filters(
 def _parse_ts(value: str) -> int:
     try:
         return int(float(value))
-    except ValueError:
+    except (ValueError, OverflowError):
         dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=ET)
@@ -1316,7 +1469,11 @@ async def reset_stats(request: Request, payload: ResetStatsRequest | None = None
 
 
 @router.get("/events", response_model=EventsResponse)
-async def events(request: Request, level: str | None = None, limit: int = 200) -> dict:
+async def events(
+    request: Request,
+    level: str | None = None,
+    limit: int = Query(default=200, ge=1, le=1000),
+) -> dict:
     return {"items": _engine(request).store.list_events(level, limit)}
 
 

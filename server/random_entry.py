@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import random
 from datetime import date
-from typing import Any, Sequence
+from typing import Any, Literal, Sequence, cast
 
 from .config import Settings
 from .execution import ExecutionEngine
@@ -76,7 +76,7 @@ def run_random_entry_control(
         rng = random.Random(f"{seed}:{day.isoformat()}:{index}")
         entry_index = rng.choice(valid)
         entry_bar = bars[entry_index]
-        direction = str(trade["direction"])
+        direction = cast(Literal["long", "short"], str(trade["direction"]))
         entry_price = float(entry_bar.open)
         stop_distance = abs(float(trade["entry_price"]) - float(trade["stop"]))
         target_distance = abs(float(trade["target"]) - float(trade["entry_price"]))

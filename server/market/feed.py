@@ -112,16 +112,17 @@ class SimulatedFeed(MarketFeed):
     async def next_tick(self) -> Tick | None:
         if not self._started:
             await self.start()
-        if self.day is None:
-            start_day = self.start_date or et_date(int(time.time()))
-            while start_day.weekday() >= 5:
-                start_day = next_weekday(start_day)
-            self._load_day(start_day)
+        day = self.day
+        if day is None:
+            day = self.start_date or et_date(int(time.time()))
+            while day.weekday() >= 5:
+                day = next_weekday(day)
+            self._load_day(day)
         if self.index >= len(self.bars["NQ"]):
             if not self.loop:
                 self.finished = True
                 return None
-            self._load_day(next_weekday(self.day))
+            self._load_day(next_weekday(day))
         delay = 1.0 / self.speed + self.latency
         await asyncio.sleep(delay)
         ts = self.bars["NQ"][self.index].ts
@@ -248,6 +249,7 @@ class CSVFeed(MarketFeed):
             "first_ts": self.report["first_ts"],
             "last_ts": self.report["last_ts"],
             "aligned": True,
+            "validation": self.report.get("validation") or {},
         }
 
 

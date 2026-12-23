@@ -292,6 +292,7 @@ def probability_of_backtest_overfitting(
             "pbo": overfit_splits / total_splits if total_splits else None,
             "splits": total_splits,
             "blocks": block_count,
+            "observations": observations,
             "overfit_splits": overfit_splits,
             "mean_logit": statistics.fmean(logits) if logits else None,
             "median_logit": statistics.median(logits) if logits else None,

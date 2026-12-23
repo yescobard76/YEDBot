@@ -23,8 +23,7 @@ from pathlib import Path
 import pytest
 
 from server.config import Settings
-from server.forward import capture as capture_module
-from server.forward import identity, init_window, paths
+from server.forward import capture as capture_module, identity, init_window, paths
 from server.forward.capture import (
     CAPTURE_SESSION_SCHEMA,
     STATUS_SESSION_CAPTURED,

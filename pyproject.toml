@@ -35,3 +35,53 @@ include = ["server*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["frontend", "var", "data", "e2e", "reports", "research", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",   # no partimos líneas largas para no ensuciar el diff
+    "B905",   # zip(strict=) cambia el comportamiento si los largos no coinciden
+    "SIM105", # contextlib.suppress es preferencia de estilo
+    "SIM108", # preferimos if/else legible antes que ternarios largos
+    "SIM110", # preferimos el for explícito antes que any() con generador
+    "UP017",  # datetime.UTC: modernización masiva, no es un bug
+    "UP035",  # collections.abc: modernización masiva, no es un bug
+    "UP037",  # comillas en anotaciones: cosmético
+    "UP041",  # alias TimeoutError: cosmético
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
+[tool.ruff.lint.per-file-ignores]
+# Archivos que están editando otros threads ahora mismo; limpiar al mergear.
+"server/api.py" = ["I001"]
+"server/engine.py" = ["F841"]
+# Congelado por el lock E-ATR-1 (docs/experimento_stop_atr.lock.json): no se toca.
+"server/strategy/strategy.py" = ["F841"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["server"]
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = false
+warn_redundant_casts = false
+
+[[tool.mypy.overrides]]
+# server/api.py está en edición por otro thread; quitar al limpiar ese archivo.
+module = "server.api"
+disable_error_code = ["return-value", "assignment"]
+
+[[tool.mypy.overrides]]
+# Congelado por el lock E-ATR-1 (docs/experimento_stop_atr.lock.json): no se toca.
+module = "server.strategy.strategy"
+disable_error_code = ["assignment"]

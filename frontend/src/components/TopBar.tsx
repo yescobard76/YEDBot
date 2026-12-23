@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { AlertsToggle } from '../alerts';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
 import { Pill } from './ui';
+import UpdateChip from './UpdateChip';
 
 function FeedBadge({ data }: { data: any }) {
   if (!data) return <span className="feed-badge offline">SIN CONEXIÓN</span>;
@@ -16,8 +18,8 @@ function FeedBadge({ data }: { data: any }) {
   return <span className="feed-badge offline">CALIDAD DESCONOCIDA</span>;
 }
 
-export default function TopBar() {
-  const { snap, act, refresh, wsState } = useApp();
+export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
+  const { snap, act, refresh, wsState, auth, logout } = useApp();
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -40,6 +42,7 @@ export default function TopBar() {
   const statusTone = running ? 'green' : paused ? 'amber' : 'red';
 
   return (
+    <>
     <header className="topbar">
       <div className="tb-section tb-state">
         <div className="tb-status">
@@ -49,22 +52,57 @@ export default function TopBar() {
         </div>
         <div className="tb-controls">
           <button
+            type="button"
             className="btn icon ghost"
             title={running ? 'Pausar motor' : paused ? 'Reanudar motor' : 'Iniciar motor'}
+            aria-label={running ? 'Pausar motor' : paused ? 'Reanudar motor' : 'Iniciar motor'}
             onClick={() =>
               act(() => (running ? api.bot('pause') : paused ? api.bot('resume') : api.bot('start')))
             }
           >
             <Icon name={running ? 'pause' : 'play'} size={14} />
           </button>
-          <button className="btn icon ghost" title="Detener motor" onClick={() => act(() => api.bot('stop'))}>
+          <button
+            type="button"
+            className="btn icon ghost"
+            title="Detener motor"
+            aria-label="Detener motor"
+            onClick={() => act(() => api.bot('stop'))}
+          >
             <Icon name="stop" size={13} />
           </button>
-          <button className="btn icon ghost" title="Actualizar estado" onClick={() => refresh()}>
+          <button
+            type="button"
+            className="btn icon ghost"
+            title="Actualizar estado"
+            aria-label="Actualizar estado"
+            onClick={() => refresh()}
+          >
             <Icon name="refresh" size={14} />
           </button>
-          <span className={`dot ${wsState === 'open' ? 'green' : wsState === 'connecting' ? 'amber' : 'red'}`} style={{ marginLeft: 2 }} />
-          <span className="muted" style={{ fontSize: 9 }}>{wsState === 'open' ? 'WS' : wsState === 'connecting' ? '…' : 'POLL'}</span>
+          <AlertsToggle />
+          <button
+            type="button"
+            className="btn icon ghost"
+            title="Atajos de teclado (?)"
+            aria-label="Atajos de teclado"
+            onClick={onOpenHelp}
+          >
+            <Icon name="help" size={14} />
+          </button>
+          {auth && logout && (
+            <button type="button" className="btn sm ghost" title="Cerrar sesión" onClick={logout}>
+              Salir
+            </button>
+          )}
+          <span
+            className={`dot ${wsState === 'open' ? 'green' : wsState === 'connecting' ? 'amber' : 'red'}`}
+            style={{ marginLeft: 2 }}
+            role="img"
+            aria-label={`Conexión en vivo: ${wsState}`}
+            title={`Conexión en vivo: ${wsState}`}
+          />
+          <span className="muted tb-ws" aria-hidden="true">{wsState === 'open' ? 'WS' : wsState === 'connecting' ? '…' : 'POLL'}</span>
         </div>
       </div>
 
@@ -144,5 +182,7 @@ export default function TopBar() {
         <span className="tb-sub muted">{snap?.session?.date ? `Sesión ${snap.session.date}` : 'Sin sesión'}</span>
       </div>
     </header>
+    <UpdateChip />
+    </>
   );
 }

@@ -81,9 +81,15 @@ export default function ChartPage() {
           >
             <div className="chart-toolbar">
               <div className="chart-toolbar-left">
-                <div className="segmented">
+                <div className="segmented" role="group" aria-label="Temporalidad">
                   {TFS.map((value) => (
-                    <button key={value} className={`seg-btn ${tf === value ? 'active' : ''}`} onClick={() => setTf(value)}>
+                    <button
+                      key={value}
+                      type="button"
+                      className={`seg-btn ${tf === value ? 'active' : ''}`}
+                      aria-pressed={tf === value}
+                      onClick={() => setTf(value)}
+                    >
                       {value}m
                     </button>
                   ))}
@@ -149,7 +155,7 @@ export default function ChartPage() {
             {snap.chart.nq.length > 1 ? (
               <ComparisonChart nq={snap.chart.nq} es={snap.chart.es} height={170} />
             ) : (
-              <Empty title="Sin datos intermarket" text="NQ y ES se sincronizan por timestamp." />
+              <Empty title="Sin datos intermarket" text="Cuando el motor reciba NQ y ES, verás aquí su comparación." />
             )}
           </Card>
         </div>

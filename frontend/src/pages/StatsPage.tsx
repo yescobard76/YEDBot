@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { api, saveBlob } from '../api';
 import { AreaChart, BarsChart, Card, Donut, Empty, Metric, Pill } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
@@ -74,7 +74,7 @@ function normalizeSavedBacktest(result: BacktestResult): BacktestResult {
 }
 
 export default function StatsPage() {
-  const { snap } = useApp();
+  const { snap, act } = useApp();
   const [period, setPeriod] = useState('all');
   const [stats, setStats] = useState<Stats | null>(snap?.stats || null);
   const [tab, setTab] = useState<Tab>('resumen');
@@ -95,6 +95,11 @@ export default function StatsPage() {
   const [presetSearching, setPresetSearching] = useState(false);
   const [presetSearchMessage, setPresetSearchMessage] = useState<string | null>(null);
   const [presetResultKey, setPresetResultKey] = useState<string | null>(null);
+  const uid = useId();
+  const daysId = `stats-days-${uid}`;
+  const startDateId = `stats-start-${uid}`;
+  const presetDaysId = `preset-days-${uid}`;
+  const presetStartDateId = `preset-start-${uid}`;
   const presetInputKey = `${presetDays}|${presetStartDate}`;
   const presetWindowStart =
     presetComparison?.dataset?.sessions?.dates?.[0] ??
@@ -277,17 +282,35 @@ export default function StatsPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Estadísticas y rendimiento</h1>
-          <p className="page-sub">Métricas derivadas exclusivamente de operaciones registradas por el motor.</p>
+          <p className="page-sub">Métricas calculadas solo con operaciones registradas por el motor.</p>
         </div>
         <div className="page-actions">
-          <div className="segmented">
+          <div className="segmented" role="group" aria-label="Periodo">
             {PERIODS.map((p) => (
-              <button key={p.value} className={`seg-btn ${period === p.value ? 'active' : ''}`} onClick={() => setPeriod(p.value)}>
+              <button
+                key={p.value}
+                type="button"
+                className={`seg-btn ${period === p.value ? 'active' : ''}`}
+                aria-pressed={period === p.value}
+                onClick={() => setPeriod(p.value)}
+              >
                 {p.label}
               </button>
             ))}
           </div>
-          <a className="btn" href={`/api/trades/export.csv?period=${period}`}><Icon name="download" size={13} /> CSV</a>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              act(async () => {
+                const blob = await api.exportTrades({ period });
+                saveBlob(blob, 'trades.csv');
+                return { message: 'CSV descargado' };
+              })
+            }
+          >
+            <Icon name="download" size={13} /> CSV
+          </button>
         </div>
       </div>
 
@@ -295,8 +318,8 @@ export default function StatsPage() {
         <div className="banner info" style={{ marginBottom: 12 }}>
           <Icon name="alert" size={15} />
           <div>
-            No hay operaciones registradas en este periodo, así que las métricas están a cero. No se generan resultados de ejemplo:
-            ejecuta el motor o un backtest para obtener datos reales del sistema.
+            No hay operaciones en este periodo, así que las métricas están a cero. Ejecuta el motor o un backtest para ver datos
+            reales.
           </div>
         </div>
       )}
@@ -322,7 +345,7 @@ export default function StatsPage() {
       </div>
 
       <Card noBody>
-        <div className="tab-row">
+        <div className="tab-row" role="group" aria-label="Vistas de estadísticas">
           {[
             ['resumen', 'Resumen'],
             ['rendimiento', 'Rendimiento'],
@@ -330,17 +353,25 @@ export default function StatsPage() {
             ['hora', 'Por hora'],
             ['mes', 'Por mes'],
           ].map(([key, label]) => (
-            <button key={key} className={`tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key as Tab)}>{label}</button>
+            <button
+              key={key}
+              type="button"
+              className={`tab ${tab === key ? 'active' : ''}`}
+              aria-pressed={tab === key}
+              onClick={() => setTab(key as Tab)}
+            >
+              {label}
+            </button>
           ))}
         </div>
 
         {tab === 'resumen' && (
           <div className="grid cols-2" style={{ padding: 14 }}>
             <Card title="Curva de equity" actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
-              {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={(v) => `$${num(v, 0)}`} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title="Sin curva todavía" />}
+              {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={(v) => `$${num(v, 0)}`} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title="Sin curva todavía" text="Se dibuja cuando haya operaciones cerradas." />}
             </Card>
             <Card title="Drawdown" actions={<span className="card-sub neg">{pct(s.max_drawdown_pct, 2)}</span>}>
-              {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={(v) => `${num(v, 2)}%`} /> : <Empty title="Sin drawdown registrado" />}
+              {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={(v) => `${num(v, 2)}%`} /> : <Empty title="Sin drawdown registrado" text="Aparece cuando la curva baja desde un máximo." />}
             </Card>
             <Card title="Distribución de resultados">
               <Donut
@@ -401,7 +432,7 @@ export default function StatsPage() {
                     ))}
                   </tbody>
                 </table>
-              ) : <Empty title="Sin operaciones" />}
+              ) : <Empty title="Sin operaciones" text="Aún no hay operaciones en este periodo." />}
             </Card>
             <Card title="Distribución de P&L">
               <BarsChart items={s.by_direction.map((d) => ({ label: d.label, value: d.pnl }))} height={180} />
@@ -429,7 +460,7 @@ export default function StatsPage() {
                     ))}
                   </tbody>
                 </table>
-              ) : <Empty title="Sin operaciones" />}
+              ) : <Empty title="Sin operaciones" text="Aún no hay operaciones en este periodo." />}
             </Card>
           </div>
         )}
@@ -452,7 +483,7 @@ export default function StatsPage() {
                     ))}
                   </tbody>
                 </table>
-              ) : <Empty title="Sin operaciones mensuales" />}
+              ) : <Empty title="Sin operaciones mensuales" text="Cuando cierres operaciones verás el resumen por mes." />}
             </Card>
           </div>
         )}
@@ -465,18 +496,18 @@ export default function StatsPage() {
       >
         <div className="hstack" style={{ marginBottom: 12 }}>
           <div className="field" style={{ width: 130 }}>
-            <label>Sesiones</label>
-            <input className="input" type="number" min={3} max={250} value={days} onChange={(e) => setDays(Number(e.target.value) || 20)} />
+            <label htmlFor={daysId}>Sesiones</label>
+            <input id={daysId} className="input" type="number" min={3} max={250} value={days} onChange={(e) => setDays(Number(e.target.value) || 20)} />
           </div>
-          <button className="btn primary" disabled={running} onClick={() => runBacktest(false)}>
+          <button type="button" className="btn primary" disabled={running} onClick={() => runBacktest(false)}>
             <Icon name="play" size={12} /> {running ? 'Ejecutando…' : 'Ejecutar backtest'}
           </button>
-          <button className="btn" disabled={running} onClick={() => runBacktest(true)}>
+          <button type="button" className="btn" disabled={running} onClick={() => runBacktest(true)}>
             <Icon name="stats" size={13} /> Comparar 4 variantes
           </button>
           <div className="field" style={{ width: 160 }}>
-            <label>Muestra desde (opcional)</label>
-            <input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            <label htmlFor={startDateId}>Muestra desde (opcional)</label>
+            <input id={startDateId} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
           {running && <span className="spinner" style={{ width: 16, height: 16 }} />}
           <span className="muted" style={{ fontSize: 10.5 }}>
@@ -656,8 +687,9 @@ export default function StatsPage() {
 
           <div className="hstack" style={{ marginBottom: 12 }}>
             <div className="field" style={{ width: 130 }}>
-              <label>Sesiones</label>
+              <label htmlFor={presetDaysId}>Sesiones</label>
               <input
+                id={presetDaysId}
                 className="input"
                 type="number"
                 min={3}
@@ -667,19 +699,21 @@ export default function StatsPage() {
               />
             </div>
             <div className="field" style={{ width: 160 }}>
-              <label>Muestra desde (opcional)</label>
+              <label htmlFor={presetStartDateId}>Muestra desde (opcional)</label>
               <input
+                id={presetStartDateId}
                 className="input"
                 type="date"
                 value={presetStartDate}
                 onChange={(e) => setPresetStartDate(e.target.value)}
               />
             </div>
-            <button className="btn primary" disabled={presetRunning} onClick={runPresetComparison}>
+            <button type="button" className="btn primary" disabled={presetRunning} onClick={runPresetComparison}>
               <Icon name="stats" size={13} /> {presetRunning ? 'Comparando…' : 'Comparar presets'}
             </button>
             {presetComparison?.sample.status === 'no_trades' && activeWindowCandidates.length > 0 && (
               <button
+                type="button"
                 className="btn"
                 disabled={presetSearching || presetRunning}
                 onClick={searchActiveWindow}

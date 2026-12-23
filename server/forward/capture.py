@@ -396,7 +396,7 @@ def _stream(
     }
 
 
-def _stream_paths(paths: CapturePaths) -> dict[str, dict[str, Path]]:
+def _stream_paths(paths: CapturePaths) -> dict[str, Path]:
     """Mapa estable de streams para el manifiesto y la verificación."""
     return {
         "bars": paths.bars,

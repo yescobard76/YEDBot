@@ -2,6 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot } from '../test/fixtures';
+import { ALERTS_STORAGE_KEY } from '../alertLogic';
+import { AlertsProvider } from '../alerts';
 import TopBar from './TopBar';
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +14,16 @@ const mocks = vi.hoisted(() => ({
     refresh: vi.fn(),
   },
   bot: vi.fn().mockResolvedValue({ ok: true }),
+  updateStatus: vi.fn().mockResolvedValue({
+    ok: true,
+    available: false,
+    changes: [],
+    change_count: 0,
+    can_apply: false,
+    blocked_reason: null,
+    error: null,
+  }),
+  applyUpdate: vi.fn(),
 }));
 
 vi.mock('../store', () => ({
@@ -19,11 +31,12 @@ vi.mock('../store', () => ({
 }));
 
 vi.mock('../api', () => ({
-  api: { bot: mocks.bot },
+  api: { bot: mocks.bot, updateStatus: mocks.updateStatus, applyUpdate: mocks.applyUpdate },
 }));
 
 describe('TopBar', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     mocks.state.snap = makeSnapshot();
     mocks.state.wsState = 'open';
     mocks.state.act.mockClear();
@@ -83,6 +96,26 @@ describe('TopBar', () => {
     expect(mocks.state.refresh).toHaveBeenCalled();
   });
 
+  it('toggles trade alerts from the top bar and persists the preference', () => {
+    render(
+      <AlertsProvider>
+        <TopBar />
+      </AlertsProvider>,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Alertas' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBe('true');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBe('false');
+  });
+
   it('warns about simulated, stale and live data', () => {
     mocks.state.snap = makeSnapshot({
       mode: 'live',
@@ -100,5 +133,16 @@ describe('TopBar', () => {
     mocks.state.snap = makeSnapshot({ data: { ...makeSnapshot().data, connected: false } });
     rerender(<TopBar />);
     expect(screen.getByText('SIN CONEXIÓN')).toBeInTheDocument();
+  });
+
+  it('labels icon buttons and opens the keyboard shortcuts help', () => {
+    const onOpenHelp = vi.fn();
+    render(<TopBar onOpenHelp={onOpenHelp} />);
+
+    expect(screen.getByRole('button', { name: 'Pausar motor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Detener motor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actualizar estado' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Atajos de teclado' }));
+    expect(onOpenHelp).toHaveBeenCalledTimes(1);
   });
 });

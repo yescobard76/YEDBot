@@ -41,6 +41,8 @@ CSV en formato largo con cabecera, separador coma y una fila por **símbolo, con
 
 Ejemplo de formato (ilustrativo, no es historia real y **no es una sesión completa**: el validador estricto lo rechaza): `docs/ejemplo_bars.csv`.
 
+Resumen simple de formato y reglas: [CSV_DATOS.md](CSV_DATOS.md).
+
 ```csv
 timestamp,symbol,open,high,low,close,volume,contract,expiry
 2025-06-03T09:30:00-04:00,MNQ,20838.25,20840.00,20836.50,20839.75,1200,MNQZ26,2026-12-18
@@ -51,6 +53,7 @@ timestamp,symbol,open,high,low,close,volume,contract,expiry
 Reglas que aplica el validador (`server/market/csv_data.py`):
 
 - **Una fila por símbolo, contrato y timestamp.** Los duplicados del mismo contrato se rechazan indicando la línea; dos contratos distintos sí pueden coexistir en el mismo minuto para calcular el spread de roll.
+- **Orden por serie:** las filas de cada símbolo/contrato deben venir de menor a mayor timestamp. Un CSV agrupado por símbolo se acepta si cada serie está ordenada. El volumen 0 se avisa; el negativo se rechaza.
 - **Sin zona horaria no se acepta** para ISO-8601; se evita asumir UTC o ET por error.
 - **Las tres series son obligatorias**: MNQ (ejecución), NQ (referencia) y ES (comparación).
   No se deriva MNQ desde NQ ni se rellena una serie ausente.
@@ -190,6 +193,9 @@ las llamadas. El comando por defecto construye **solo desarrollo** y rechaza el 
 $env:MASSIVE_API_KEY="..."
 python -m server.market.massive_fetch --activate
 ```
+
+También funciona `python fetch_data.py --activate`, que hace lo mismo desde cualquier
+carpeta.
 
 La descarga usa contratos individuales (no una serie continua), valida el CSV con el mismo
 cargador del bot y solo activa la configuración si la validación es correcta. Para 2019–2024

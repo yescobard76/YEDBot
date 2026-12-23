@@ -45,7 +45,8 @@ class FakeWebSocket {
 }
 
 function Probe() {
-  const { snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast } = useApp();
+  const { snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast, authRequired, login, logout } =
+    useApp();
   return (
     <div>
       <span data-testid="status">{snap ? snap.status : 'none'}</span>
@@ -54,10 +55,13 @@ function Probe() {
       <span data-testid="ws">{wsState}</span>
       <span data-testid="error">{error || ''}</span>
       <span data-testid="toast">{toast ? `${toast.kind}:${toast.text}` : ''}</span>
+      <span data-testid="auth">{authRequired ? 'required' : 'ok'}</span>
       <button onClick={() => refresh()}>refresh</button>
       <button onClick={() => act(() => Promise.resolve({ message: 'Hecho' }))}>ok</button>
       <button onClick={() => act(() => Promise.reject(new Error('Falló')))}>fail</button>
       <button onClick={dismissToast}>dismiss</button>
+      <button onClick={() => login({ kind: 'token', token: 'tok' })}>login</button>
+      <button onClick={logout}>logout</button>
     </div>
   );
 }
@@ -73,6 +77,7 @@ function renderStore() {
 describe('AppProvider', () => {
   beforeEach(() => {
     FakeWebSocket.instances = [];
+    localStorage.clear();
     vi.stubGlobal('WebSocket', FakeWebSocket);
     mocks.status.mockReset();
     mocks.chartHistory.mockReset();
@@ -154,5 +159,22 @@ describe('AppProvider', () => {
     );
     await waitFor(() => expect(screen.getByTestId('bars')).toHaveTextContent('1'));
     expect(mocks.chartHistory).toHaveBeenCalledWith(6000);
+  });
+
+  it('asks for login on 401 and logs in with a token', async () => {
+    mocks.status.mockRejectedValueOnce(Object.assign(new Error('Authentication required'), { status: 401 }));
+    renderStore();
+
+    await waitFor(() => expect(screen.getByTestId('auth')).toHaveTextContent('required'));
+    expect(screen.getByTestId('status')).toHaveTextContent('none');
+
+    fireEvent.click(screen.getByRole('button', { name: 'login' }));
+    await waitFor(() => expect(screen.getByTestId('auth')).toHaveTextContent('ok'));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('running'));
+    expect(localStorage.getItem('yed_auth')).toContain('tok');
+
+    fireEvent.click(screen.getByRole('button', { name: 'logout' }));
+    await waitFor(() => expect(screen.getByTestId('auth')).toHaveTextContent('required'));
+    expect(localStorage.getItem('yed_auth')).toBeNull();
   });
 });

@@ -159,7 +159,9 @@ class FunnelRecorder:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.tick = float(settings.execution.tick_size)
-        self.smt_required = bool(settings.strategy.use_smt and settings.smt.enabled)
+        self.smt_required = bool(
+            settings.strategy.use_smt and settings.smt.enabled and settings.strategy.require_smt
+        )
         self._records: dict[str, dict[str, Any]] = {}
         self._order: list[str] = []
 
@@ -283,6 +285,7 @@ class FunnelRecorder:
                 "breakout_ts": signal.meta.get("breakout_ts"),
                 "retest_ts": signal.meta.get("retest_ts"),
                 "direct_entry": signal.meta.get("direct_entry"),
+                "smt_label": signal.meta.get("smt_label"),
                 "event_id": signal.meta.get("event_id"),
                 "retest_distance_ticks": signal.meta.get("retest_distance_ticks"),
                 "direct_stop_ticks": signal.meta.get("direct_stop_ticks"),
@@ -290,7 +293,7 @@ class FunnelRecorder:
             }
             record["stage"] = _max_stage(record["stage"], "senal")
 
-        if assess.reject:
+        if assess.reject and record["reject_code"] not in ("news_blocked", "news_window"):
             record["reject_detail"] = assess.reject
             record["reject_code"] = assess.reject_code
             record["reject_ts"] = assess.reject_ts
@@ -395,6 +398,8 @@ class FunnelRecorder:
             return "stop_cap"
         if code == "outside_window":
             return "fuera_ventana"
+        if code in ("news_blocked", "news_window"):
+            return code
         if code == "no_stop":
             return "sin_stop"
         if code == "setup_expired":
@@ -462,6 +467,12 @@ def summarize_funnel(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "smt_confirmed": sum(1 for record in records if record["smt_seen"]),
         "retests": sum(1 for record in records if record["retest_seen"]),
         "signals": sum(1 for record in records if record["signal"]),
+        "signals_with_smt": sum(
+            1 for record in records if (record.get("signal") or {}).get("smt_label") == "confirmed"
+        ),
+        "signals_without_smt": sum(
+            1 for record in records if (record.get("signal") or {}).get("smt_label") == "none"
+        ),
         "traded": sum(1 for record in records if record["traded"]),
         "by_stage": dict(Counter(record["stage"] for record in records)),
         "by_terminal_reason": dict(Counter(record["terminal_reason"] for record in records)),

@@ -20,6 +20,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from server.timeutil import et_date_str
+
 from .capture import (
     CaptureError,
     capture_paths,
@@ -27,7 +29,7 @@ from .capture import (
     load_session_manifest_strict,
 )
 from .identity import GENESIS, now_utc, read_snapshot, verify_snapshot
-from .ledger import Ledger, canonical_bytes, derive_status, read_records, verify_chain
+from .ledger import Ledger, canonical_bytes, derive_status, read_records
 from .loader import ForwardIntegrityError, load_strict
 from .paths import (
     arm_dir,
@@ -38,7 +40,6 @@ from .paths import (
     validate_window_id,
     window_dir,
 )
-from server.timeutil import et_date_str
 
 SESSION_SCHEMA = "forward-session-v1"
 SIGNAL_SCHEMA = "forward-signal-v1"

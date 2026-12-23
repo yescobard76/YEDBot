@@ -1,6 +1,6 @@
 """Contrato OpenAPI versionado y tipos del frontend.
 
-El snapshot ``tests/fixtures/openapi/v1.json`` es la línea base pública de la
+El snapshot ``tests/fixtures/openapi/v3.json`` es la línea base pública de la
 API. El test compara el esquema actual contra esa versión y falla solo ante
 cambios incompatibles (no ante adiciones). Si el cambio incompatible es
 intencionado, se crea una nueva versión del snapshot y se actualiza
@@ -32,7 +32,7 @@ from server import __version__
 from server.api import router
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT_PATH = ROOT / "tests" / "fixtures" / "openapi" / "v2.json"
+SNAPSHOT_PATH = ROOT / "tests" / "fixtures" / "openapi" / "v3.json"
 FRONTEND_TYPES = ROOT / "frontend" / "src" / "types.ts"
 JSON_MEDIA = "application/json"
 
@@ -408,7 +408,7 @@ def test_openapi_snapshot_has_no_breaking_changes(current_schema) -> None:
             f"El esquema OpenAPI rompe el contrato de {SNAPSHOT_PATH.name}:\n- "
             + "\n- ".join(changes)
             + "\nSi el cambio es intencionado, crea una nueva versión "
-            "(tests/fixtures/openapi/v2.json) y apunta SNAPSHOT_PATH a ella; "
+            "(tests/fixtures/openapi/v4.json) y apunta SNAPSHOT_PATH a ella; "
             "no sobrescribas la línea base anterior."
         )
 

@@ -214,7 +214,10 @@ class SizingPolicy:
         if per_contract <= 0:
             raise ValueError("el riesgo por contrato debe ser positivo")
         if self.mode == "fixed_risk_usd":
-            qty = math.floor(float(self.fixed_risk_usd) / per_contract)
+            fixed = self.fixed_risk_usd
+            if fixed is None:
+                raise ValueError("fixed_risk_usd es obligatorio en modo fijo")
+            qty = math.floor(float(fixed) / per_contract)
             return max(1, min(int(self.max_contracts), qty))
         budget = max(_finite(equity, "equity"), 0.0) * float(self.risk_per_trade_pct) / 100.0
         qty = math.floor(budget / per_contract)

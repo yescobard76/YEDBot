@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import uuid
 from pathlib import Path
 
 import pytest
@@ -88,6 +89,10 @@ def _health_ok(port: int) -> bool:
         return False
 
 
+def _mutex_name() -> str:
+    return f"Local\\YEDBot-Test-{os.getpid()}-{uuid.uuid4().hex}"
+
+
 def _run_watchdog(tmp_path: Path, port: int, *extra: str, timeout: int = 60):
     log = tmp_path / "logs" / "watchdog.log"
     stop = tmp_path / "logs" / "watchdog.stop"
@@ -111,6 +116,8 @@ def _run_watchdog(tmp_path: Path, port: int, *extra: str, timeout: int = 60):
         str(log),
         "-StopFile",
         str(stop),
+        "-MutexName",
+        _mutex_name(),
         *extra,
     ]
     result = subprocess.run(
@@ -188,6 +195,8 @@ def test_watchdog_dry_run_on_degraded_health(tmp_path) -> None:
         str(log),
         "-StopFile",
         str(stop),
+        "-MutexName",
+        _mutex_name(),
     ]
     result = subprocess.run(
         args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, env=env

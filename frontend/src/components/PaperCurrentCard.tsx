@@ -57,13 +57,13 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
       <div className="validation-meta">
         <Pill tone="info">Config viva · {hashLabel}</Pill>
         <span className="muted">{configLabel}</span>
-        <span className="muted">Fuente: registro SQLite del paper, filtrado por el SHA-256 de la config viva. El informe forward congelado no alimenta esta tarjeta.</span>
+        <span className="muted">Fuente: operaciones del paper con la misma configuración (SHA-256). El informe forward congelado no entra aquí.</span>
       </div>
 
       {trades === 0 && (
         <Empty
           title="Sin datos con la config actual"
-          text="No hay operaciones cerradas con este SHA de configuración. No se hereda ninguna cifra anterior."
+          text="Aún no hay operaciones cerradas con esta configuración. Aparecerán aquí cuando el bot las cierre."
           icon="history"
         />
       )}
@@ -93,12 +93,12 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
       )}
 
       <div className="validation-note">
-        <strong>Registro real:</strong> se filtran las operaciones por el SHA-256 de la config viva
-        (<code>{hashLabel}</code>) y la entrada <code>{entryLabel}</code>, TP{' '}
+        <strong>Solo entra la config viva:</strong> se filtran las operaciones por su SHA-256
+        (<code>{hashLabel}</code>) y por la entrada <code>{entryLabel}</code>, TP{' '}
         <code>{num(Number(strategy.tp_rr ?? 0), 1)}</code>, máximo{' '}
         <code>{num(Number(risk.max_contracts ?? 0), 0)}</code> contratos y riesgo{' '}
-        <code>{num(Number(risk.risk_per_trade_pct ?? 0), 1)} %</code>. Las operaciones de
-        configuraciones anteriores no se suman. Si no hay ninguna, la tarjeta dice «Sin datos».
+        <code>{num(Number(risk.risk_per_trade_pct ?? 0), 1)} %</code>. Las configuraciones anteriores
+        no se suman. Si no hay operaciones, la tarjeta dice «Sin datos».
       </div>
     </Card>
   );
