@@ -782,3 +782,54 @@ export interface UpdateApplyResult {
   change_count?: number;
   message: string;
 }
+
+export interface SystemAppInfo {
+  version: string;
+  commit: string | null;
+  python_version: string;
+  uptime_sec: number;
+}
+
+export interface SystemEngineInfo {
+  status: string;
+  running: boolean;
+  feed_kind: string;
+  feed_label: string;
+  last_bar_ts: number | null;
+  last_bar_et: string | null;
+  stale: boolean;
+}
+
+export interface SystemStorageInfo {
+  db_path: string;
+  db_exists: boolean;
+  db_size_mb: number;
+  data_path: string;
+  data_size_mb: number;
+  disk_free_mb: number | null;
+  disk_total_mb: number | null;
+  disk_free_pct: number | null;
+  min_free_mb: number;
+}
+
+export interface SystemUpdateInfo {
+  checked: boolean;
+  available: boolean | null;
+  current_commit: string | null;
+  latest_commit: string | null;
+  behind: number;
+  change_count: number;
+  checked_at: number | null;
+  error: string | null;
+}
+
+export interface SystemStatus {
+  ok: boolean;
+  status: 'ok' | 'warning';
+  time: number;
+  app: SystemAppInfo;
+  engine: SystemEngineInfo;
+  storage: SystemStorageInfo;
+  update: SystemUpdateInfo;
+  checks: Record<string, 'ok' | 'warning'>;
+}

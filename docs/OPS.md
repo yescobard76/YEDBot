@@ -47,6 +47,16 @@ Variables de entorno:
 - `YED_HEALTH_STALE_SEC` (180 por defecto)
 - `YED_HEALTH_MIN_FREE_MB` (500 por defecto)
 
+## Salud del sistema
+
+`GET /api/system/status` devuelve, solo lectura, la versión y el commit local, el tiempo
+activo del servidor, la versión de Python, el estado del motor, el tipo de datos, la última
+vela, el tamaño de la base y de la carpeta de datos, el disco libre y si hay actualización
+disponible. Usa la caché de `server/update.py`, así que no consulta GitHub en cada llamada.
+
+El dashboard lo muestra en **Configuración → Avanzado → Salud del sistema**, con puntos
+verdes o ámbar y un botón **Actualizar** para volver a consultar.
+
 ## Watchdog (Windows)
 
 `scripts/watchdog_8765.ps1` consulta `GET http://127.0.0.1:8765/api/health` cada 15

@@ -8,6 +8,7 @@ import type {
   OHLC,
   PresetCatalogResponse,
   PresetComparisonResponse,
+  SystemStatus,
   Trade,
   UpdateApplyResult,
   UpdateStatus,
@@ -135,6 +136,7 @@ export function saveBlob(blob: Blob, filename: string): void {
 export const api = {
   status: () => request<any>('/status'),
   health,
+  systemStatus: () => request<SystemStatus>('/system/status'),
   config: () => request<any>('/config'),
   saveConfig: (patch: any, force = false) =>
     request<any>('/config', { method: 'PUT', body: JSON.stringify({ patch, force }) }),
