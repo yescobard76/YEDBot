@@ -208,10 +208,10 @@ export default function Dashboard() {
           >
             <div className="chart-toolbar">
               <div className="legend">
-                <span className="legend-item" style={{ color: '#3f8cff' }}><span className="legend-line" /> OR High {or ? num(or.high) : '—'}</span>
-                <span className="legend-item" style={{ color: '#8caacd' }}><span className="legend-line" /> Mid 50% {or ? num(or.mid) : '—'}</span>
-                <span className="legend-item" style={{ color: '#3f8cff' }}><span className="legend-line" /> OR Low {or ? num(or.low) : '—'}</span>
-                <span className="legend-item" style={{ color: '#a78bfa' }}>● SMT NQ/ES</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> OR High {or ? num(or.high) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--chart-mid)' }}><span className="legend-line" /> Mid 50% {or ? num(or.mid) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> OR Low {or ? num(or.low) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--purple)' }}>● SMT NQ/ES</span>
               </div>
               <span className="muted" style={{ fontSize: 10 }}>
                 {snap.assessment.atr ? `ATR ${num(snap.assessment.atr)}` : ''}

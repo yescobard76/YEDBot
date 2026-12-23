@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot } from '../test/fixtures';
 import { ALERTS_STORAGE_KEY } from '../alertLogic';
 import { AlertsProvider } from '../alerts';
+import { THEME_STORAGE_KEY, ThemeProvider } from '../theme';
 import TopBar from './TopBar';
 
 const mocks = vi.hoisted(() => ({
@@ -114,6 +115,24 @@ describe('TopBar', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBe('false');
+  });
+
+  it('switches the dashboard theme from the top bar and persists it', () => {
+    render(
+      <ThemeProvider>
+        <TopBar />
+      </ThemeProvider>,
+    );
+
+    const light = screen.getByRole('button', { name: 'Tema claro' });
+    fireEvent.click(light);
+    expect(light).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tema oscuro' }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 
   it('warns about simulated, stale and live data', () => {

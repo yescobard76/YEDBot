@@ -124,7 +124,7 @@ export default function ConsolePage() {
                         <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
                         <td><span className={`event-level ${level}`}>● {level}</span></td>
                         <td className="muted">{CATEGORY_LABEL[e.category] || e.category}</td>
-                        <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? '#ff9aaa' : undefined }}>{e.message}</td>
+                        <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
                       </tr>
                     );
                   })}

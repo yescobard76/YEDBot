@@ -96,6 +96,18 @@ se puede imprimir o guardar como PDF desde el navegador. Más detalle en
 
 El motor nunca activa LIVE solo ni envía órdenes a un broker.
 
+## Tema claro y oscuro
+
+En la barra superior hay un selector con tres opciones: **Auto**, **Claro** y **Oscuro**.
+También está en **Configuración → Avanzado → Apariencia**.
+
+- **Oscuro** es el tema de siempre y viene por defecto.
+- **Claro** usa fondo claro, pensado para pantallas con mucha luz.
+- **Auto** sigue el tema de tu computadora o teléfono.
+
+El cambio se guarda en el navegador y se aplica al instante en todas las pantallas,
+incluido el modo Básico. Si tu sistema pide menos movimiento, las animaciones se apagan.
+
 ## Cómo se para
 
 - **El bot:** botón **Detener** en Inicio (modo básico) o el icono de stop en la barra

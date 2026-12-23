@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChart } from 'lightweight-charts';
 import type { Marker, OHLC, OpeningRange, Position } from '../types';
+import { ThemeProvider } from '../theme';
 import CandleChart from './CandleChart';
 
 const mocks = vi.hoisted(() => {
@@ -312,6 +313,33 @@ describe('CandleChart', () => {
 
     expect(candle.setMarkers).toHaveBeenCalledTimes(2);
     expect(candle.setMarkers.mock.calls[1][0]).toEqual([]);
+  });
+
+  it('uses the light palette when the light theme is active', () => {
+    window.localStorage.setItem('yed.ui.theme', 'light');
+    render(
+      <ThemeProvider>
+        <CandleChart
+          bars={makeBars(15)}
+          timeframe={15}
+          openingRange={null}
+          markers={[]}
+          position={null}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(vi.mocked(createChart).mock.calls[0][1]).toMatchObject({
+      layout: { textColor: '#4a5a70' },
+      grid: { vertLines: { color: 'rgba(15,23,42,0.06)' } },
+      rightPriceScale: { borderColor: '#d5dde8' },
+    });
+    expect(mocks.chart.addCandlestickSeries).toHaveBeenCalledWith(
+      expect.objectContaining({ upColor: '#0e9f6e', downColor: '#dc3d52' }),
+    );
+    expect(volume.setData).toHaveBeenCalledWith([
+      { time: BASE, value: 255, color: 'rgba(14,159,110,0.28)' },
+    ]);
   });
 
   it('restores and persists the price scale width', () => {

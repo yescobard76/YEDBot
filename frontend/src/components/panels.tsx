@@ -19,7 +19,7 @@ export function PhaseList({ phases }: { phases: Snapshot['assessment']['phases']
             ) : phase.status === 'in_progress' ? (
               <span className="dot blue pulse" style={{ width: 5, height: 5 }} />
             ) : (
-              <span style={{ width: 4, height: 4, borderRadius: 9, background: '#46566b', display: 'inline-block' }} />
+              <span style={{ width: 4, height: 4, borderRadius: 9, background: 'var(--phase-pending)', display: 'inline-block' }} />
             )}
           </span>
           <div className="phase-main">
