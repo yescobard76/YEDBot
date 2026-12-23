@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { api } from '../api';
+import { api, saveBlob } from '../api';
 import { AreaChart, BarsChart, Card, Donut, Empty, Metric, Pill } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
@@ -74,7 +74,7 @@ function normalizeSavedBacktest(result: BacktestResult): BacktestResult {
 }
 
 export default function StatsPage() {
-  const { snap } = useApp();
+  const { snap, act } = useApp();
   const [period, setPeriod] = useState('all');
   const [stats, setStats] = useState<Stats | null>(snap?.stats || null);
   const [tab, setTab] = useState<Tab>('resumen');
@@ -298,7 +298,19 @@ export default function StatsPage() {
               </button>
             ))}
           </div>
-          <a className="btn" href={`/api/trades/export.csv?period=${period}`}><Icon name="download" size={13} /> CSV</a>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              act(async () => {
+                const blob = await api.exportTrades({ period });
+                saveBlob(blob, 'trades.csv');
+                return { message: 'CSV descargado' };
+              })
+            }
+          >
+            <Icon name="download" size={13} /> CSV
+          </button>
         </div>
       </div>
 

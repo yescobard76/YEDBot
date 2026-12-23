@@ -43,6 +43,37 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function download(path: string): Promise<Blob> {
+  const auth = getAuth();
+  const headers: Record<string, string> = {};
+  if (auth) headers.Authorization = authHeader(auth);
+  const res = await fetch(`${BASE}${path}`, { headers });
+  if (!res.ok) {
+    if (res.status === 401) throw new AuthError('Authentication required');
+    throw new Error(`Error ${res.status}`);
+  }
+  return await res.blob();
+}
+
+function queryString(params: Record<string, string | number>): string {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== '' && v !== undefined && v !== null) qs.set(k, String(v));
+  });
+  return qs.toString();
+}
+
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   status: () => request<any>('/status'),
   config: () => request<any>('/config'),
@@ -59,13 +90,8 @@ export const api = {
       body: JSON.stringify({ reason, close_positions: closePositions }),
     }),
   clearEmergency: () => request<any>('/emergency', { method: 'DELETE' }),
-  trades: (params: Record<string, string | number>) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== '' && v !== undefined && v !== null) qs.set(k, String(v));
-    });
-    return request<any>(`/trades?${qs.toString()}`);
-  },
+  trades: (params: Record<string, string | number>) => request<any>(`/trades?${queryString(params)}`),
+  exportTrades: (params: Record<string, string | number>) => download(`/trades/export.csv?${queryString(params)}`),
   trade: (id: string) => request<Trade>(`/trades/${encodeURIComponent(id)}`),
   updateJournal: (id: string, patch: JournalUpdate) =>
     request<Trade>(`/trades/${encodeURIComponent(id)}/journal`, {

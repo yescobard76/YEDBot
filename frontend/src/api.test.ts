@@ -161,6 +161,36 @@ describe('api auth', () => {
     });
   });
 
+  it('downloads CSV exports with auth', async () => {
+    setAuth({ kind: 'token', token: 'tok' });
+    const blob = new Blob(['a,b']);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => blob,
+    } as unknown as Response);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await api.exportTrades({ period: '30d', direction: 'long' });
+
+    expect(result).toBe(blob);
+    expect(fetchMock).toHaveBeenCalledWith('/api/trades/export.csv?period=30d&direction=long', {
+      headers: { Authorization: 'Bearer tok' },
+    });
+  });
+
+  it('throws AuthError when a CSV export is unauthorized', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 401 } as unknown as Response),
+    );
+
+    await expect(api.exportTrades({ period: 'all' })).rejects.toMatchObject({
+      name: 'AuthError',
+      status: 401,
+    });
+  });
+
   it('adds auth to the websocket url', () => {
     setAuth({ kind: 'token', token: 'a b' });
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws?token=a%20b');

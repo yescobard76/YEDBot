@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { api } from '../api';
+import { api, saveBlob } from '../api';
 import { Card, Empty, Metric, Modal, Pill, SkeletonTable } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
@@ -17,7 +17,7 @@ const PERIODS = [
 const SIGNALS = ['all', 'ORB', 'ORB+SMT', 'ORB+Retest', 'ORB+SMT+Retest'];
 
 export default function HistoryPage() {
-  const { snap } = useApp();
+  const { snap, act } = useApp();
   const [period, setPeriod] = useState('all');
   const [direction, setDirection] = useState('all');
   const [result, setResult] = useState('all');
@@ -80,10 +80,12 @@ export default function HistoryPage() {
     };
   }, [snap?.stats.trades]);
 
-  const query = useMemo(
-    () => new URLSearchParams(Object.entries(filters).map(([k, v]) => [k, String(v)])).toString(),
-    [filters],
-  );
+  const exportCsv = () =>
+    act(async () => {
+      const blob = await api.exportTrades(filters);
+      saveBlob(blob, 'trades.csv');
+      return { message: 'CSV descargado' };
+    });
 
   const openDetail = (trade: Trade) => {
     setDetail(trade);
@@ -135,9 +137,9 @@ export default function HistoryPage() {
           <p className="page-sub">Todas las operaciones cerradas, con filtros y exportación.</p>
         </div>
         <div className="page-actions">
-          <a className="btn primary" href={`/api/trades/export.csv?${query}`}>
+          <button type="button" className="btn primary" onClick={exportCsv}>
             <Icon name="download" size={13} /> Exportar CSV
-          </a>
+          </button>
         </div>
       </div>
 

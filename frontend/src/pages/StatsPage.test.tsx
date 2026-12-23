@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   BacktestResult,
@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   latestBacktest: vi.fn(),
   presetCatalog: vi.fn(),
   presets: vi.fn(),
+  exportTrades: vi.fn(),
+  saveBlob: vi.fn(),
+  act: vi.fn((fn: () => Promise<unknown>) => fn()),
   snap: {
     stats: null as Stats | null,
     risk: { equity: 25_000 },
@@ -29,11 +32,13 @@ vi.mock('../api', () => ({
     latestBacktest: mocks.latestBacktest,
     presetCatalog: mocks.presetCatalog,
     presets: mocks.presets,
+    exportTrades: mocks.exportTrades,
   },
+  saveBlob: mocks.saveBlob,
 }));
 
 vi.mock('../store', () => ({
-  useApp: () => ({ snap: mocks.snap }),
+  useApp: () => ({ snap: mocks.snap, act: mocks.act }),
 }));
 
 function makeStats(): Stats {
@@ -306,6 +311,9 @@ describe('StatsPage · comparación de presets', () => {
     mocks.latestBacktest.mockReset();
     mocks.presetCatalog.mockReset();
     mocks.presets.mockReset();
+    mocks.exportTrades.mockReset();
+    mocks.saveBlob.mockReset();
+    mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
     mocks.snap.stats = makeStats();
     mocks.stats.mockResolvedValue(mocks.snap.stats);
     mocks.latestBacktest.mockResolvedValue({ result: null });
@@ -433,11 +441,13 @@ describe('StatsPage · comparación de presets', () => {
   it('exporta el CSV con el periodo seleccionado', async () => {
     render(<StatsPage />);
 
-    const link = screen.getByRole('link', { name: 'CSV' });
-    expect(link).toHaveAttribute('href', '/api/trades/export.csv?period=all');
+    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    await waitFor(() => expect(mocks.exportTrades).toHaveBeenCalledWith({ period: 'all' }));
+    expect(mocks.saveBlob).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: '30 días' }));
-    expect(link).toHaveAttribute('href', '/api/trades/export.csv?period=30d');
+    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    await waitFor(() => expect(mocks.exportTrades).toHaveBeenLastCalledWith({ period: '30d' }));
   });
 
   it('muestra el error y permite reintentar', async () => {
