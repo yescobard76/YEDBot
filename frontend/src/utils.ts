@@ -86,6 +86,10 @@ export function pct(value: number | null | undefined, digits = 2, signed = false
   return `${signed && value > 0 ? '+' : ''}${num(value, digits)}%`;
 }
 
+export function opsLabel(count: number): string {
+  return `${count} ${count === 1 ? 'op' : 'ops'}`;
+}
+
 export function contractLimitText(value: unknown): string | null {
   const contracts = Number(value);
   if (!Number.isInteger(contracts) || contracts <= 0) return null;

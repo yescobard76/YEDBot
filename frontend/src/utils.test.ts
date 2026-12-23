@@ -15,6 +15,7 @@ import {
   money,
   moneySigned,
   num,
+  opsLabel,
   pct,
   timeET,
   vwap,
@@ -43,6 +44,12 @@ describe('format helpers', () => {
     expect(pct(1.5, 2, true)).toBe('+1.50%');
     expect(pct(-1.5, 2, true)).toBe('-1.50%');
     expect(pct(null)).toBe('—');
+  });
+
+  it('formats operation counts', () => {
+    expect(opsLabel(0)).toBe('0 ops');
+    expect(opsLabel(1)).toBe('1 op');
+    expect(opsLabel(3)).toBe('3 ops');
   });
 
   it('formats contract limits', () => {

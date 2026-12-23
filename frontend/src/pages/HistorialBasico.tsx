@@ -6,7 +6,7 @@ import { useUIMode } from '../mode';
 import { Card, Metric } from '../components/ui';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import type { Trade } from '../types';
-import { moneySigned, pct } from '../utils';
+import { moneySigned, opsLabel, pct } from '../utils';
 
 const LIMIT = 50;
 const MONTH = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'America/New_York' });
@@ -137,7 +137,7 @@ export default function HistorialBasico() {
                   <header>
                     <span>{mes}</span>
                     <strong className={totalMes >= 0 ? 'pos' : 'neg'}>
-                      {moneySigned(totalMes)} <small>· {lista.length} {lista.length === 1 ? 'op' : 'ops'}</small>
+                      {moneySigned(totalMes)} <small>· {opsLabel(lista.length)}</small>
                     </strong>
                   </header>
                   <div className="trade-list">

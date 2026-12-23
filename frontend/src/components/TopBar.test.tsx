@@ -44,6 +44,20 @@ describe('TopBar', () => {
     expect(screen.getByText('+$150.00')).toBeInTheDocument();
     expect(screen.getByText('HISTÓRICO REAL · CSV')).toBeInTheDocument();
     expect(screen.getByText('Sesión 2025-01-27')).toBeInTheDocument();
+    expect(screen.getByText('Hora de la sesión')).toBeInTheDocument();
+    expect(screen.getByText('00:30:00')).toBeInTheDocument();
+    expect(screen.getByText('17/11/2023 ET')).toBeInTheDocument();
+    expect(screen.getByText(/^Hora real \d{2}:\d{2}:\d{2} ET$/)).toBeInTheDocument();
+  });
+
+  it('shows real New York time when the feed is live', () => {
+    mocks.state.snap = makeSnapshot({
+      data: { ...makeSnapshot().data, quality: 'live', connected: true, stale: false },
+    });
+    render(<TopBar />);
+
+    expect(screen.getByText('Hora Nueva York (real)')).toBeInTheDocument();
+    expect(screen.queryByText('Hora de la sesión')).not.toBeInTheDocument();
   });
 
   it('calls the right bot action for each state', () => {

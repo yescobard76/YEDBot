@@ -18,7 +18,7 @@ const SIGNALS = ['all', 'ORB', 'ORB+SMT', 'ORB+Retest', 'ORB+SMT+Retest'];
 
 export default function HistoryPage() {
   const { snap } = useApp();
-  const [period, setPeriod] = useState('30d');
+  const [period, setPeriod] = useState('all');
   const [direction, setDirection] = useState('all');
   const [result, setResult] = useState('all');
   const [signal, setSignal] = useState('all');
@@ -28,9 +28,9 @@ export default function HistoryPage() {
   const [detail, setDetail] = useState<Trade | null>(null);
   const limit = 25;
 
-  const hasFilters = period !== '30d' || direction !== 'all' || result !== 'all' || signal !== 'all';
+  const hasFilters = period !== 'all' || direction !== 'all' || result !== 'all' || signal !== 'all';
   const clearFilters = () => {
-    setPeriod('30d');
+    setPeriod('all');
     setDirection('all');
     setResult('all');
     setSignal('all');
@@ -189,7 +189,7 @@ export default function HistoryPage() {
           ) : (
             <Empty
               title={loading ? 'Cargando operaciones…' : 'Sin operaciones en el periodo'}
-              text="Ajusta los filtros o espera a que el motor cierre su primera operación. No se inventan resultados."
+              text="Cambia el periodo o ajusta los filtros. Si no hay operaciones cerradas, aparecerán aquí. No se inventan resultados."
               icon="history"
             />
           )}

@@ -85,5 +85,7 @@ describe('Dashboard · configuración y métricas históricas', () => {
     expect(screen.getByText(/todas las configuraciones/)).toBeInTheDocument();
     expect(screen.getByTestId('contract-limit')).toHaveTextContent('7 contratos máx.');
     expect(screen.queryByText('10 contratos máx.')).not.toBeInTheDocument();
+    expect(screen.getByText('1 op')).toBeInTheDocument();
+    expect(screen.getByText(/Neto registrado \+\$981\.68 · 6 ops/)).toBeInTheDocument();
   });
 });

@@ -2,9 +2,17 @@ import React, { useMemo, useState } from 'react';
 import { Card, Empty, Pill, StatusRow } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
+import type { EventItem } from '../types';
 import { dateTimeET, timeET } from '../utils';
 
 type Filter = 'all' | 'alerts' | 'errors';
+
+function displayLevel(e: EventItem): string {
+  if (e.level === 'ERROR' && /^(Operación cerrada|Posición cerrada)/.test(e.message) && /stop.?loss/i.test(e.message)) {
+    return 'WARNING';
+  }
+  return e.level;
+}
 
 const CATEGORY_LABEL: Record<string, string> = {
   system: 'Sistema',
@@ -28,8 +36,9 @@ export default function ConsolePage() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return events.filter((e) => {
-      if (filter === 'alerts' && !['WARNING', 'ERROR'].includes(e.level)) return false;
-      if (filter === 'errors' && e.level !== 'ERROR') return false;
+      const level = displayLevel(e);
+      if (filter === 'alerts' && !['WARNING', 'ERROR'].includes(level)) return false;
+      if (filter === 'errors' && level !== 'ERROR') return false;
       if (onlyCategory !== 'all' && e.category !== onlyCategory) return false;
       if (needle) {
         const text = `${e.message} ${CATEGORY_LABEL[e.category] || e.category}`.toLowerCase();
@@ -42,8 +51,8 @@ export default function ConsolePage() {
   if (!snap) return null;
   const counts = {
     all: events.length,
-    alerts: events.filter((e) => ['WARNING', 'ERROR'].includes(e.level)).length,
-    errors: events.filter((e) => e.level === 'ERROR').length,
+    alerts: events.filter((e) => ['WARNING', 'ERROR'].includes(displayLevel(e))).length,
+    errors: events.filter((e) => displayLevel(e) === 'ERROR').length,
   };
   const categories = Array.from(new Set(events.map((e) => e.category)));
   const dataConnected = snap.data?.connected && !snap.data?.stale;
@@ -108,14 +117,17 @@ export default function ConsolePage() {
                   <tr><th>Hora</th><th>Nivel</th><th>Categoría</th><th>Mensaje</th></tr>
                 </thead>
                 <tbody>
-                  {filtered.map((e) => (
-                    <tr key={e.id}>
-                      <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
-                      <td><span className={`event-level ${e.level}`}>● {e.level}</span></td>
-                      <td className="muted">{CATEGORY_LABEL[e.category] || e.category}</td>
-                      <td className="event-message" title={e.message} style={{ color: e.level === 'ERROR' ? '#ff9aaa' : undefined }}>{e.message}</td>
-                    </tr>
-                  ))}
+                  {filtered.map((e) => {
+                    const level = displayLevel(e);
+                    return (
+                      <tr key={e.id}>
+                        <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
+                        <td><span className={`event-level ${level}`}>● {level}</span></td>
+                        <td className="muted">{CATEGORY_LABEL[e.category] || e.category}</td>
+                        <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? '#ff9aaa' : undefined }}>{e.message}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             ) : (

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useApp } from '../store';
-import { clockET, moneySigned, pct, num } from '../utils';
+import { clockET, dateET, moneySigned, pct, num } from '../utils';
 import { Pill } from './ui';
 
 function FeedBadge({ data }: { data: any }) {
@@ -26,6 +26,8 @@ export default function TopBar() {
   }, []);
 
   const clock = clockET(now);
+  const lastBarTs = snap?.data?.last_bar_ts ?? null;
+  const sessionClock = snap?.data?.quality === 'historical' && lastBarTs ? clockET(new Date(lastBarTs * 1000)) : null;
   const quotes = snap?.quotes || {};
   const or = snap?.opening_range;
   const risk = snap?.risk;
@@ -118,9 +120,20 @@ export default function TopBar() {
       </div>
 
       <div className="tb-section tb-clock" style={{ marginLeft: 'auto' }}>
-        <span className="tb-label">Hora Nueva York</span>
-        <span className="tb-clock-time">{clock.time}</span>
-        <span className="tb-clock-date">{clock.date} ET</span>
+        {sessionClock ? (
+          <>
+            <span className="tb-label">Hora de la sesión</span>
+            <span className="tb-clock-time">{sessionClock.time}</span>
+            <span className="tb-clock-date">{dateET(lastBarTs)} ET</span>
+            <span className="tb-sub muted">Hora real {clock.time} ET</span>
+          </>
+        ) : (
+          <>
+            <span className="tb-label">Hora Nueva York (real)</span>
+            <span className="tb-clock-time">{clock.time}</span>
+            <span className="tb-clock-date">{clock.date} ET</span>
+          </>
+        )}
       </div>
 
       <div className="tb-section tb-feed" style={{ borderLeft: '1px solid var(--line-soft)' }}>
