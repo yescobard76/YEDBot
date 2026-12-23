@@ -57,6 +57,7 @@ const paths: Record<string, React.ReactNode> = {
   ),
   stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   check: <path d="M5 12l5 5L20 7" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   alert: (

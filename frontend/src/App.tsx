@@ -69,6 +69,7 @@ const BASIC_PAGES_UI: Partial<Record<PageKey, React.ComponentType>> = {
 export default function App() {
   const [page, setPage] = useState<PageKey>('inicio');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
   const { mode, setMode } = useUIMode();
   const { t } = useI18n();
@@ -81,11 +82,16 @@ export default function App() {
   }, [mode, page]);
 
   useEffect(() => {
+    setDrawerOpen(false);
+  }, [page, mode]);
+
+  useEffect(() => {
     const onNavigate = (event: Event) => {
       const detail = (event as CustomEvent<NavigationTarget>).detail;
       if (!detail?.page) return;
       if (detail.mode) setMode(detail.mode);
       setPage(detail.page);
+      setDrawerOpen(false);
     };
     window.addEventListener(NAVIGATE_EVENT, onNavigate);
     return () => window.removeEventListener(NAVIGATE_EVENT, onNavigate);
@@ -108,6 +114,7 @@ export default function App() {
       if (shortcut) {
         event.preventDefault();
         setPage(shortcut.page);
+        setDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -138,9 +145,21 @@ export default function App() {
   return (
     <div className={`app mode-${mode}`}>
       <a className="skip-link" href="#contenido">{t('Saltar al contenido')}</a>
-      <Sidebar page={page} onNavigate={setPage} />
+      <Sidebar
+        page={page}
+        onNavigate={(next) => {
+          setPage(next);
+          setDrawerOpen(false);
+        }}
+        drawerOpen={drawerOpen}
+        onCloseDrawer={() => setDrawerOpen(false)}
+      />
       <div className="main">
-        <TopBar onOpenHelp={() => setHelpOpen(true)} />
+        <TopBar
+          onOpenHelp={() => setHelpOpen(true)}
+          onOpenMenu={() => setDrawerOpen(true)}
+          menuOpen={drawerOpen}
+        />
         {snap.mode === 'live' && (
           <div className="banner danger" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
             <Icon name="alert" size={15} />

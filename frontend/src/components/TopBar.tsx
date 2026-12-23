@@ -21,7 +21,15 @@ function FeedBadge({ data }: { data: any }) {
   return <span className="feed-badge offline">{t('CALIDAD DESCONOCIDA')}</span>;
 }
 
-export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
+export default function TopBar({
+  onOpenHelp,
+  onOpenMenu,
+  menuOpen = false,
+}: {
+  onOpenHelp?: () => void;
+  onOpenMenu?: () => void;
+  menuOpen?: boolean;
+}) {
   const { snap, act, refresh, wsState, auth, logout } = useApp();
   const { lang, t } = useI18n();
   const [now, setNow] = useState(new Date());
@@ -50,6 +58,16 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
     <header className="topbar">
       <div className="tb-section tb-state">
         <div className="tb-status">
+          <button
+            type="button"
+            className="btn icon ghost menu-btn"
+            aria-label={t('Abrir menú')}
+            aria-controls="sidebar-nav"
+            aria-expanded={menuOpen}
+            onClick={onOpenMenu}
+          >
+            <Icon name="menu" size={18} />
+          </button>
           <span className={`dot ${statusTone} ${running ? 'pulse' : ''}`} />
           <span className="tb-status-text">{statusText}</span>
           <Pill tone={live ? 'danger' : 'info'}>{live ? 'LIVE' : 'Paper Trading'}</Pill>

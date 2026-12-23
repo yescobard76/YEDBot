@@ -164,4 +164,18 @@ describe('TopBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Atajos de teclado' }));
     expect(onOpenHelp).toHaveBeenCalledTimes(1);
   });
+
+  it('opens the navigation drawer from the menu button', () => {
+    const onOpenMenu = vi.fn();
+    const { rerender } = render(<TopBar onOpenMenu={onOpenMenu} />);
+
+    const menu = screen.getByRole('button', { name: 'Abrir menú' });
+    expect(menu).toHaveAttribute('aria-controls', 'sidebar-nav');
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(menu);
+    expect(onOpenMenu).toHaveBeenCalledTimes(1);
+
+    rerender(<TopBar onOpenMenu={onOpenMenu} menuOpen />);
+    expect(screen.getByRole('button', { name: 'Abrir menú' })).toHaveAttribute('aria-expanded', 'true');
+  });
 });

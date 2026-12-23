@@ -398,7 +398,7 @@ export default function StatsPage() {
         </div>
 
         {tab === 'resumen' && (
-          <div className="grid cols-2" style={{ padding: 14 }}>
+          <div className="grid cols-2 stats-tab-panel">
             <Card title={t('Curva de equity')} actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
               {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={(v) => `$${num(v, 0)}`} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title={t('Sin curva todavía')} text={t('Se dibuja cuando haya operaciones cerradas.')} />}
             </Card>
@@ -423,7 +423,7 @@ export default function StatsPage() {
         )}
 
         {tab === 'rendimiento' && (
-          <div className="grid cols-2" style={{ padding: 14 }}>
+          <div className="grid cols-2 stats-tab-panel">
             <Card title={t('Resultado diario')}>
               <BarsChart items={s.daily.map((d) => ({ label: d.label, value: d.pnl }))} height={170} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
             </Card>
@@ -448,22 +448,24 @@ export default function StatsPage() {
         )}
 
         {tab === 'direccion' && (
-          <div className="grid cols-2" style={{ padding: 14 }}>
+          <div className="grid cols-2 stats-tab-panel">
             <Card title={t('Resultado por dirección')}>
               {s.by_direction.length ? (
-                <table className="table">
-                  <thead><tr><th>{t('Dirección')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
-                  <tbody>
-                    {s.by_direction.map((d) => (
-                      <tr key={d.key}>
-                        <td><Pill tone={d.key === 'long' ? 'success' : 'danger'} className="direction">{d.label}</Pill></td>
-                        <td>{d.trades}</td>
-                        <td>{pct(d.win_rate, 1)}</td>
-                        <td className={`right ${d.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(d.pnl)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table className="table">
+                    <thead><tr><th>{t('Dirección')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                    <tbody>
+                      {s.by_direction.map((d) => (
+                        <tr key={d.key}>
+                          <td><Pill tone={d.key === 'long' ? 'success' : 'danger'} className="direction">{d.label}</Pill></td>
+                          <td>{d.trades}</td>
+                          <td>{pct(d.win_rate, 1)}</td>
+                          <td className={`right ${d.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(d.pnl)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
             </Card>
             <Card title={t('Distribución de P&L')}>
@@ -473,48 +475,52 @@ export default function StatsPage() {
         )}
 
         {tab === 'hora' && (
-          <div className="grid cols-2" style={{ padding: 14 }}>
+          <div className="grid cols-2 stats-tab-panel">
             <Card title={t('P&L por hora (ET)')}>
               <BarsChart items={s.by_hour.map((h) => ({ label: h.label, value: h.pnl }))} height={200} />
             </Card>
             <Card title={t('Detalle por hora')}>
               {s.by_hour.length ? (
-                <table className="table">
-                  <thead><tr><th>{t('Hora')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
-                  <tbody>
-                    {s.by_hour.map((h) => (
-                      <tr key={h.key}>
-                        <td className="mono">{h.label}</td>
-                        <td>{h.trades}</td>
-                        <td>{pct(h.win_rate, 1)}</td>
-                        <td className={`right ${h.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(h.pnl)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table className="table">
+                    <thead><tr><th>{t('Hora')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                    <tbody>
+                      {s.by_hour.map((h) => (
+                        <tr key={h.key}>
+                          <td className="mono">{h.label}</td>
+                          <td>{h.trades}</td>
+                          <td>{pct(h.win_rate, 1)}</td>
+                          <td className={`right ${h.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(h.pnl)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
             </Card>
           </div>
         )}
 
         {tab === 'mes' && (
-          <div style={{ padding: 14 }}>
+          <div className="stats-tab-panel">
             <Card title={t('Resultado mensual')} noBody>
               {s.monthly.length ? (
-                <table className="table">
-                  <thead><tr><th>{t('Mes')}</th><th>{t('Operaciones')}</th><th>{t('Ganadoras')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
-                  <tbody>
-                    {s.monthly.map((m) => (
-                      <tr key={m.key}>
-                        <td className="strong">{m.label}</td>
-                        <td>{m.trades}</td>
-                        <td>{m.wins}</td>
-                        <td>{pct(m.win_rate, 1)}</td>
-                        <td className={`right ${m.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(m.pnl)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table className="table">
+                    <thead><tr><th>{t('Mes')}</th><th>{t('Operaciones')}</th><th>{t('Ganadoras')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                    <tbody>
+                      {s.monthly.map((m) => (
+                        <tr key={m.key}>
+                          <td className="strong">{m.label}</td>
+                          <td>{m.trades}</td>
+                          <td>{m.wins}</td>
+                          <td>{pct(m.win_rate, 1)}</td>
+                          <td className={`right ${m.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(m.pnl)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : <Empty title={t('Sin operaciones mensuales')} text={t('Cuando cierres operaciones verás el resumen por mes.')} />}
             </Card>
           </div>
@@ -527,7 +533,7 @@ export default function StatsPage() {
         actions={<span className="card-sub">{t('Datos del sistema · comisiones y slippage incluidos')}</span>}
       >
         <div className="hstack" style={{ marginBottom: 12 }}>
-          <div className="field" style={{ width: 130 }}>
+          <div className="field stats-field-sm">
             <label htmlFor={daysId}>{t('Sesiones')}</label>
             <input id={daysId} className="input" type="number" min={3} max={250} value={days} onChange={(e) => setDays(Number(e.target.value) || 20)} />
           </div>
@@ -537,7 +543,7 @@ export default function StatsPage() {
           <button type="button" className="btn" disabled={running} onClick={() => runBacktest(true)}>
             <Icon name="stats" size={13} /> {t('Comparar 4 variantes')}
           </button>
-          <div className="field" style={{ width: 160 }}>
+          <div className="field stats-field-md">
             <label htmlFor={startDateId}>{t('Muestra desde (opcional)')}</label>
             <input id={startDateId} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
@@ -718,7 +724,7 @@ export default function StatsPage() {
           </div>
 
           <div className="hstack" style={{ marginBottom: 12 }}>
-            <div className="field" style={{ width: 130 }}>
+            <div className="field stats-field-sm">
               <label htmlFor={presetDaysId}>{t('Sesiones')}</label>
               <input
                 id={presetDaysId}
@@ -730,7 +736,7 @@ export default function StatsPage() {
                 onChange={(e) => setPresetDays(Number(e.target.value) || 20)}
               />
             </div>
-            <div className="field" style={{ width: 160 }}>
+            <div className="field stats-field-md">
               <label htmlFor={presetStartDateId}>{t('Muestra desde (opcional)')}</label>
               <input
                 id={presetStartDateId}
