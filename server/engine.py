@@ -696,15 +696,26 @@ class TradingEngine:
         )
         pos = ex.position
         if broker_pos is None:
-            if pos is not None:
-                self._drop_local_position(pos)
+            if pos is not None and not self._close_local_position(pos):
+                self._emit(
+                    "ERROR",
+                    "broker",
+                    f"Broker has no position or exit fill for {pos.symbol} {pos.direction} {pos.qty}; position kept open",
+                    {"order_id": pos.signal_id},
+                )
         elif pos is None:
             ex.position = self._position_from_broker(broker_pos)
         elif self._position_differs(pos, broker_pos):
             if pos.signal_id and pos.signal_id == broker_pos.order_id:
                 self._update_local_position(pos, broker_pos)
             else:
-                self._drop_local_position(pos)
+                if not self._close_local_position(pos):
+                    self._emit(
+                        "ERROR",
+                        "broker",
+                        f"Broker has no exit fill for {pos.symbol} {pos.direction} {pos.qty}; replaced by broker position",
+                        {"order_id": pos.signal_id},
+                    )
                 ex.position = self._position_from_broker(broker_pos)
 
     @staticmethod
@@ -729,19 +740,14 @@ class TradingEngine:
         if broker_pos.entry_ts is not None:
             pos.entry_ts = broker_pos.entry_ts
 
-    def _drop_local_position(self, pos: Position) -> None:
+    def _close_local_position(self, pos: Position) -> bool:
+        """Close the local position from the broker exit fill. False when no fill matches."""
         exit_fill = self._broker_exit(pos)
-        if exit_fill is not None:
-            price, ts, reason = exit_fill
-            self.execution.close(price, ts, reason)
-            return
-        self.execution.position = None
-        self._emit(
-            "WARNING",
-            "broker",
-            f"Local position {pos.symbol} {pos.direction} {pos.qty} dropped: broker has no exit fill",
-            {"order_id": pos.signal_id},
-        )
+        if exit_fill is None:
+            return False
+        price, ts, reason = exit_fill
+        self.execution.close(price, ts, reason)
+        return True
 
     def _broker_exit(self, pos: Position) -> tuple[float, int, str] | None:
         """Price, time and reason from the broker exit fill, if there is one."""

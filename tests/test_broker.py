@@ -586,7 +586,7 @@ def test_engine_attach_broker_reports_mismatch(tmp_path) -> None:
         store.close()
 
 
-def test_engine_attach_broker_clears_local_position_missing_at_broker(tmp_path) -> None:
+def test_engine_attach_broker_keeps_local_position_without_exit_fill(tmp_path) -> None:
     store = Store(tmp_path / "broker.db")
     try:
         engine = TradingEngine(store, Settings())
@@ -609,10 +609,13 @@ def test_engine_attach_broker_clears_local_position_missing_at_broker(tmp_path) 
         report = engine.attach_broker(SimulatedBroker())
 
         assert [m.kind for m in report.mismatches] == ["position_missing_at_broker"]
-        assert engine.execution.position is None
+        assert engine.execution.position is not None
         assert engine.execution.closed_trades == []
         assert store.all_closed_trades() == []
-        assert any("no exit fill" in e["message"] for e in store.list_events(limit=20))
+        assert any(
+            e["level"] == "ERROR" and "kept open" in e["message"]
+            for e in store.list_events(limit=20)
+        )
     finally:
         store.close()
 
