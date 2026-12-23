@@ -6,11 +6,13 @@ import { Card, Empty, Pill } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { dateTimeET, mergeBars, num, pct } from '../utils';
+import { useI18n } from '../i18n';
 
 const TFS = [1, 5, 15, 30];
 
 export default function ChartPage() {
   const { snap, chartHistory } = useApp();
+  const { t } = useI18n();
   const [tf, setTf] = useState(15);
   const [showVwap, setShowVwap] = useState(false);
   const [showAtr, setShowAtr] = useState(false);
@@ -27,15 +29,15 @@ export default function ChartPage() {
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Gráfico</h1>
-          <p className="page-sub">Velas MNQ, Opening Range, divergencia SMT NQ/ES y niveles de la operación.</p>
+          <h1 className="page-title">{t('Gráfico')}</h1>
+          <p className="page-sub">{t('Velas MNQ, Opening Range, divergencia SMT NQ/ES y niveles de la operación.')}</p>
         </div>
         <div className="page-actions">
           <Pill tone={snap.data?.connected ? 'success' : 'danger'} dot>
-            {snap.data?.label || 'Sin datos'}
+            {snap.data?.label ? t(snap.data.label) : t('Sin datos')}
           </Pill>
-          <span className="chip">Sesión {snap.session.date || '—'}</span>
-          {smt && <Pill tone="purple">SMT {smt.bias === 'bullish' ? 'alcista' : 'bajista'}</Pill>}
+          <span className="chip">{t('Sesión {date}', { date: snap.session.date || '—' })}</span>
+          {smt && <Pill tone="purple">{t('SMT {bias}', { bias: smt.bias === 'bullish' ? t('alcista') : t('bajista') })}</Pill>}
         </div>
       </div>
 
@@ -43,8 +45,8 @@ export default function ChartPage() {
         <div className="banner warn" style={{ marginBottom: 12 }}>
           <Icon name="alert" size={15} />
           <div>
-            <strong>Datos simulados de replay.</strong> No son cotizaciones reales del mercado. El gráfico se alimenta del motor,
-            no de una maqueta; carga un CSV histórico real en Configuración → Avanzado para sustituir el replay sintético.
+            <strong>{t('Datos simulados de replay.')}</strong>{' '}
+            {t('No son cotizaciones reales del mercado. El gráfico se alimenta del motor, no de una maqueta; carga un CSV histórico real en Configuración → Avanzado para sustituir el replay sintético.')}
           </div>
         </div>
       )}
@@ -53,8 +55,11 @@ export default function ChartPage() {
         <div className="banner info" style={{ marginBottom: 12 }}>
           <Icon name="chart" size={15} />
           <div>
-            <strong>Histórico real cargado desde CSV.</strong> {snap.data.detail}. Es una reproducción de datos históricos,
-            no una cotización en vivo (replay a {num(Number(snap.config.replay_speed) || 0, 1)} velas/s).
+            <strong>{t('Histórico real cargado desde CSV.')}</strong>{' '}
+            {t('{detail}. Es una reproducción de datos históricos, no una cotización en vivo (replay a {speed} velas/s).', {
+              detail: snap.data.detail,
+              speed: num(Number(snap.config.replay_speed) || 0, 1),
+            })}
           </div>
         </div>
       )}
@@ -74,14 +79,14 @@ export default function ChartPage() {
             }
             actions={
               <span className="hstack">
-                <span className="chip">{or ? `OR ${or.width.toFixed(2)} pts` : 'OR pendiente'}</span>
-                <span className="chip">{bars.length} velas 1m</span>
+                <span className="chip">{or ? `OR ${or.width.toFixed(2)} pts` : t('OR pendiente')}</span>
+                <span className="chip">{t('{count} velas 1m', { count: bars.length })}</span>
               </span>
             }
           >
             <div className="chart-toolbar">
               <div className="chart-toolbar-left">
-                <div className="segmented" role="group" aria-label="Temporalidad">
+                <div className="segmented" role="group" aria-label={t('Temporalidad')}>
                   {TFS.map((value) => (
                     <button
                       key={value}
@@ -132,12 +137,12 @@ export default function ChartPage() {
 
           <Card
             noBody
-            title={<>NQ vs ES · SMT <span className="muted">(variación % desde la apertura)</span></>}
+            title={<>{t('NQ vs ES · SMT')} <span className="muted">({t('variación % desde la apertura')})</span></>}
             actions={
               smt ? (
-                <Pill tone="purple">Divergencia {smt.bias === 'bullish' ? 'alcista' : 'bajista'} confirmada</Pill>
+                <Pill tone="purple">{t('Divergencia {bias} confirmada', { bias: smt.bias === 'bullish' ? t('alcista') : t('bajista') })}</Pill>
               ) : (
-                <span className="card-sub">Sin divergencia activa</span>
+                <span className="card-sub">{t('Sin divergencia activa')}</span>
               )
             }
           >
@@ -155,7 +160,7 @@ export default function ChartPage() {
             {snap.chart.nq.length > 1 ? (
               <ComparisonChart nq={snap.chart.nq} es={snap.chart.es} height={170} />
             ) : (
-              <Empty title="Sin datos intermarket" text="Cuando el motor reciba NQ y ES, verás aquí su comparación." />
+              <Empty title={t('Sin datos intermarket')} text={t('Cuando el motor reciba NQ y ES, verás aquí su comparación.')} />
             )}
           </Card>
         </div>
@@ -164,23 +169,23 @@ export default function ChartPage() {
           <StrategyPanel snap={snap} />
           <PositionPanel snap={snap} />
           <Card
-            title={<><Icon name="chart" size={14} /> Detalle de señal</>}
-            actions={snap.assessment.signal ? <Pill tone="success">Validada</Pill> : <Pill tone="muted">Sin señal</Pill>}
+            title={<><Icon name="chart" size={14} /> {t('Detalle de señal')}</>}
+            actions={snap.assessment.signal ? <Pill tone="success">{t('Validada')}</Pill> : <Pill tone="muted">{t('Sin señal')}</Pill>}
           >
             {snap.assessment.signal ? (
               <>
                 <div className="kv">
-                  <div className="kv-row"><span className="kv-label">Tipo</span><span className="kv-value">{snap.assessment.signal.signal_type}</span></div>
-                  <div className="kv-row"><span className="kv-label">Dirección</span><span className={`kv-value ${snap.assessment.signal.direction === 'long' ? 'pos' : 'neg'}`}>{snap.assessment.signal.direction === 'long' ? 'Larga' : 'Corta'}</span></div>
-                  <div className="kv-row"><span className="kv-label">Activada</span><span className="kv-value mono">{dateTimeET(snap.assessment.signal.ts)}</span></div>
-                  <div className="kv-row"><span className="kv-label">Entrada</span><span className="kv-value mono">{num(snap.assessment.signal.entry_price)}</span></div>
+                  <div className="kv-row"><span className="kv-label">{t('Tipo')}</span><span className="kv-value">{snap.assessment.signal.signal_type}</span></div>
+                  <div className="kv-row"><span className="kv-label">{t('Dirección')}</span><span className={`kv-value ${snap.assessment.signal.direction === 'long' ? 'pos' : 'neg'}`}>{snap.assessment.signal.direction === 'long' ? t('Larga') : t('Corta')}</span></div>
+                  <div className="kv-row"><span className="kv-label">{t('Activada')}</span><span className="kv-value mono">{dateTimeET(snap.assessment.signal.ts)}</span></div>
+                  <div className="kv-row"><span className="kv-label">{t('Entrada')}</span><span className="kv-value mono">{num(snap.assessment.signal.entry_price)}</span></div>
                   <div className="kv-row"><span className="kv-label">Stop / Target</span><span className="kv-value mono">{num(snap.assessment.signal.stop)} / {num(snap.assessment.signal.target)}</span></div>
-                  <div className="kv-row"><span className="kv-label">Referencia</span><span className="kv-value mono">{num(snap.assessment.reference_level)}</span></div>
+                  <div className="kv-row"><span className="kv-label">{t('Referencia')}</span><span className="kv-value mono">{num(snap.assessment.reference_level)}</span></div>
                 </div>
                 <p className="phase-detail" style={{ marginTop: 8 }}>{snap.assessment.signal.entry_reason}</p>
               </>
             ) : (
-              <Empty title="Esperando confirmación" text="Revisa el panel de fases para ver qué condición falta." icon="clock" />
+              <Empty title={t('Esperando confirmación')} text={t('Revisa el panel de fases para ver qué condición falta.')} icon="clock" />
             )}
           </Card>
         </div>

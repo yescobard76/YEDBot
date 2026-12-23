@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import type { UpdateStatus } from '../types';
+import { useI18n } from '../i18n';
 
 const POLL_MS = 10 * 60 * 1000;
 
 export default function UpdateChip() {
+  const { t } = useI18n();
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [open, setOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -62,7 +64,7 @@ export default function UpdateChip() {
 
   const count = status?.change_count ?? status?.changes?.length ?? 0;
   const changes = status?.changes ?? [];
-  const countLabel = count === 1 ? '1 cambio' : `${count} cambios`;
+  const countLabel = count === 1 ? t('1 cambio') : t('{count} cambios', { count });
   const blocked = status?.blocked_reason || null;
   const checkError = status?.error || null;
 
@@ -80,11 +82,11 @@ export default function UpdateChip() {
     setError(null);
     try {
       const result = await api.applyUpdate();
-      setAppliedMessage(result.message || 'Actualización aplicada. Reinicia la app para usar la nueva versión.');
+      setAppliedMessage(result.message || t('Actualización aplicada. Reinicia la app para usar la nueva versión.'));
       setStatus((prev) => (prev ? { ...prev, available: false, can_apply: false, blocked_reason: null } : prev));
       setOpen(false);
     } catch (e: any) {
-      setError(e?.message || 'No se pudo aplicar la actualización.');
+      setError(e?.message || t('No se pudo aplicar la actualización.'));
     } finally {
       setApplying(false);
     }
@@ -109,18 +111,18 @@ export default function UpdateChip() {
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Ver detalles de la actualización"
+        title={t('Ver detalles de la actualización')}
       >
         <span className="update-dot" />
         <Icon name="download" size={13} />
-        <span>Nueva versión disponible · {countLabel}</span>
+        <span>{t('Nueva versión disponible · {count}', { count: countLabel })}</span>
         <Icon name="chevronRight" size={12} className="update-chevron" />
       </button>
       {open && (
-        <div className="update-popover" role="dialog" aria-label="Detalles de la actualización">
+        <div className="update-popover" role="dialog" aria-label={t('Detalles de la actualización')}>
           <div className="update-popover-head">
             <div>
-              <div className="update-popover-title">Nueva versión en GitHub</div>
+              <div className="update-popover-title">{t('Nueva versión en GitHub')}</div>
               <div className="update-popover-sub">
                 <code>{status?.current_commit || '?'}</code>
                 <span>→</span>
@@ -131,16 +133,16 @@ export default function UpdateChip() {
               type="button"
               className="btn ghost icon"
               onClick={() => setOpen(false)}
-              title="Cerrar"
-              aria-label="Cerrar"
+              title={t('Cerrar')}
+              aria-label={t('Cerrar')}
             >
               <Icon name="close" size={12} />
             </button>
           </div>
           <div className="update-changes">
-            <div className="update-changes-title">{count === 1 ? '1 cambio nuevo' : `${count} cambios nuevos`}</div>
+            <div className="update-changes-title">{count === 1 ? t('1 cambio nuevo') : t('{count} cambios nuevos', { count })}</div>
             <ul>
-              {changes.length === 0 && <li className="muted">Sin detalle de cambios.</li>}
+              {changes.length === 0 && <li className="muted">{t('Sin detalle de cambios.')}</li>}
               {changes.map((subject, index) => (
                 <li key={`${index}-${subject}`}>{subject}</li>
               ))}
@@ -165,10 +167,10 @@ export default function UpdateChip() {
             </div>
           )}
           <div className="update-popover-foot">
-            <span className="update-hint">Se aplica con git pull --ff-only. Después reinicia la app.</span>
+            <span className="update-hint">{t('Se aplica con git pull --ff-only. Después reinicia la app.')}</span>
             <div className="update-actions">
               <button type="button" className="btn ghost sm" onClick={() => load(true)} disabled={applying}>
-                <Icon name="refresh" size={12} /> Revisar
+                <Icon name="refresh" size={12} /> {t('Revisar')}
               </button>
               <button
                 type="button"
@@ -176,7 +178,7 @@ export default function UpdateChip() {
                 onClick={apply}
                 disabled={applying || Boolean(blocked) || !status?.can_apply}
               >
-                <Icon name="download" size={12} /> {applying ? 'Actualizando…' : 'Actualizar'}
+                <Icon name="download" size={12} /> {applying ? t('Actualizando…') : t('Actualizar')}
               </button>
             </div>
           </div>

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Auth } from '../auth';
 import type { LoginResult } from '../store';
+import { LanguageSwitch, useI18n } from '../i18n';
 
 export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Promise<LoginResult> }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'basic' | 'token'>('basic');
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
@@ -13,11 +15,11 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'token' && !token.trim()) {
-      setError('Escribe el token.');
+      setError(t('Escribe el token.'));
       return;
     }
     if (mode === 'basic' && !user.trim()) {
-      setError('Escribe el usuario.');
+      setError(t('Escribe el usuario.'));
       return;
     }
     const auth: Auth = mode === 'token' ? { kind: 'token', token: token.trim() } : { kind: 'basic', user: user.trim(), password };
@@ -25,15 +27,18 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
     setError('');
     const result = await onLogin(auth);
     setBusy(false);
-    if (result === 'auth') setError('No se pudo entrar. Revisa los datos.');
-    else if (result === 'network') setError('No se pudo conectar con el servidor. Revisa que el motor esté encendido.');
+    if (result === 'auth') setError(t('No se pudo entrar. Revisa los datos.'));
+    else if (result === 'network') setError(t('No se pudo conectar con el servidor. Revisa que el motor esté encendido.'));
   };
 
   return (
     <div className="login-screen">
       <form className="login-card" onSubmit={submit}>
+        <div className="login-lang">
+          <LanguageSwitch />
+        </div>
         <div className="login-brand">YEDTradingBot</div>
-        <p className="login-sub">Inicia sesión para ver el dashboard.</p>
+        <p className="login-sub">{t('Inicia sesión para ver el dashboard.')}</p>
         <div className="segmented">
           <button
             type="button"
@@ -43,7 +48,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
               setError('');
             }}
           >
-            Usuario y contraseña
+            {t('Usuario y contraseña')}
           </button>
           <button
             type="button"
@@ -59,7 +64,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
         {mode === 'basic' ? (
           <>
             <div className="field">
-              <label htmlFor="login-user">Usuario</label>
+              <label htmlFor="login-user">{t('Usuario')}</label>
               <input
                 id="login-user"
                 className="input"
@@ -70,7 +75,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
               />
             </div>
             <div className="field">
-              <label htmlFor="login-password">Contraseña</label>
+              <label htmlFor="login-password">{t('Contraseña')}</label>
               <input
                 id="login-password"
                 className="input"
@@ -97,7 +102,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
         )}
         {error && <div className="login-error">{error}</div>}
         <button className="btn primary block" type="submit" disabled={busy}>
-          {busy ? 'Entrando…' : 'Entrar'}
+          {busy ? t('Entrando…') : t('Entrar')}
         </button>
       </form>
     </div>

@@ -1,6 +1,7 @@
 import { api } from './api';
 import type { EquityPoint, Snapshot, Stats, Trade } from './types';
 import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from './utils';
+import { Lang, translate } from './i18n';
 
 export const REPORT_PAGE_SIZE = 500;
 export const REPORT_MAX_TRADES = 2000;
@@ -13,6 +14,7 @@ export interface ReportInput {
   filters?: string[];
   generatedAt?: number;
   totalTrades?: number;
+  lang?: Lang;
 }
 
 export interface ReportTrades {
@@ -59,9 +61,10 @@ export function reportDateRange(
   return { from: null, to: null };
 }
 
-export function reportFilename(generatedAt = Math.floor(Date.now() / 1000)): string {
+export function reportFilename(generatedAt = Math.floor(Date.now() / 1000), lang: Lang = 'es'): string {
   const date = dateTimeET(generatedAt).slice(0, 10);
-  return date && date !== '—' ? `informe_yedbot_${date}.html` : 'informe_yedbot.html';
+  const base = lang === 'en' ? 'yedbot_report' : 'informe_yedbot';
+  return date && date !== '—' ? `${base}_${date}.html` : `${base}.html`;
 }
 
 export async function loadReportTrades(
@@ -81,7 +84,7 @@ export async function loadReportTrades(
   return { trades, total };
 }
 
-function entryReferenceLabel(value: string): string {
+function entryReferenceLabel(value: string, lang: Lang): string {
   const map: Record<string, string> = {
     or_mid: 'Mitad del OR',
     or_retracement: 'Retroceso del OR',
@@ -89,28 +92,32 @@ function entryReferenceLabel(value: string): string {
     half_leg: 'Mitad de la pierna',
     none: 'Entrada directa',
   };
-  return map[value] || value;
+  const label = map[value];
+  return label ? translate(lang, label) : value;
 }
 
-function triggerLabel(value: string): string {
+function triggerLabel(value: string, lang: Lang): string {
   const map: Record<string, string> = {
     close: 'Cierre de vela',
     touch: 'Toque del nivel',
   };
-  return map[value] || value;
+  const label = map[value];
+  return label ? translate(lang, label) : value;
 }
 
-function stopModeLabel(value: string): string {
+function stopModeLabel(value: string, lang: Lang): string {
   const map: Record<string, string> = {
     structural: 'Estructural',
     or_mid: 'Mitad del OR',
     atr: 'ATR',
     confirmation: 'Confirmación',
   };
-  return map[value] || value;
+  const label = map[value];
+  return label ? translate(lang, label) : value;
 }
 
-function configItems(snapshot: Snapshot | null): Array<{ label: string; value: string }> {
+function configItems(snapshot: Snapshot | null, lang: Lang): Array<{ label: string; value: string }> {
+  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const settings = (snapshot?.settings ?? {}) as Record<string, any>;
   const strategy = (settings.strategy ?? {}) as Record<string, any>;
   const risk = (settings.risk ?? {}) as Record<string, any>;
@@ -122,53 +129,53 @@ function configItems(snapshot: Snapshot | null): Array<{ label: string; value: s
   const items: Array<{ label: string; value: string }> = [];
   const push = (label: string, value: string) => items.push({ label, value });
 
-  push('Instrumento', String(snapshot?.instrument || settings.instrument || 'MNQ'));
+  push(tr('Instrumento'), String(snapshot?.instrument || settings.instrument || 'MNQ'));
   const reference = snapshot?.reference_symbol || settings.reference_symbol;
   const comparison = snapshot?.comparison_symbol || settings.comparison_symbol;
   if (reference || comparison) {
-    push('Referencia / SMT', `${reference || '—'} / ${comparison || '—'}`);
+    push(tr('Referencia / SMT'), `${reference || '—'} / ${comparison || '—'}`);
   }
-  push('Modo', snapshot?.mode === 'live' ? 'Live trading' : 'Paper trading');
-  const dataLabel = data?.label || data?.kind;
-  if (dataLabel) push('Datos', String(dataLabel));
+  push(tr('Modo'), snapshot?.mode === 'live' ? tr('Live trading') : tr('Paper trading'));
+  const dataLabel = data?.label ? translate(lang, String(data.label)) : data?.kind;
+  if (dataLabel) push(tr('Datos'), String(dataLabel));
 
   const initialCapital = risk.initial_capital ?? snapshot?.risk?.initial_capital;
   if (initialCapital !== undefined && initialCapital !== null) {
-    push('Capital inicial', money(Number(initialCapital)));
+    push(tr('Capital inicial'), money(Number(initialCapital)));
   }
   if (risk.risk_per_trade_pct !== undefined) {
-    push('Riesgo por operación', pct(Number(risk.risk_per_trade_pct), 1));
+    push(tr('Riesgo por operación'), pct(Number(risk.risk_per_trade_pct), 1));
   }
   if (risk.max_daily_loss_pct !== undefined) {
-    push('Pérdida diaria máxima', pct(Number(risk.max_daily_loss_pct), 1));
+    push(tr('Pérdida diaria máxima'), pct(Number(risk.max_daily_loss_pct), 1));
   }
   if (risk.max_trades_per_day !== undefined) {
-    push('Máx. operaciones/día', String(risk.max_trades_per_day));
+    push(tr('Máx. operaciones/día'), String(risk.max_trades_per_day));
   }
   if (risk.max_contracts !== undefined) {
-    push('Máx. contratos', String(risk.max_contracts));
+    push(tr('Máx. contratos'), String(risk.max_contracts));
   }
   if (risk.max_sl_ticks !== undefined) {
-    push('Stop máximo', `${risk.max_sl_ticks} ticks`);
+    push(tr('Stop máximo'), tr('{ticks} ticks', { ticks: risk.max_sl_ticks }));
   }
   if (strategy.tp_rr !== undefined) {
     push('Take Profit', `${num(Number(strategy.tp_rr), 1)} R`);
   }
   if (strategy.entry_reference) {
-    push('Referencia de entrada', entryReferenceLabel(String(strategy.entry_reference)));
+    push(tr('Referencia de entrada'), entryReferenceLabel(String(strategy.entry_reference), lang));
   }
   if (strategy.entry_trigger) {
-    push('Disparador', triggerLabel(String(strategy.entry_trigger)));
+    push(tr('Disparador'), triggerLabel(String(strategy.entry_trigger), lang));
   }
   if (strategy.sl_mode) {
-    push('Stop Loss', stopModeLabel(String(strategy.sl_mode)));
+    push('Stop Loss', stopModeLabel(String(strategy.sl_mode), lang));
   }
   if (strategy.confirm_tf) {
-    push('Confirmación', String(strategy.confirm_tf));
+    push(tr('Confirmación'), String(strategy.confirm_tf));
   }
   if (strategy.use_smt !== undefined || smt.enabled !== undefined) {
     const smtOn = strategy.use_smt !== false && smt.enabled !== false;
-    push('SMT', smtOn ? 'Sí' : 'No');
+    push('SMT', smtOn ? tr('Sí') : tr('No'));
   }
   const orStart = orb.start || session?.or_start;
   const orEnd = orb.end || session?.or_end;
@@ -178,28 +185,29 @@ function configItems(snapshot: Snapshot | null): Array<{ label: string; value: s
   const windowStart = risk.trade_window_start || session?.trade_window_start;
   const windowEnd = risk.trade_window_end || session?.trade_window_end;
   if (windowStart || windowEnd) {
-    push('Ventana de trading', `${windowStart || '—'}–${windowEnd || '—'} ET`);
+    push(tr('Ventana de trading'), `${windowStart || '—'}–${windowEnd || '—'} ET`);
   }
   const closeTime = risk.session_close_time || session?.close_time;
-  if (closeTime) push('Cierre de sesión', `${closeTime} ET`);
+  if (closeTime) push(tr('Cierre de sesión'), `${closeTime} ET`);
   if (execution.commission_per_contract_side !== undefined) {
     push(
-      'Comisión',
-      `${money(Number(execution.commission_per_contract_side))} por contrato y lado`,
+      tr('Comisión'),
+      tr('{value} por contrato y lado', { value: money(Number(execution.commission_per_contract_side)) }),
     );
   }
   if (execution.slippage_ticks !== undefined) {
     const ticks = Number(execution.slippage_ticks);
-    push('Slippage', `${ticks} tick${ticks === 1 ? '' : 's'}`);
+    push('Slippage', tr(ticks === 1 ? '{ticks} tick' : '{ticks} ticks', { ticks }));
   }
   const timezone = orb.timezone || session?.timezone;
-  if (timezone) push('Zona horaria', String(timezone));
+  if (timezone) push(tr('Zona horaria'), String(timezone));
   return items;
 }
 
-function equityChart(points: EquityPoint[]): string {
+function equityChart(points: EquityPoint[], lang: Lang): string {
+  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   if (points.length < 2) {
-    return '<p class="empty">Sin curva de equity todavía. Se dibuja cuando hay operaciones cerradas.</p>';
+    return `<p class="empty">${escapeHtml(tr('Sin curva de equity todavía. Se dibuja cuando hay operaciones cerradas.'))}</p>`;
   }
   const width = 760;
   const height = 230;
@@ -240,7 +248,7 @@ function equityChart(points: EquityPoint[]): string {
   const startEquity = money(points[0].equity);
   const endEquity = money(points[points.length - 1].equity);
   return (
-    `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Curva de equity de ${points.length} puntos">` +
+    `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${escapeHtml(tr('Curva de equity de {count} puntos', { count: points.length }))}">` +
     grid +
     `<path d="${area}" fill="${fill}"/>` +
     `<path d="${line}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
@@ -248,17 +256,18 @@ function equityChart(points: EquityPoint[]): string {
     `<text x="${left}" y="${height - 8}" class="axis">${escapeHtml(firstDate)}</text>` +
     `<text x="${width - right}" y="${height - 8}" text-anchor="end" class="axis">${escapeHtml(lastDate)}</text>` +
     `</svg>` +
-    `<div class="chart-foot"><span>Inicio: ${escapeHtml(startEquity)}</span><span>Final: ${escapeHtml(endEquity)}</span></div>`
+    `<div class="chart-foot"><span>${escapeHtml(tr('Inicio: {value}', { value: startEquity }))}</span><span>${escapeHtml(tr('Final: {value}', { value: endEquity }))}</span></div>`
   );
 }
 
-function tradesTable(trades: Trade[], totalTrades: number): string {
+function tradesTable(trades: Trade[], totalTrades: number, lang: Lang): string {
+  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   if (!trades.length) {
-    return '<p class="empty">Sin operaciones en este periodo.</p>';
+    return `<p class="empty">${escapeHtml(tr('Sin operaciones en este periodo.'))}</p>`;
   }
   const rows = trades
     .map((trade) => {
-      const direction = trade.direction === 'long' ? 'Larga' : 'Corta';
+      const direction = trade.direction === 'long' ? tr('Larga') : tr('Corta');
       const pnlTone = trade.pnl > 0 ? 'pos' : trade.pnl < 0 ? 'neg' : '';
       const rTone = trade.r_multiple > 0 ? 'pos' : trade.r_multiple < 0 ? 'neg' : '';
       const [datePart, timePart] = dateTimeET(trade.exit_ts).replace(' ET', '').split(' ');
@@ -274,21 +283,21 @@ function tradesTable(trades: Trade[], totalTrades: number): string {
         `<td class="num mono ${rTone}">${escapeHtml(num(trade.r_multiple))}</td>` +
         `<td class="num mono">${escapeHtml(duration(trade.duration_sec))}</td>` +
         `<td>${escapeHtml(trade.signal_type)}</td>` +
-        `<td>${escapeHtml(exitReasonLabel(trade.exit_reason))}</td>` +
+        `<td>${escapeHtml(exitReasonLabel(trade.exit_reason, lang))}</td>` +
         `</tr>`
       );
     })
     .join('');
   const truncated =
     totalTrades > trades.length
-      ? `<p class="note">Se muestran las ${trades.length} operaciones más recientes de ${totalTrades}.</p>`
+      ? `<p class="note">${escapeHtml(tr('Se muestran las {shown} operaciones más recientes de {total}.', { shown: trades.length, total: totalTrades }))}</p>`
       : '';
   return (
     `<div class="table-wrap"><table>` +
     `<thead><tr>` +
-    `<th>Salida (ET)</th><th>Instrumento</th><th>Dirección</th><th class="num">Cant.</th>` +
-    `<th class="num">Entrada</th><th class="num">Salida</th><th class="num">Resultado</th>` +
-    `<th class="num">R</th><th class="num">Duración</th><th>Señal</th><th>Motivo de salida</th>` +
+    `<th>${escapeHtml(tr('Salida (ET)'))}</th><th>${escapeHtml(tr('Instrumento'))}</th><th>${escapeHtml(tr('Dirección'))}</th><th class="num">${escapeHtml(tr('Cant.'))}</th>` +
+    `<th class="num">${escapeHtml(tr('Entrada'))}</th><th class="num">${escapeHtml(tr('Salida'))}</th><th class="num">${escapeHtml(tr('Resultado'))}</th>` +
+    `<th class="num">R</th><th class="num">${escapeHtml(tr('Duración'))}</th><th>${escapeHtml(tr('Señal'))}</th><th>${escapeHtml(tr('Motivo de salida'))}</th>` +
     `</tr></thead><tbody>${rows}</tbody></table></div>${truncated}`
   );
 }
@@ -378,13 +387,15 @@ footer p { margin: 0 0 2px; }
 
 export function buildReportHtml(input: ReportInput): string {
   const { stats, snapshot, periodLabel } = input;
+  const lang = input.lang ?? 'es';
+  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const generatedAt = input.generatedAt ?? Math.floor(Date.now() / 1000);
   const trades = [...(input.trades || [])].sort((a, b) => a.exit_ts - b.exit_ts);
   const totalTrades = input.totalTrades ?? trades.length;
   const filters = (input.filters || []).filter(Boolean);
   const settings = (snapshot?.settings ?? {}) as Record<string, any>;
   const instrument = snapshot?.instrument || settings.instrument || 'MNQ';
-  const modeLabel = snapshot?.mode === 'live' ? 'Live trading' : 'Paper trading';
+  const modeLabel = snapshot?.mode === 'live' ? tr('Live trading') : tr('Paper trading');
   const data = snapshot?.data;
   const simulated = Boolean(
     data?.simulated ||
@@ -396,7 +407,7 @@ export function buildReportHtml(input: ReportInput): string {
   const rangeText =
     range.from !== null && range.to !== null
       ? `${dateTimeET(range.from).slice(0, 10)} → ${dateTimeET(range.to).slice(0, 10)} (ET)`
-      : 'Sin operaciones';
+      : tr('Sin operaciones');
   const generatedText = dateTimeET(generatedAt);
 
   const profitFactor =
@@ -404,26 +415,30 @@ export function buildReportHtml(input: ReportInput): string {
   const tone = (value: number) => (value > 0 ? 'pos' : value < 0 ? 'neg' : '');
   const metrics: Array<{ label: string; value: string; sub?: string; tone?: string }> = [
     {
-      label: 'Operaciones',
+      label: tr('Operaciones'),
       value: String(stats.trades),
-      sub: `${stats.wins}G · ${stats.losses}P · ${stats.breakeven}BE`,
+      sub: tr('{wins}G · {losses}P · {breakeven}BE', {
+        wins: stats.wins,
+        losses: stats.losses,
+        breakeven: stats.breakeven,
+      }),
     },
-    { label: 'Win rate', value: pct(stats.win_rate, 1), sub: `${stats.wins}G / ${stats.losses}P` },
-    { label: 'Profit factor', value: profitFactor, sub: 'Bruto ganado / perdido' },
+    { label: 'Win rate', value: pct(stats.win_rate, 1), sub: tr('{wins}G / {losses}P', { wins: stats.wins, losses: stats.losses }) },
+    { label: 'Profit factor', value: profitFactor, sub: tr('Bruto ganado / perdido') },
     {
-      label: 'Expectativa',
+      label: tr('Expectativa'),
       value: moneySigned(stats.expectancy),
-      sub: 'Por operación',
+      sub: tr('Por operación'),
       tone: tone(stats.expectancy),
     },
     {
-      label: 'Beneficio neto',
+      label: tr('Beneficio neto'),
       value: moneySigned(stats.net_profit),
-      sub: `Comisiones ${money(stats.fees)}`,
+      sub: tr('Comisiones {fees}', { fees: money(stats.fees) }),
       tone: tone(stats.net_profit),
     },
     {
-      label: 'Drawdown máx.',
+      label: tr('Drawdown máx.'),
       value: pct(stats.max_drawdown_pct, 2),
       sub: money(-stats.max_drawdown),
       tone: stats.max_drawdown > 0 ? 'neg' : '',
@@ -431,35 +446,35 @@ export function buildReportHtml(input: ReportInput): string {
     {
       label: 'Sharpe / Sortino',
       value: `${stats.sharpe === null ? '—' : num(stats.sharpe)} / ${stats.sortino === null ? '—' : num(stats.sortino)}`,
-      sub: 'Anualizado (252)',
+      sub: tr('Anualizado (252)'),
     },
     {
-      label: 'Promedio R',
+      label: tr('Promedio R'),
       value: num(stats.avg_r),
-      sub: `Total ${num(stats.total_r)} R`,
+      sub: tr('Total {total} R', { total: num(stats.total_r) }),
       tone: tone(stats.avg_r),
     },
     {
-      label: 'Ganancia media',
+      label: tr('Ganancia media'),
       value: moneySigned(stats.avg_win),
-      sub: `Mejor ${moneySigned(stats.best_trade)}`,
+      sub: tr('Mejor {value}', { value: moneySigned(stats.best_trade) }),
       tone: stats.avg_win > 0 ? 'pos' : '',
     },
     {
-      label: 'Pérdida media',
+      label: tr('Pérdida media'),
       value: moneySigned(stats.avg_loss),
-      sub: `Peor ${moneySigned(stats.worst_trade)}`,
+      sub: tr('Peor {value}', { value: moneySigned(stats.worst_trade) }),
       tone: stats.avg_loss < 0 ? 'neg' : '',
     },
     {
-      label: 'Racha',
-      value: `${stats.best_win_streak}G / ${stats.worst_loss_streak}P`,
-      sub: 'Mejor ganadora / peor perdedora',
+      label: tr('Racha'),
+      value: tr('{best}G / {worst}P', { best: stats.best_win_streak, worst: stats.worst_loss_streak }),
+      sub: tr('Mejor ganadora / peor perdedora'),
     },
     {
-      label: 'Duración media',
+      label: tr('Duración media'),
       value: `${Math.round((stats.avg_duration_sec || 0) / 60)} min`,
-      sub: 'Por operación',
+      sub: tr('Por operación'),
     },
   ];
 
@@ -473,7 +488,7 @@ export function buildReportHtml(input: ReportInput): string {
     )
     .join('');
 
-  const config = configItems(snapshot);
+  const config = configItems(snapshot, lang);
   const configHtml = config.length
     ? `<div class="config-grid">${config
         .map(
@@ -481,33 +496,33 @@ export function buildReportHtml(input: ReportInput): string {
             `<div class="config-item"><span>${escapeHtml(item.label)}</span><strong>${escapeHtml(item.value)}</strong></div>`,
         )
         .join('')}</div>`
-    : '<p class="empty">Sin datos de configuración.</p>';
+    : `<p class="empty">${escapeHtml(tr('Sin datos de configuración.'))}</p>`;
 
   const metaHtml = [
-    `<div><dt>Rango de fechas</dt><dd>${escapeHtml(rangeText)}</dd></div>`,
-    `<div><dt>Generado</dt><dd>${escapeHtml(generatedText)}</dd></div>`,
+    `<div><dt>${escapeHtml(tr('Rango de fechas'))}</dt><dd>${escapeHtml(rangeText)}</dd></div>`,
+    `<div><dt>${escapeHtml(tr('Generado'))}</dt><dd>${escapeHtml(generatedText)}</dd></div>`,
     ...(filters.length
-      ? [`<div><dt>Filtros</dt><dd>${escapeHtml(filters.join(' · '))}</dd></div>`]
+      ? [`<div><dt>${escapeHtml(tr('Filtros'))}</dt><dd>${escapeHtml(filters.join(' · '))}</dd></div>`]
       : []),
   ].join('');
 
   const filtersNote = filters.length
-    ? `<p class="note">Lista filtrada: ${escapeHtml(filters.join(' · '))}. Las métricas de arriba corresponden al periodo seleccionado.</p>`
+    ? `<p class="note">${escapeHtml(tr('Lista filtrada: {filters}. Las métricas de arriba corresponden al periodo seleccionado.', { filters: filters.join(' · ') }))}</p>`
     : '';
   const emptyNote =
     stats.trades === 0
-      ? '<p class="note">No hay operaciones en este periodo. Las métricas están a cero.</p>'
+      ? `<p class="note">${escapeHtml(tr('No hay operaciones en este periodo. Las métricas están a cero.'))}</p>`
       : '';
   const simulatedBanner = simulated
-    ? '<div class="warn"><strong>Datos simulados.</strong> Este informe usa el replay simulado del bot y no representa el mercado real.</div>'
+    ? `<div class="warn"><strong>${escapeHtml(tr('Datos simulados.'))}</strong> ${escapeHtml(tr('Este informe usa el replay simulado del bot y no representa el mercado real.'))}</div>`
     : '';
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Informe de rendimiento · YEDTradingBot</title>
+<title>${escapeHtml(tr('Informe de rendimiento · YEDTradingBot'))}</title>
 <style>${REPORT_CSS}</style>
 </head>
 <body>
@@ -515,33 +530,33 @@ export function buildReportHtml(input: ReportInput): string {
 <header class="head">
   <div>
     <p class="kicker">YEDTradingBot</p>
-    <h1>Informe de rendimiento</h1>
-    <p class="sub">${escapeHtml(instrument)} · ${escapeHtml(modeLabel)} · Periodo: ${escapeHtml(periodLabel)}</p>
+    <h1>${escapeHtml(tr('Informe de rendimiento'))}</h1>
+    <p class="sub">${escapeHtml(instrument)} · ${escapeHtml(modeLabel)} · ${escapeHtml(tr('Periodo: {period}', { period: periodLabel }))}</p>
   </div>
   <dl class="meta">${metaHtml}</dl>
 </header>
 ${simulatedBanner}
 <section>
-  <h2>Resumen</h2>
+  <h2>${escapeHtml(tr('Resumen'))}</h2>
   <div class="metrics">${metricHtml}</div>
   ${emptyNote}
 </section>
 <section>
-  <h2>Curva de equity</h2>
-  <div class="chart">${equityChart(stats.equity_curve || [])}</div>
+  <h2>${escapeHtml(tr('Curva de equity'))}</h2>
+  <div class="chart">${equityChart(stats.equity_curve || [], lang)}</div>
 </section>
 <section>
-  <h2>Configuración</h2>
+  <h2>${escapeHtml(tr('Configuración'))}</h2>
   ${configHtml}
 </section>
 <section>
-  <h2>Operaciones <span class="count">${trades.length}</span></h2>
+  <h2>${escapeHtml(tr('Operaciones'))} <span class="count">${trades.length}</span></h2>
   ${filtersNote}
-  ${tradesTable(trades, totalTrades)}
+  ${tradesTable(trades, totalTrades, lang)}
 </section>
 <footer>
-  <p>Generado por YEDTradingBot el ${escapeHtml(generatedText)}.</p>
-  <p>Los resultados pasados no garantizan resultados futuros. Este informe no es asesoría financiera.</p>
+  <p>${escapeHtml(tr('Generado por YEDTradingBot el {date}.', { date: generatedText }))}</p>
+  <p>${escapeHtml(tr('Los resultados pasados no garantizan resultados futuros. Este informe no es asesoría financiera.'))}</p>
 </footer>
 </main>
 </body>

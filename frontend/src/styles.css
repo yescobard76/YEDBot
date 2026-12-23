@@ -934,6 +934,31 @@ a { color: var(--blue); text-decoration: none; }
 .theme-switch.with-labels { height: 34px; }
 .theme-switch.with-labels button { width: auto; height: 28px; padding: 0 10px; }
 
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px;
+  height: 30px; flex: none;
+}
+.lang-switch button {
+  border: 0; background: transparent; color: var(--text-3);
+  width: 28px; height: 24px; padding: 0; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.2px; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.lang-switch button:hover { color: var(--text-2); background: var(--overlay-4); }
+.lang-switch button.active {
+  color: var(--seg-active-text); background: var(--seg-active-bg);
+  box-shadow: 0 1px 0 var(--inset-4) inset;
+}
+.lang-switch.with-labels { height: 34px; }
+.lang-switch.with-labels button { width: auto; height: 28px; padding: 0 12px; font-size: 10px; }
+.login-lang { display: flex; justify-content: flex-end; margin: -6px -6px -4px 0; }
+@media (max-width: 480px) {
+  .lang-switch button { width: 22px; font-size: 9px; }
+  .tb-ws { display: none; }
+}
+
 /* --- cabecera HUD ------------------------------------------------------- */
 .topbar {
   min-height: 84px;

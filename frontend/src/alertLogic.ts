@@ -1,5 +1,6 @@
 import type { EventItem, Position, Snapshot, Trade } from './types';
 import { exitReasonLabel, moneySigned, num } from './utils';
+import { Lang, translate } from './i18n';
 
 export const ALERTS_STORAGE_KEY = 'yed.alerts.enabled';
 export const ERROR_COOLDOWN_MS = 60_000;
@@ -22,6 +23,7 @@ export interface TradeAlert {
 export interface AlertDetectorInput {
   events: EventItem[];
   snap: Snapshot | null;
+  lang?: Lang;
 }
 
 export interface AlertDetector {
@@ -61,51 +63,65 @@ function exitReasonFromMessage(message: string): string {
   return match ? match[1].toLowerCase() : '';
 }
 
-function errorTitle(category: string): string {
+function errorTitle(category: string, lang: Lang): string {
   switch (category) {
     case 'engine':
-      return 'Error del motor';
+      return translate(lang, 'Error del motor');
     case 'data':
-      return 'Error de datos';
+      return translate(lang, 'Error de datos');
     case 'system':
-      return 'Error del sistema';
+      return translate(lang, 'Error del sistema');
     case 'config':
-      return 'Error de configuración';
+      return translate(lang, 'Error de configuración');
     case 'risk':
-      return 'Alerta de riesgo';
+      return translate(lang, 'Alerta de riesgo');
     default:
-      return 'Error del motor';
+      return translate(lang, 'Error del motor');
   }
 }
 
-function exitCopy(reason: string, win: boolean): { kind: AlertKind; title: string; tone: AlertTone; sound: AlertSound } {
+function exitCopy(
+  reason: string,
+  win: boolean,
+  lang: Lang,
+): { kind: AlertKind; title: string; tone: AlertTone; sound: AlertSound } {
   if (reason === 'stop_loss') {
-    return { kind: 'stop', title: 'Stop loss', tone: 'error', sound: 'loss' };
+    return { kind: 'stop', title: translate(lang, 'Stop loss'), tone: 'error', sound: 'loss' };
   }
   if (reason === 'take_profit') {
-    return { kind: 'target', title: 'Objetivo alcanzado', tone: 'success', sound: 'win' };
+    return { kind: 'target', title: translate(lang, 'Objetivo alcanzado'), tone: 'success', sound: 'win' };
   }
   if (reason === 'manual') {
-    return { kind: 'exit', title: 'Cierre manual', tone: win ? 'success' : 'error', sound: win ? 'win' : 'loss' };
+    return {
+      kind: 'exit',
+      title: translate(lang, 'Cierre manual'),
+      tone: win ? 'success' : 'error',
+      sound: win ? 'win' : 'loss',
+    };
   }
   if (reason === 'session_close') {
-    return { kind: 'exit', title: 'Cierre de sesión', tone: win ? 'success' : 'error', sound: win ? 'win' : 'loss' };
+    return {
+      kind: 'exit',
+      title: translate(lang, 'Cierre de sesión'),
+      tone: win ? 'success' : 'error',
+      sound: win ? 'win' : 'loss',
+    };
   }
   if (reason === 'emergency') {
-    return { kind: 'exit', title: 'Cierre por emergencia', tone: 'error', sound: 'alert' };
+    return { kind: 'exit', title: translate(lang, 'Cierre por emergencia'), tone: 'error', sound: 'alert' };
   }
   if (reason === 'daily_loss_limit' || reason === 'prop_max_loss') {
-    return { kind: 'exit', title: 'Cierre por límite de riesgo', tone: 'error', sound: 'loss' };
+    return { kind: 'exit', title: translate(lang, 'Cierre por límite de riesgo'), tone: 'error', sound: 'loss' };
   }
   return {
     kind: 'exit',
-    title: 'Operación cerrada',
+    title: translate(lang, 'Operación cerrada'),
     tone: win ? 'success' : 'error',
     sound: win ? 'win' : 'loss',
   };
 }
 
-export function classifyEvent(event: EventItem): TradeAlert | null {
+export function classifyEvent(event: EventItem, lang: Lang = 'es'): TradeAlert | null {
   const message = String(event.message || '').trim();
   if (!message) return null;
   const meta = event.meta || {};
@@ -116,7 +132,7 @@ export function classifyEvent(event: EventItem): TradeAlert | null {
       id: signalId ? `entry:${signalId}` : `entry:evt:${event.id}`,
       kind: 'entry',
       tone: 'success',
-      title: 'Entrada ejecutada',
+      title: translate(lang, 'Entrada ejecutada'),
       body: message,
       sound: 'entry',
       ts: event.ts,
@@ -125,7 +141,7 @@ export function classifyEvent(event: EventItem): TradeAlert | null {
 
   if (event.category === 'trade' && message.startsWith('Operación cerrada')) {
     const tradeId = typeof meta.trade_id === 'string' && meta.trade_id ? meta.trade_id : null;
-    const copy = exitCopy(exitReasonFromMessage(message), event.level === 'SUCCESS');
+    const copy = exitCopy(exitReasonFromMessage(message), event.level === 'SUCCESS', lang);
     return {
       id: tradeId ? `exit:${tradeId}` : `exit:evt:${event.id}`,
       ...copy,
@@ -139,7 +155,7 @@ export function classifyEvent(event: EventItem): TradeAlert | null {
       id: `emergency:evt:${event.id}`,
       kind: 'emergency',
       tone: 'error',
-      title: 'Parada de emergencia',
+      title: translate(lang, 'Parada de emergencia'),
       body: message,
       sound: 'alert',
       ts: event.ts,
@@ -151,7 +167,7 @@ export function classifyEvent(event: EventItem): TradeAlert | null {
       id: `error:evt:${event.id}`,
       kind: 'error',
       tone: 'error',
-      title: 'Límite de pérdida diaria',
+      title: translate(lang, 'Límite de pérdida diaria'),
       body: message,
       sound: 'alert',
       ts: event.ts,
@@ -163,7 +179,7 @@ export function classifyEvent(event: EventItem): TradeAlert | null {
       id: `error:evt:${event.id}`,
       kind: 'error',
       tone: 'error',
-      title: errorTitle(event.category),
+      title: errorTitle(event.category, lang),
       body: message,
       sound: 'alert',
       ts: event.ts,
@@ -177,27 +193,43 @@ function entryKey(position: Position): string {
   return position.signal_id ? `entry:${position.signal_id}` : `entry:pos:${position.id}`;
 }
 
-function alertFromPosition(position: Position): TradeAlert {
+function alertFromPosition(position: Position, lang: Lang): TradeAlert {
   return {
     id: entryKey(position),
     kind: 'entry',
     tone: 'success',
-    title: 'Entrada ejecutada',
-    body: `Entrada ${position.direction} ${position.qty} @ ${num(position.entry_price)} · SL ${num(position.stop)} · TP ${num(position.target)}`,
+    title: translate(lang, 'Entrada ejecutada'),
+    body: translate(lang, 'Entrada {direction} {qty} @ {entry} · SL {sl} · TP {tp}', {
+      direction: position.direction,
+      qty: position.qty,
+      entry: num(position.entry_price),
+      sl: num(position.stop),
+      tp: num(position.target),
+    }),
     sound: 'entry',
     ts: position.entry_ts * 1000,
   };
 }
 
-function alertFromTrade(trade: Trade): TradeAlert {
+function alertFromTrade(trade: Trade, lang: Lang): TradeAlert {
   const reason = trade.exit_reason || '';
-  const copy = exitCopy(reason, trade.pnl > 0);
+  const copy = exitCopy(reason, trade.pnl > 0, lang);
   const r = Number.isFinite(trade.r_multiple) ? `${trade.r_multiple >= 0 ? '+' : ''}${trade.r_multiple.toFixed(2)} R` : '';
-  const detail = [`P&L neto ${moneySigned(trade.pnl)}`, r ? `(${r})` : '', exitReasonLabel(reason)].filter(Boolean).join(' ');
+  const detail = [
+    translate(lang, 'P&L neto {pnl}', { pnl: moneySigned(trade.pnl) }),
+    r ? `(${r})` : '',
+    exitReasonLabel(reason, lang),
+  ]
+    .filter(Boolean)
+    .join(' ');
   return {
     id: `exit:${trade.id}`,
     ...copy,
-    body: `Operación cerrada ${trade.direction} ${trade.qty} · ${detail}`,
+    body: translate(lang, 'Operación cerrada {direction} {qty} · {detail}', {
+      direction: trade.direction,
+      qty: trade.qty,
+      detail,
+    }),
     ts: trade.exit_ts * 1000,
   };
 }
@@ -230,6 +262,7 @@ export function createAlertDetector(): AlertDetector {
   function update(input: AlertDetectorInput): TradeAlert[] {
     const events = input.events || [];
     const snap = input.snap;
+    const lang = input.lang ?? 'es';
     if (!seeded) {
       if (!snap) return [];
       seed(snap, events);
@@ -242,7 +275,7 @@ export function createAlertDetector(): AlertDetector {
     for (const event of fresh) {
       seenEventIds.add(event.id);
       if (event.ts <= seededAt) continue;
-      const alert = classifyEvent(event);
+      const alert = classifyEvent(event, lang);
       if (!alert) continue;
       if (alert.kind === 'emergency') {
         if (emergencyActive) continue;
@@ -269,10 +302,12 @@ export function createAlertDetector(): AlertDetector {
           id: `emergency:state:${snap.server_time}`,
           kind: 'emergency',
           tone: 'error',
-          title: 'Parada de emergencia',
+          title: translate(lang, 'Parada de emergencia'),
           body: snap.risk.emergency_reason
-            ? `Parada de emergencia: ${snap.risk.emergency_reason}. Entradas bloqueadas.`
-            : 'Parada de emergencia activa. Entradas bloqueadas.',
+            ? translate(lang, 'Parada de emergencia: {reason}. Entradas bloqueadas.', {
+                reason: snap.risk.emergency_reason,
+              })
+            : translate(lang, 'Parada de emergencia activa. Entradas bloqueadas.'),
           sound: 'alert',
           ts: snapMs,
         });
@@ -285,7 +320,7 @@ export function createAlertDetector(): AlertDetector {
         const key = entryKey(snap.position);
         if (!seenKeys.has(key)) {
           seenKeys.add(key);
-          alerts.push(alertFromPosition(snap.position));
+          alerts.push(alertFromPosition(snap.position, lang));
         }
       }
 
@@ -293,7 +328,7 @@ export function createAlertDetector(): AlertDetector {
         const key = `exit:${trade.id}`;
         if (seenKeys.has(key)) continue;
         seenKeys.add(key);
-        alerts.push(alertFromTrade(trade));
+        alerts.push(alertFromTrade(trade, lang));
       }
     }
 

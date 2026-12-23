@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { api, wsUrl } from './api';
 import { Auth, getAuth, setAuth } from './auth';
 import { EventItem, OHLC, Snapshot } from './types';
+import { useI18n } from './i18n';
 
 interface Toast {
   id: number;
@@ -44,6 +45,7 @@ const Ctx = createContext<AppState>({
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [chartHistory, setChartHistory] = useState<OHLC[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -81,9 +83,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAuthRequired(true);
         return;
       }
-      setError(e?.message || 'No se pudo contactar con el motor');
+      setError(e?.message || t('No se pudo contactar con el motor'));
     }
-  }, [mergeEvents]);
+  }, [mergeEvents, t]);
 
   useEffect(() => {
     if (authRequired) return;
@@ -177,15 +179,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (fn: () => Promise<any>, success?: string) => {
       try {
         const res = await fn();
-        showToast('success', res?.message || success || 'Acción completada');
+        showToast('success', res?.message || success || t('Acción completada'));
         await refresh();
         return true;
       } catch (e: any) {
-        showToast('error', e?.message || 'La acción falló');
+        showToast('error', e?.message || t('La acción falló'));
         return false;
       }
     },
-    [refresh, showToast],
+    [refresh, showToast, t],
   );
 
   const login = useCallback(

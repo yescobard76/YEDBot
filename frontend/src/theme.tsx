@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Icon, IconName } from './icons';
+import { useI18n } from './i18n';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
@@ -97,20 +98,21 @@ const OPTIONS: Array<{ value: ThemePreference; label: string; icon: IconName; ti
 
 export function ThemeSwitch({ showLabels = false }: { showLabels?: boolean }) {
   const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
   return (
-    <div className={`theme-switch ${showLabels ? 'with-labels' : ''}`} role="group" aria-label="Tema de la interfaz">
+    <div className={`theme-switch ${showLabels ? 'with-labels' : ''}`} role="group" aria-label={t('Tema de la interfaz')}>
       {OPTIONS.map((option) => (
         <button
           key={option.value}
           type="button"
           className={theme === option.value ? 'active' : ''}
           aria-pressed={theme === option.value}
-          aria-label={option.title}
-          title={option.title}
+          aria-label={t(option.title)}
+          title={t(option.title)}
           onClick={() => setTheme(option.value)}
         >
           <Icon name={option.icon} size={14} />
-          {showLabels && <span>{option.label}</span>}
+          {showLabels && <span>{t(option.label)}</span>}
         </button>
       ))}
     </div>

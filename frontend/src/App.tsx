@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import { Loading } from './components/ui';
 import LoginScreen from './components/LoginScreen';
 import LegalFooter from './components/LegalFooter';
+import { useI18n } from './i18n';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const InicioBasico = lazy(() => import('./pages/InicioBasico'));
@@ -25,6 +26,7 @@ const ConsolePage = lazy(() => import('./pages/ConsolePage'));
 export type PageKey = 'inicio' | 'grafico' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola';
 
 function PageLoading() {
+  const { t } = useI18n();
   return (
     <div
       className="page-loading"
@@ -42,7 +44,7 @@ function PageLoading() {
       }}
     >
       <span className="spinner" aria-hidden="true" style={{ width: 16, height: 16 }} />
-      <span>Cargando página…</span>
+      <span>{t('Cargando página…')}</span>
     </div>
   );
 }
@@ -69,6 +71,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
   const { mode, setMode } = useUIMode();
+  const { t } = useI18n();
 
   // Al pasar a Básico, si la página actual es solo de avanzado, volvemos al inicio.
   useEffect(() => {
@@ -120,11 +123,11 @@ export default function App() {
     return (
       <div className="error-screen" role="alert">
         <span className="error-icon"><Icon name="alert" size={24} /></span>
-        <strong>No se pudo conectar con el motor</strong>
+        <strong>{t('No se pudo conectar con el motor')}</strong>
         <span>{error}</span>
-        <span className="muted">Revisa que el motor esté encendido y vuelve a intentar.</span>
+        <span className="muted">{t('Revisa que el motor esté encendido y vuelve a intentar.')}</span>
         <button type="button" className="btn primary" onClick={() => refresh()}>
-          <Icon name="refresh" size={14} /> Reintentar
+          <Icon name="refresh" size={14} /> {t('Reintentar')}
         </button>
       </div>
     );
@@ -134,7 +137,7 @@ export default function App() {
 
   return (
     <div className={`app mode-${mode}`}>
-      <a className="skip-link" href="#contenido">Saltar al contenido</a>
+      <a className="skip-link" href="#contenido">{t('Saltar al contenido')}</a>
       <Sidebar page={page} onNavigate={setPage} />
       <div className="main">
         <TopBar onOpenHelp={() => setHelpOpen(true)} />
@@ -142,8 +145,8 @@ export default function App() {
           <div className="banner danger" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
             <Icon name="alert" size={15} />
             <div>
-              <strong>MODO LIVE — DINERO REAL.</strong> Cada orden se envía al broker configurado. Verifica límites de riesgo y
-              que el adaptador esté validado. Este proyecto no garantiza resultados.
+              <strong>{t('MODO LIVE — DINERO REAL.')}</strong>{' '}
+              {t('Cada orden se envía al broker configurado. Verifica límites de riesgo y que el adaptador esté validado. Este proyecto no garantiza resultados.')}
             </div>
           </div>
         )}
@@ -151,8 +154,10 @@ export default function App() {
           <div className="banner danger" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
             <Icon name="shield" size={15} />
             <div>
-              <strong>PARADA DE EMERGENCIA ACTIVA.</strong> {snap.risk.emergency_reason || 'Intervención manual'} — nuevas entradas
-              bloqueadas. Desactívala explícitamente desde Operaciones.
+              <strong>{t('PARADA DE EMERGENCIA ACTIVA.')}</strong>{' '}
+              {t('{reason} — nuevas entradas bloqueadas. Desactívala explícitamente desde Operaciones.', {
+                reason: snap.risk.emergency_reason || t('Intervención manual'),
+              })}
             </div>
           </div>
         )}
@@ -160,9 +165,12 @@ export default function App() {
           <div className="banner warn" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
             <Icon name="alert" size={15} />
             <div>
-              <strong>CONFIGURACIÓN INVÁLIDA.</strong> Se usaron los valores de fábrica
-              {snap.config_broken.backup ? ` y se guardó una copia en ${snap.config_broken.backup}` : ''}. Revisa y guarda la
-              configuración.
+              <strong>{t('CONFIGURACIÓN INVÁLIDA.')}</strong>{' '}
+              {t('Se usaron los valores de fábrica{backup}. Revisa y guarda la configuración.', {
+                backup: snap.config_broken.backup
+                  ? t(' y se guardó una copia en {path}', { path: snap.config_broken.backup })
+                  : '',
+              })}
             </div>
           </div>
         )}
@@ -171,10 +179,10 @@ export default function App() {
             <div className="banner warn" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={15} />
               <div style={{ flex: 1 }}>
-                <strong>Sin conexión con el motor.</strong> {error}
+                <strong>{t('Sin conexión con el motor.')}</strong> {error}
               </div>
               <button type="button" className="btn sm" onClick={() => refresh()}>
-                Reintentar
+                {t('Reintentar')}
               </button>
             </div>
           )}
@@ -195,7 +203,7 @@ export default function App() {
           <button
             type="button"
             className="btn ghost icon toast-close"
-            aria-label="Cerrar aviso"
+            aria-label={t('Cerrar aviso')}
             onClick={(event) => {
               event.stopPropagation();
               dismissToast();

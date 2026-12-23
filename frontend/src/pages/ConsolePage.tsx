@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import type { EventItem } from '../types';
 import { dateTimeET, timeET } from '../utils';
+import { useI18n } from '../i18n';
 
 type Filter = 'all' | 'alerts' | 'errors';
 
@@ -29,6 +30,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 
 export default function ConsolePage() {
   const { snap, events, wsState } = useApp();
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyCategory, setOnlyCategory] = useState('all');
   const [query, setQuery] = useState('');
@@ -41,12 +43,13 @@ export default function ConsolePage() {
       if (filter === 'errors' && level !== 'ERROR') return false;
       if (onlyCategory !== 'all' && e.category !== onlyCategory) return false;
       if (needle) {
-        const text = `${e.message} ${CATEGORY_LABEL[e.category] || e.category}`.toLowerCase();
+        const category = CATEGORY_LABEL[e.category] || e.category;
+        const text = `${e.message} ${category} ${t(category)}`.toLowerCase();
         if (!text.includes(needle)) return false;
       }
       return true;
     });
-  }, [events, filter, onlyCategory, query]);
+  }, [events, filter, onlyCategory, query, t]);
 
   if (!snap) return null;
   const counts = {
@@ -58,22 +61,22 @@ export default function ConsolePage() {
   const dataConnected = snap.data?.connected && !snap.data?.stale;
   const brokerLabel =
     snap.mode === 'paper'
-      ? 'Paper interno (sin broker)'
+      ? t('Paper interno (sin broker)')
       : snap.config.broker === 'none'
-        ? 'Sin broker configurado'
+        ? t('Sin broker configurado')
         : String(snap.config.broker);
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Consola y eventos</h1>
-          <p className="page-sub">Lo que pasa en el motor, en tiempo real.</p>
+          <h1 className="page-title">{t('Consola y eventos')}</h1>
+          <p className="page-sub">{t('Lo que pasa en el motor, en tiempo real.')}</p>
         </div>
         <div className="page-actions">
-          <Pill tone={wsState === 'open' ? 'success' : 'warn'} dot>{wsState === 'open' ? 'Stream conectado' : 'Reconectando'}</Pill>
+          <Pill tone={wsState === 'open' ? 'success' : 'warn'} dot>{wsState === 'open' ? t('Stream conectado') : t('Reconectando')}</Pill>
           <Pill tone={snap.status === 'running' ? 'success' : snap.status === 'paused' ? 'warn' : 'danger'} dot>
-            Motor {snap.status === 'running' ? 'activo' : snap.status === 'paused' ? 'pausado' : 'detenido'}
+            {t('Motor {status}', { status: snap.status === 'running' ? t('activo') : snap.status === 'paused' ? t('pausado') : t('detenido') })}
           </Pill>
         </div>
       </div>
@@ -81,31 +84,31 @@ export default function ConsolePage() {
       <div className="console-layout">
         <Card noBody>
           <div className="chart-toolbar">
-            <div className="segmented" role="group" aria-label="Nivel de eventos">
-              <button type="button" className={`seg-btn ${filter === 'all' ? 'active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Eventos ({counts.all})</button>
-              <button type="button" className={`seg-btn ${filter === 'alerts' ? 'active' : ''}`} aria-pressed={filter === 'alerts'} onClick={() => setFilter('alerts')}>Alertas ({counts.alerts})</button>
-              <button type="button" className={`seg-btn ${filter === 'errors' ? 'active' : ''}`} aria-pressed={filter === 'errors'} onClick={() => setFilter('errors')}>Errores ({counts.errors})</button>
+            <div className="segmented" role="group" aria-label={t('Nivel de eventos')}>
+              <button type="button" className={`seg-btn ${filter === 'all' ? 'active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('Eventos ({count})', { count: counts.all })}</button>
+              <button type="button" className={`seg-btn ${filter === 'alerts' ? 'active' : ''}`} aria-pressed={filter === 'alerts'} onClick={() => setFilter('alerts')}>{t('Alertas ({count})', { count: counts.alerts })}</button>
+              <button type="button" className={`seg-btn ${filter === 'errors' ? 'active' : ''}`} aria-pressed={filter === 'errors'} onClick={() => setFilter('errors')}>{t('Errores ({count})', { count: counts.errors })}</button>
             </div>
             <div className="hstack">
               <input
                 className="input"
                 type="search"
-                aria-label="Buscar eventos"
-                placeholder="Buscar en mensajes…"
+                aria-label={t('Buscar eventos')}
+                placeholder={t('Buscar en mensajes…')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 style={{ width: 200 }}
               />
               <select
                 className="select"
-                aria-label="Categoría"
+                aria-label={t('Categoría')}
                 style={{ width: 160 }}
                 value={onlyCategory}
                 onChange={(e) => setOnlyCategory(e.target.value)}
               >
-                <option value="all">Todas las categorías</option>
+                <option value="all">{t('Todas las categorías')}</option>
                 {categories.map((c) => (
-                  <option key={c} value={c}>{CATEGORY_LABEL[c] || c}</option>
+                  <option key={c} value={c}>{t(CATEGORY_LABEL[c] || c)}</option>
                 ))}
               </select>
             </div>
@@ -114,7 +117,7 @@ export default function ConsolePage() {
             {filtered.length ? (
               <table className="table">
                 <thead>
-                  <tr><th>Hora</th><th>Nivel</th><th>Categoría</th><th>Mensaje</th></tr>
+                  <tr><th>{t('Hora')}</th><th>{t('Nivel')}</th><th>{t('Categoría')}</th><th>{t('Mensaje')}</th></tr>
                 </thead>
                 <tbody>
                   {filtered.map((e) => {
@@ -123,7 +126,7 @@ export default function ConsolePage() {
                       <tr key={e.id}>
                         <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
                         <td><span className={`event-level ${level}`}>● {level}</span></td>
-                        <td className="muted">{CATEGORY_LABEL[e.category] || e.category}</td>
+                        <td className="muted">{t(CATEGORY_LABEL[e.category] || e.category)}</td>
                         <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
                       </tr>
                     );
@@ -132,11 +135,11 @@ export default function ConsolePage() {
               </table>
             ) : (
               <Empty
-                title="Sin eventos para este filtro"
+                title={t('Sin eventos para este filtro')}
                 text={
                   filter !== 'all' || onlyCategory !== 'all' || query.trim()
-                    ? 'Prueba con otro filtro o borra la búsqueda.'
-                    : 'El motor registra cada conexión, señal y orden en la base de datos.'
+                    ? t('Prueba con otro filtro o borra la búsqueda.')
+                    : t('El motor registra cada conexión, señal y orden en la base de datos.')
                 }
                 icon="console"
                 action={
@@ -150,7 +153,7 @@ export default function ConsolePage() {
                         setQuery('');
                       }}
                     >
-                      Quitar filtros
+                      {t('Quitar filtros')}
                     </button>
                   ) : undefined
                 }
@@ -160,59 +163,59 @@ export default function ConsolePage() {
         </Card>
 
         <div className="vstack" style={{ gap: 12 }}>
-          <Card title={<><Icon name="wifi" size={14} /> Estado del sistema</>} noBody>
+          <Card title={<><Icon name="wifi" size={14} /> {t('Estado del sistema')}</>} noBody>
             <div className="status-list">
               <StatusRow
-                label="Motor de trading"
-                status={snap.status === 'running' ? 'Operativo' : snap.status === 'paused' ? 'Pausado' : 'Detenido'}
+                label={t('Motor de trading')}
+                status={snap.status === 'running' ? t('Operativo') : snap.status === 'paused' ? t('Pausado') : t('Detenido')}
                 tone={snap.status === 'running' ? 'green' : snap.status === 'paused' ? 'amber' : 'red'}
-                detail={`Modo ${snap.mode === 'paper' ? 'paper' : 'live'} · instrumento ${snap.instrument}`}
+                detail={t('Modo {mode} · instrumento {instrument}', { mode: snap.mode === 'paper' ? 'paper' : 'live', instrument: snap.instrument })}
               />
               <StatusRow
-                label="Datos de mercado"
-                status={dataConnected ? 'Conectado' : snap.data?.stale ? 'Retrasados' : 'Desconectado'}
+                label={t('Datos de mercado')}
+                status={dataConnected ? t('Conectado') : snap.data?.stale ? t('Retrasados') : t('Desconectado')}
                 tone={dataConnected ? 'green' : 'red'}
-                detail={`${snap.data?.label || 'Sin proveedor'} · ${snap.data?.detail || ''}`}
+                detail={t('{label} · {detail}', { label: snap.data?.label ? t(snap.data.label) : t('Sin proveedor'), detail: snap.data?.detail || '' })}
               />
               <StatusRow
-                label="Broker / ejecución"
+                label={t('Broker / ejecución')}
                 status={snap.mode === 'paper' ? 'Paper' : 'Live'}
                 tone={snap.mode === 'paper' ? 'blue' : 'amber'}
                 detail={brokerLabel}
               />
               <StatusRow
-                label="Estrategia"
-                status={snap.status === 'running' ? 'Activa' : 'En espera'}
+                label={t('Estrategia')}
+                status={snap.status === 'running' ? t('Activa') : t('En espera')}
                 tone={snap.status === 'running' ? 'green' : 'amber'}
-                detail={`OR ${snap.session.or_start}–${snap.session.or_end} ET · confirmación ${String(snap.config.confirm_tf)}`}
+                detail={t('OR {start}–{end} ET · confirmación {tf}', { start: snap.session.or_start, end: snap.session.or_end, tf: String(snap.config.confirm_tf) })}
               />
               <StatusRow
-                label="Gestión de riesgo"
-                status={snap.risk.emergency ? 'Emergencia' : snap.risk.blocked_reason ? 'Bloqueada' : 'Normal'}
+                label={t('Gestión de riesgo')}
+                status={snap.risk.emergency ? t('Emergencia') : snap.risk.blocked_reason ? t('Bloqueada') : t('Normal')}
                 tone={snap.risk.emergency ? 'red' : snap.risk.blocked_reason ? 'amber' : 'green'}
-                detail={snap.risk.emergency ? snap.risk.emergency_reason || '' : `Riesgo ${snap.risk.risk_per_trade_pct}% · ${snap.risk.trades_today}/${snap.risk.max_trades_per_day} operaciones`}
+                detail={snap.risk.emergency ? snap.risk.emergency_reason || '' : t('Riesgo {pct}% · {trades}/{max} operaciones', { pct: snap.risk.risk_per_trade_pct, trades: snap.risk.trades_today, max: snap.risk.max_trades_per_day })}
               />
               <StatusRow
-                label="Base de datos"
+                label={t('Base de datos')}
                 status="SQLite"
                 tone="green"
-                detail="Persistencia de operaciones, eventos y estado del motor."
+                detail={t('Persistencia de operaciones, eventos y estado del motor.')}
               />
             </div>
           </Card>
 
-          <Card title="Sesión y mercado">
+          <Card title={t('Sesión y mercado')}>
             <div className="kv">
-              <div className="kv-row"><span className="kv-label">Sesión</span><span className="kv-value">{snap.session.date || 'Sin iniciar'}</span></div>
-              <div className="kv-row"><span className="kv-label">Última vela</span><span className="kv-value mono">{snap.data?.last_bar_ts ? timeET(snap.data.last_bar_ts) : '—'}</span></div>
-              <div className="kv-row"><span className="kv-label">Velas cargadas</span><span className="kv-value">{snap.chart.bars.length}</span></div>
-              <div className="kv-row"><span className="kv-label">Calidad de datos</span><span className="kv-value">{snap.data?.quality === 'simulated' ? 'Simulada (no real)' : snap.data?.quality === 'live' ? 'Real en vivo' : snap.data?.quality === 'historical' ? 'Histórico real (CSV)' : 'Desconocida'}</span></div>
-              <div className="kv-row"><span className="kv-label">Eventos en memoria</span><span className="kv-value">{events.length}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Sesión')}</span><span className="kv-value">{snap.session.date || t('Sin iniciar')}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Última vela')}</span><span className="kv-value mono">{snap.data?.last_bar_ts ? timeET(snap.data.last_bar_ts) : '—'}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Velas cargadas')}</span><span className="kv-value">{snap.chart.bars.length}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Calidad de datos')}</span><span className="kv-value">{snap.data?.quality === 'simulated' ? t('Simulada (no real)') : snap.data?.quality === 'live' ? t('Real en vivo') : snap.data?.quality === 'historical' ? t('Histórico real (CSV)') : t('Desconocida')}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Eventos en memoria')}</span><span className="kv-value">{events.length}</span></div>
             </div>
             {snap.data?.quality === 'simulated' && (
               <div className="banner warn" style={{ marginTop: 10 }}>
                 <Icon name="alert" size={14} />
-                <div>Los precios mostrados son simulados y no representan el mercado real.</div>
+                <div>{t('Los precios mostrados son simulados y no representan el mercado real.')}</div>
               </div>
             )}
           </Card>
