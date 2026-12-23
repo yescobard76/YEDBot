@@ -57,6 +57,10 @@ def _safe_json(path: Path) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def _mapping(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
 def _window_path(root: Path, window_id: str) -> Path:
     return Path(root) / validate_window_id(window_id)
 
@@ -163,19 +167,19 @@ def _arm_summary(
                 artifact = folder / path.stem / name
                 if not artifact.exists():
                     hash_problems.append(f"{path.stem}/{name}: ausente")
-                elif record.get("artifacts", {}).get(key) != _file_sha256(artifact):
+                elif _mapping(record.get("artifacts")).get(key) != _file_sha256(artifact):
                     hash_problems.append(f"{path.stem}/{name}: sha256 no coincide")
         sessions.append(record)
     valid_sessions = [item for item in sessions if item.get("valid")]
     last = valid_sessions[-1] if valid_sessions else None
-    trades_total = sum(int(item.get("trades", {}).get("count") or 0) for item in valid_sessions)
+    trades_total = sum(int(_mapping(item.get("trades")).get("count") or 0) for item in valid_sessions)
     net_total = round(
-        sum(float(item.get("trades", {}).get("net_pnl") or 0.0) for item in valid_sessions), 2
+        sum(float(_mapping(item.get("trades")).get("net_pnl") or 0.0) for item in valid_sessions), 2
     )
-    signals_total = sum(int(item.get("signals", {}).get("count") or 0) for item in valid_sessions)
-    equity = float((last or {}).get("cumulative", {}).get("equity") or initial)
+    signals_total = sum(int(_mapping(item.get("signals")).get("count") or 0) for item in valid_sessions)
+    equity = float(_mapping((last or {}).get("cumulative")).get("equity") or initial)
     max_dd = max(
-        [float(item.get("cumulative", {}).get("max_drawdown") or 0.0) for item in valid_sessions]
+        [float(_mapping(item.get("cumulative")).get("max_drawdown") or 0.0) for item in valid_sessions]
         or [0.0]
     )
 

@@ -249,6 +249,7 @@ def historical_series(trades: list[dict], settings) -> dict[str, Any]:
     """
     tick_size = float(settings.execution.tick_size)
     tick_value = float(settings.execution.tick_value)
+    point_value = float(settings.execution.point_value)
     slip_ticks = int(settings.execution.slippage_ticks)
     slip_price = tick_size * slip_ticks
     slip_per_contract = tick_value * slip_ticks * 2.0
@@ -276,7 +277,7 @@ def historical_series(trades: list[dict], settings) -> dict[str, Any]:
         if signal_price is not None and trade.get("entry_price") is not None:
             next_open = float(trade["entry_price"]) - direction * slip_price
             # Efecto en P&L de entrar al open siguiente en vez de al precio armado.
-            entry_effect = -direction * (next_open - float(signal_price)) * 2.0 * qty
+            entry_effect = -direction * (next_open - float(signal_price)) * point_value * qty
         slip = qty * slip_per_contract
         commission = qty * NET_COMMISSION_PER_CONTRACT_SIDE * 2.0
         # El bruto quita comisión y los dos ticks de deslizamiento; el efecto

@@ -56,8 +56,10 @@ def load_forward_validation(path: Path | None = None) -> dict[str, Any]:
         raise ValidationReportError(
             "Faltan candidatos: " + ", ".join(sorted(expected - ids))
         )
-    if data["decision"].get("kind") not in {"keep_current", "adopt_candidate"}:
+    decision = data["decision"]
+    if not isinstance(decision, dict) or decision.get("kind") not in {"keep_current", "adopt_candidate"}:
         raise ValidationReportError("decision.kind no reconocido")
-    if not isinstance(data["holdout"].get("executed"), bool):
+    holdout = data["holdout"]
+    if not isinstance(holdout, dict) or not isinstance(holdout.get("executed"), bool):
         raise ValidationReportError("holdout.executed debe ser booleano")
     return data
