@@ -65,17 +65,17 @@ async def run_engine(engine: Any, *, timeout: float | None = None) -> dict[str, 
     """Arranca, espera el fin del feed y cierra; nunca sirve HTTP."""
     try:
         ok, message = await engine.start(compare_dataset=False)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         try:
             await engine.stop()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         return {"ok": False, "status": "start_error", "message": str(exc)}
 
     if not ok:
         try:
             await engine.stop()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         return {"ok": False, "status": "start_refused", "message": message}
 
@@ -131,7 +131,7 @@ def run_one_shot(
         for problem in exc.problems:
             print(f"  - {problem}", file=sys.stderr)
         return 3
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         ledger.append("RUNNER_FAIL", {"stage": "profile", "error": str(exc)})
         print(f"FORWARD_RUNNER_FAIL: {exc}", file=sys.stderr)
         return 3

@@ -163,7 +163,7 @@ def minimum_backtest_length(
     expected_max_z = (1.0 - EULER_GAMMA) * z1 + EULER_GAMMA * z2
     years = (expected_max_z / sharpe_annual) ** 2
     result["years"] = years
-    result["sessions"] = int(math.ceil(years * TRADING_DAYS))
+    result["sessions"] = math.ceil(years * TRADING_DAYS)
     return result
 
 

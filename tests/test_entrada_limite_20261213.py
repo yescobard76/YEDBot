@@ -57,7 +57,7 @@ def test_expiry_without_touch() -> None:
 
 def test_short_limit_fills_at_level() -> None:
     bars = [bar(100, 95, 96, 94, 95), bar(160, 96, 101, 95, 100)]
-    touched, fill_ts, _, entry_ts, raw, eff, nofill = m.fill_b_limit(
+    touched, fill_ts, _, _entry_ts, raw, eff, nofill = m.fill_b_limit(
         bars, 0, "short", 100.0, 105.0, 90.0, 200, 300
     )
     assert touched and fill_ts == 160 and raw == eff == 100.0 and nofill == ""

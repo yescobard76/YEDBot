@@ -119,7 +119,7 @@ def test_lock_integrity_and_execution_gate() -> None:
     assert analysis["integrity"]["max_sl_ticks_checked_before_sizing"] is True
     assert analysis["integrity"]["same_entry_rule_as_control"] is True
 
-    with pytest.raises(StopAtrLockError, match="externa|bloqueada"):
+    with pytest.raises(StopAtrLockError, match=r"externa|bloqueada"):
         assert_execution_blocked(lock)
 
 

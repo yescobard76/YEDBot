@@ -65,7 +65,7 @@ def test_parse_contracts_rejects_conflicting_expiries():
     rows[0]["settlement_date"] = "2025-03-14"
 
     with pytest.raises(MassiveError, match="dos vencimientos distintos"):
-        parse_contracts(rows + [rows[0] | {"settlement_date": "2025-03-21"}])
+        parse_contracts([*rows, rows[0] | {"settlement_date": "2025-03-21"}])
 
 
 def test_download_contracts_uses_date_fallback_for_missing_contract():

@@ -160,7 +160,7 @@ def test_shadow_primes_last_session_and_does_not_repeat_signals(tmp_path):
     older["session"] = "2026-06-16"
     journal = tmp_path / "bars.jsonl"
     journal.write_text(
-        "\n".join(json.dumps(r) for r in [older] + rows) + "\n", encoding="utf-8"
+        "\n".join(json.dumps(r) for r in [older, *rows]) + "\n", encoding="utf-8"
     )
 
     primed = last_session_records(journal)

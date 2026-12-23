@@ -211,18 +211,17 @@ def write_audit(db_path: str | Path, decisions: Iterable[DayDecision]) -> Path:
         );
         """
     )
-    rows = []
-    for item in decisions:
-        rows.append(
-            (
-                item.day.isoformat(),
-                item.state,
-                item.reason,
-                " | ".join(item.events),
-                " | ".join(f"{start.strftime('%H:%M')}-{end.strftime('%H:%M')}" for start, end in item.windows),
-                0 if not news_filter_enabled else 1,
-            )
+    rows = [
+        (
+            item.day.isoformat(),
+            item.state,
+            item.reason,
+            " | ".join(item.events),
+            " | ".join(f"{start.strftime('%H:%M')}-{end.strftime('%H:%M')}" for start, end in item.windows),
+            0 if not news_filter_enabled else 1,
         )
+        for item in decisions
+    ]
     connection.executemany("INSERT INTO daily_audit VALUES (?,?,?,?,?,?)", rows)
     connection.commit()
     connection.close()

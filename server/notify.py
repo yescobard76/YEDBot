@@ -95,7 +95,7 @@ def load_config() -> NotifyConfig | None:
         return None
     try:
         return NotifyConfig.model_validate(raw)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
 
 
@@ -274,7 +274,7 @@ def _post(
         return False, f"El servidor respondió HTTP {code}."
     except OSError:
         return False, "No se pudo conectar con el servidor. Revisa la URL y tu conexión."
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False, "No se pudo enviar el mensaje."
 
 
@@ -370,7 +370,7 @@ def event(level: str, category: str, message: str) -> None:
                 return
             _last_daily_loss_day = today
         alert(text, priority=priority)
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
 
 

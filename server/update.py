@@ -447,7 +447,7 @@ def _fetch_local_snapshot(timeout: float = 1.5) -> dict[str, Any] | None:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
     return data if isinstance(data, dict) else None
 
@@ -501,8 +501,7 @@ def format_status(result: dict[str, Any]) -> str:
         f"Hay una actualización disponible: {count} {noun} "
         f"({result.get('current_commit')} → {result.get('latest_commit')})."
     )
-    for subject in result.get("changes") or []:
-        lines.append(f"  - {subject}")
+    lines.extend(f"  - {subject}" for subject in result.get("changes") or [])
     if result.get("reason"):
         lines.append(f"No se puede aplicar ahora: {result['reason']}")
     else:

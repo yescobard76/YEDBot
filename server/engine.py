@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import itertools
 import os
 import time
 import traceback
@@ -154,7 +155,7 @@ class TradingEngine:
         try:
             self.feed = build_feed(self.settings)
             self.feed_error = None
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self.feed = None
             self.feed_error = str(exc)
 
@@ -209,7 +210,7 @@ class TradingEngine:
             self.execution.last_exit_ts = None
         try:
             self._traded_signals = self.store.traded_signal_ids(self.execution.mode)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self._traded_signals = set()
             self._emit("ERROR", "system", f"No se pudo cargar la deduplicación de señales: {exc}")
         if self.execution.position:
@@ -338,7 +339,7 @@ class TradingEngine:
             self._task.cancel()
             try:
                 await self._task
-            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            except (asyncio.CancelledError, Exception):
                 pass
         self._task = None
         self._emit("WARNING", "system", "Motor detenido")
@@ -376,7 +377,7 @@ class TradingEngine:
                 tick = await self.feed.next_tick() if self.feed else None
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self._emit("ERROR", "data", f"Error en el feed de datos: {exc}")
                 await asyncio.sleep(3)
                 continue
@@ -392,7 +393,7 @@ class TradingEngine:
                 self._process(tick)
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 self._emit("ERROR", "engine", f"Error procesando vela: {exc}", {"trace": traceback.format_exc()[-1500:]})
 
     def _record_chart_bar(self, bar: Bar) -> None:
@@ -622,7 +623,7 @@ class TradingEngine:
         if len(bars) < 2:
             return 0.0
         total = 0.0
-        for prev, cur in zip(bars, bars[1:]):
+        for prev, cur in itertools.pairwise(bars):
             total += max(
                 cur.high - cur.low,
                 abs(cur.high - prev.close),
@@ -724,20 +725,20 @@ class TradingEngine:
         orders: list[BracketOrder] = []
         signal = self.execution.pending_entry
         if signal is not None:
-            for order in self.execution.pending_orders:
-                if order.role == "entry" and order.status == "pending":
-                    orders.append(
-                        BracketOrder(
-                            order_id=signal.id,
-                            symbol=order.symbol,
-                            side=order.side,
-                            qty=order.qty,
-                            entry_type="market",
-                            entry_price=None,
-                            stop=signal.stop,
-                            target=signal.target,
-                        )
-                    )
+            orders.extend(
+                BracketOrder(
+                    order_id=signal.id,
+                    symbol=order.symbol,
+                    side=order.side,
+                    qty=order.qty,
+                    entry_type="market",
+                    entry_price=None,
+                    stop=signal.stop,
+                    target=signal.target,
+                )
+                for order in self.execution.pending_orders
+                if order.role == "entry" and order.status == "pending"
+            )
         report = broker.connect(positions, orders)
         self.broker = broker
         self.broker_last_reconcile = self._reconcile_payload(report)
@@ -967,7 +968,7 @@ class TradingEngine:
             )
         try:
             new = apply_settings(self.settings, patch)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return False, f"Configuración inválida: {exc}"
         if new.mode == "live":
             ok, msg = self._live_ready()
@@ -982,12 +983,12 @@ class TradingEngine:
         if feed_changed:
             try:
                 candidate = build_feed(new)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 return False, f"Configuración no aplicada: {exc}"
         try:
             new_strategy = ORBStrategy(new)
             new_news = ExecutionEngine._load_news(new)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return False, f"Configuración inválida: {exc}"
         prop_changed = new.prop != self.settings.prop
         if candidate is not None and self.execution.position:
@@ -1084,7 +1085,7 @@ class TradingEngine:
             else:
                 self.feed.rewind()
             self.feed_error = None
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self.feed_error = f"No se pudo rebobinar el feed: {exc}"
         initial_capital = self.settings.risk.initial_capital
         self.equity = initial_capital
@@ -1120,7 +1121,7 @@ class TradingEngine:
             payload.setdefault("config_sha256", self.config_sha256)
         try:
             event = self.store.insert_event(level, category, message, payload)
-        except Exception:  # noqa: BLE001
+        except Exception:
             event = {"id": int(time.time() * 1000), "ts": int(time.time() * 1000), "level": level, "category": category, "message": message, "meta": payload}
         self.events.append(event)
         if hasattr(self, "_subs"):
@@ -1199,7 +1200,7 @@ class TradingEngine:
         }
         try:
             self.store.set_kv("engine_state", state)
-        except Exception:  # noqa: BLE001
+        except Exception:
             return
         self._persist_signature = signature
         self._last_persist = now
@@ -1232,7 +1233,7 @@ class TradingEngine:
                 try:
                     q.get_nowait()
                     q.put_nowait(payload)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     pass
 
     # --------------------------------------------------------------- timeline
@@ -1457,9 +1458,7 @@ class TradingEngine:
         equity_now = self.equity + unrealized
         open_drawdown = float(position.get("open_drawdown") or 0.0) if position else 0.0
         stats = self.stats()
-        day_trades = [
-            t for t in self.store.list_trades({"date_from": _day_start_ts(self.last_tick_ts)}, limit=500)
-        ] if self.last_tick_ts else []
+        day_trades = list(self.store.list_trades({"date_from": _day_start_ts(self.last_tick_ts)}, limit=500)) if self.last_tick_ts else []
         day_stats = compute_stats(day_trades, self.settings.risk.initial_capital)
         feed = self.feed.describe() if self.feed else {
             "kind": "none",

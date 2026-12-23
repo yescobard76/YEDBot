@@ -141,7 +141,7 @@ def _read_signal_trades(db_path: Path) -> list[dict[str, Any]]:
 def _trade_day(trade: dict[str, Any]) -> str:
     try:
         return et_date_str(int(trade.get("exit_ts") or 0))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return ""
 
 
@@ -237,7 +237,7 @@ def _previous_session_hash(folder: Path, current: str) -> str:
     path = entries[-1]
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise SessionError(f"sesión previa ilegible: {path}: {exc}") from exc
     previous = str(value.get("session_sha256") or "")
     if not previous:
@@ -565,7 +565,7 @@ def main(argv: list[str] | None = None) -> int:
             session_date=args.date,
             note=args.note,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         print(f"FORWARD_SESSION_FAIL: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2, ensure_ascii=False))

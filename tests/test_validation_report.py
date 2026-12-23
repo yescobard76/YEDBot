@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -83,20 +84,20 @@ def test_missing_candidates_are_named(tmp_path: Path) -> None:
 
 
 def test_unknown_decision_kind_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(ValidationReportError, match="decision.kind no reconocido"):
+    with pytest.raises(ValidationReportError, match=re.escape("decision.kind no reconocido")):
         load_forward_validation(_write(tmp_path, _report(decision={"kind": "otra"})))
 
 
 def test_non_object_decision_is_a_validation_error_not_attribute_error(tmp_path: Path) -> None:
-    with pytest.raises(ValidationReportError, match="decision.kind no reconocido"):
+    with pytest.raises(ValidationReportError, match=re.escape("decision.kind no reconocido")):
         load_forward_validation(_write(tmp_path, _report(decision="keep_current")))
 
 
 def test_holdout_executed_must_be_boolean(tmp_path: Path) -> None:
-    with pytest.raises(ValidationReportError, match="holdout.executed debe ser booleano"):
+    with pytest.raises(ValidationReportError, match=re.escape("holdout.executed debe ser booleano")):
         load_forward_validation(_write(tmp_path, _report(holdout={"executed": "no"})))
 
 
 def test_non_object_holdout_is_a_validation_error_not_attribute_error(tmp_path: Path) -> None:
-    with pytest.raises(ValidationReportError, match="holdout.executed debe ser booleano"):
+    with pytest.raises(ValidationReportError, match=re.escape("holdout.executed debe ser booleano")):
         load_forward_validation(_write(tmp_path, _report(holdout=None)))

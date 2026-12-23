@@ -1,7 +1,7 @@
 """Calendario y validación de integridad de sesiones RTH.
 
-La ventana operativa de la aplicación es 09:00–16:00 ET: incluye la hora
-completa del Opening Range (09:00–10:00) y el cierre de sesión. Se exige una
+La ventana operativa de la aplicación es 09:00-16:00 ET: incluye la hora
+completa del Opening Range (09:00-10:00) y el cierre de sesión. Se exige una
 vela de 1 minuto por cada minuto de esa ventana. Los datos premarket opcionales
 (antes de las 09:00) no cuentan como parte de la sesión.
 

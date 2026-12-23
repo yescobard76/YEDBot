@@ -187,7 +187,7 @@ def run(window_id: str, ports: dict[str, int], panel: bool, max_restarts: int = 
                 )
                 try:
                     item["log"].close()
-                except Exception:  # noqa: BLE001
+                except Exception:
                     pass
                 if process.returncode == 0:
                     del children[name]
@@ -231,7 +231,7 @@ def run(window_id: str, ports: dict[str, int], panel: bool, max_restarts: int = 
                     f"http://127.0.0.1:{port}/api/forward/stop", method="POST"
                 )
                 urllib.request.urlopen(request, timeout=3).read()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
         time.sleep(2.0)
         for item in list(children.values()):
@@ -247,7 +247,7 @@ def run(window_id: str, ports: dict[str, int], panel: bool, max_restarts: int = 
                 process.kill()
             try:
                 item["log"].close()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
         ledger.append(
             "AUTORUN_STOP",
@@ -284,7 +284,7 @@ def _pid_alive(pid: int) -> bool:
             text=True,
             timeout=10,
         ).stdout
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False
     return str(pid) in output
 
@@ -302,7 +302,7 @@ def stop(window_id: str, ports: dict[str, int]) -> int:
     if state_file.exists():
         try:
             state = json.loads(state_file.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
+        except Exception:
             state = {}
 
     stop_file = root / "autorun.stop"
@@ -314,7 +314,7 @@ def stop(window_id: str, ports: dict[str, int]) -> int:
         if state_file.exists():
             try:
                 current = json.loads(state_file.read_text(encoding="utf-8"))
-            except Exception:  # noqa: BLE001
+            except Exception:
                 current = {}
         if current.get("status") == "stopped" or not _pid_alive(autorun_pid):
             break
@@ -328,7 +328,7 @@ def stop(window_id: str, ports: dict[str, int]) -> int:
                 f"http://127.0.0.1:{port}/api/forward/stop", method="POST"
             )
             urllib.request.urlopen(request, timeout=3).read()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
 
     if stop_file.exists():

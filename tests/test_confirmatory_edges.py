@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -43,11 +44,11 @@ def _write_dataset(path: Path, days: list[date]) -> Path:
     for day in days:
         data = build_session(day, settings)
         for symbol in ("MNQ", "NQ", "ES"):
-            for bar in data[symbol]:
-                rows.append(
-                    f"{bar.ts},{symbol},{bar.open:.4f},{bar.high:.4f},"
-                    f"{bar.low:.4f},{bar.close:.4f},{bar.volume:.2f}"
-                )
+            rows.extend(
+                f"{bar.ts},{symbol},{bar.open:.4f},{bar.high:.4f},"
+                f"{bar.low:.4f},{bar.close:.4f},{bar.volume:.2f}"
+                for bar in data[symbol]
+            )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return path
@@ -196,7 +197,7 @@ def test_compute_code_hash_errors_and_symlink(tmp_path, monkeypatch) -> None:
     empty = tmp_path / "empty"
     (empty / "server").mkdir(parents=True)
     (empty / "tests").mkdir()
-    with pytest.raises(ValueError, match="No hay archivos .py"):
+    with pytest.raises(ValueError, match=re.escape("No hay archivos .py")):
         compute_code_hash(empty)
 
     original = Path.is_symlink
@@ -453,11 +454,11 @@ def test_build_dataset_manifest_error_paths(tmp_path) -> None:
     fixture["lock"].write_text(json.dumps(lock), encoding="utf-8")
     settings = fixture["settings"].model_copy(deep=True)
     settings.feed.provider = "simulated"
-    with pytest.raises(ConfirmatoryError, match="feed.provider='csv'"):
+    with pytest.raises(ConfirmatoryError, match=re.escape("feed.provider='csv'")):
         build_dataset_manifest(**{**kwargs, "settings": settings})
 
     fixture["lock"].write_text(original_lock, encoding="utf-8")
-    with pytest.raises(ConfirmatoryError, match="debe ser exactamente feed.csv_path"):
+    with pytest.raises(ConfirmatoryError, match=re.escape("debe ser exactamente feed.csv_path")):
         build_dataset_manifest(**{**kwargs, "dataset_path": fixture["root"] / "data" / "other.csv"})
 
     manifest = build_dataset_manifest(

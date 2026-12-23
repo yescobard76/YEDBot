@@ -4,7 +4,7 @@ El módulo hace tres cosas, en este orden:
 
 1. Lee las definiciones de los 24 contratos trimestrales del protocolo
    (``H25`` … ``Z26`` para MNQ, NQ y ES) y calcula la sesión de roll de cada
-   contrato con la regla pre-registrada ``expiry − 8 días``.
+   contrato con la regla pre-registrada ``expiry - 8 días``.
 2. Descarga ``ohlcv-1m`` solo para esos contratos y deja una única fila por
    símbolo, minuto y contrato activo. Convierte ``ts_event`` a
    ``America/New_York``, filtra la ventana operativa y descarta contratos que
@@ -269,7 +269,7 @@ def _as_float(value: Any, field: str, ts: int, symbol: str) -> float:
 
 
 def roll_out(expiry: date) -> date:
-    """Sesión de roll: primera sesión hábil con fecha >= ``expiry − 8 días``."""
+    """Sesión de roll: primera sesión hábil con fecha >= ``expiry - 8 días``."""
     day = expiry - timedelta(days=8)
     while not is_trading_day(day):
         day += timedelta(days=1)
@@ -804,7 +804,7 @@ def _get_range(client: Any, **kwargs: Any) -> Any:
     for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
         try:
             return client.timeseries.get_range(**kwargs)
-        except Exception as error:  # noqa: BLE001 - se rellanza sin tocar
+        except Exception as error:
             if not _is_transient_error(error) or attempt == DOWNLOAD_ATTEMPTS:
                 raise
             status = getattr(error, "http_status", None)

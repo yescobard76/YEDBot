@@ -429,7 +429,7 @@ def load_settings() -> Settings:
     try:
         raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         return Settings.model_validate(raw)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         # Una configuración corrupta no debe impedir arrancar el motor:
         # se respalda el archivo y se vuelve a los valores por defecto.
         target = CONFIG_PATH.with_suffix(".json.broken")

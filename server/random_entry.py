@@ -55,7 +55,7 @@ def run_random_entry_control(
     control_settings = settings.model_copy(deep=True)
     control_settings.risk.size_at_fill = False
     control_settings.execution.simulate_partial_fills = False
-    by_day = {day: data for day, data in sessions}
+    by_day = dict(sessions)
     control_trades: list[dict[str, Any]] = []
     skipped = 0
     ordered = sorted(

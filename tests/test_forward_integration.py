@@ -98,11 +98,11 @@ def _write_session(path: Path, day: date) -> Path:
     data = build_session(day, Settings())
     rows = ["timestamp,symbol,open,high,low,close,volume"]
     for symbol in REQUIRED_SYMBOLS:
-        for bar in data[symbol]:
-            rows.append(
-                f"{bar.ts},{symbol},{bar.open:.4f},{bar.high:.4f},"
-                f"{bar.low:.4f},{bar.close:.4f},{bar.volume:.2f}"
-            )
+        rows.extend(
+            f"{bar.ts},{symbol},{bar.open:.4f},{bar.high:.4f},"
+            f"{bar.low:.4f},{bar.close:.4f},{bar.volume:.2f}"
+            for bar in data[symbol]
+        )
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return path
 
@@ -162,7 +162,7 @@ def test_init_window_three_arms_runs_each_arm_through_runner(
         arms=list(paths.AB_ARMS),
         base_config=str(base),
         preserve_risk=True,
-        arm_fill_models={arm: "next_open" for arm in paths.AB_ARMS},
+        arm_fill_models=dict.fromkeys(paths.AB_ARMS, "next_open"),
         arm_overrides={
             arm: {"strategy": {"or_retracement_pct": RETRACEMENTS[arm]}}
             for arm in paths.AB_ARMS
@@ -363,18 +363,18 @@ def _write_forward_fixture(
         session = build_session(day, Settings())
         for root in databento_fetch.ROOTS:
             active = databento_fetch.active_definition(parsed, root, day)
-            for bar in session[root]:
-                bars.append(
-                    {
-                        "ts_event": bar.ts,
-                        "symbol": active.code,
-                        "open": bar.open,
-                        "high": bar.high,
-                        "low": bar.low,
-                        "close": bar.close,
-                        "volume": bar.volume,
-                    }
-                )
+            bars.extend(
+                {
+                    "ts_event": bar.ts,
+                    "symbol": active.code,
+                    "open": bar.open,
+                    "high": bar.high,
+                    "low": bar.low,
+                    "close": bar.close,
+                    "volume": bar.volume,
+                }
+                for bar in session[root]
+            )
 
     payload = {
         "start": day.isoformat(),

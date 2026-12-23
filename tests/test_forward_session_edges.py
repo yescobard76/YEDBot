@@ -204,7 +204,7 @@ def test_export_signals_merges_stream_and_skips_other_days(tmp_path) -> None:
 
 
 def test_close_session_reports_integrity_failure_from_load_strict(tmp_path, monkeypatch) -> None:
-    profile, snapshot = _make_profile(
+    _profile, _snapshot = _make_profile(
         tmp_path, monkeypatch, config_sha256="0" * 64
     )
 

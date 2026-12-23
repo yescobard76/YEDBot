@@ -90,18 +90,18 @@ def _forward_payload(day: date) -> dict:
     bars = []
     for root in ROOTS:
         active = active_definition(parsed, root, day)
-        for bar in session[root]:
-            bars.append(
-                {
-                    "ts_event": bar.ts,
-                    "symbol": active.raw_symbol,
-                    "open": bar.open,
-                    "high": bar.high,
-                    "low": bar.low,
-                    "close": bar.close,
-                    "volume": bar.volume,
-                }
-            )
+        bars.extend(
+            {
+                "ts_event": bar.ts,
+                "symbol": active.raw_symbol,
+                "open": bar.open,
+                "high": bar.high,
+                "low": bar.low,
+                "close": bar.close,
+                "volume": bar.volume,
+            }
+            for bar in session[root]
+        )
     return {"start": day.isoformat(), "end": day.isoformat(), "definitions": definitions, "bars": bars}
 
 
@@ -204,15 +204,15 @@ def test_parse_definitions_filters_and_validates() -> None:
 
     no_expiry = {k: v for k, v in payload["definitions"][0].items() if k != "expiration"}
     with pytest.raises(ValueError, match="no trae expiration"):
-        parse_definitions([no_expiry] + payload["definitions"][1:])
+        parse_definitions([no_expiry, *payload["definitions"][1:]])
     wrong_month = dict(payload["definitions"][0], expiration="2025-06-20")
     with pytest.raises(ValueError, match="no corresponde al mes"):
-        parse_definitions([wrong_month] + payload["definitions"][1:])
+        parse_definitions([wrong_month, *payload["definitions"][1:]])
     conflict = dict(payload["definitions"][0], expiration="2025-03-28")
     with pytest.raises(ValueError, match="dos vencimientos distintos"):
         parse_definitions(payload["definitions"] + [conflict])
     bad_id = dict(payload["definitions"][0], instrument_id="abc")
-    assert parse_definitions([bad_id] + payload["definitions"][1:])["MNQH25"].instrument_id is None
+    assert parse_definitions([bad_id, *payload["definitions"][1:]])["MNQH25"].instrument_id is None
     with pytest.raises(ValueError, match="Faltan definiciones"):
         parse_definitions([payload["definitions"][0]])
 

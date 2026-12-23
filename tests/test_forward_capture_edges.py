@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -88,18 +89,18 @@ def _fixture_payload(day: date) -> dict:
     bars = []
     for root in databento_fetch.ROOTS:
         active = databento_fetch.active_definition(parsed, root, day)
-        for bar in session[root]:
-            bars.append(
-                {
-                    "ts_event": bar.ts,
-                    "symbol": active.code,
-                    "open": bar.open,
-                    "high": bar.high,
-                    "low": bar.low,
-                    "close": bar.close,
-                    "volume": bar.volume,
-                }
-            )
+        bars.extend(
+            {
+                "ts_event": bar.ts,
+                "symbol": active.code,
+                "open": bar.open,
+                "high": bar.high,
+                "low": bar.low,
+                "close": bar.close,
+                "volume": bar.volume,
+            }
+            for bar in session[root]
+        )
     return {"start": day.isoformat(), "end": day.isoformat(), "definitions": definitions, "bars": bars}
 
 
@@ -458,14 +459,14 @@ def test_manifest_integrity_errors_via_load_session_manifest_strict(tmp_path) ->
 
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     bars_path.unlink()
-    with pytest.raises(CaptureError, match="falta bars.csv"):
+    with pytest.raises(CaptureError, match=re.escape("falta bars.csv")):
         load_session_manifest_strict(window_id=WINDOW, session_date=day.isoformat(), root=root)
     bars_path.write_bytes(original_bars)
 
     fills_path = session_dir / "fills.jsonl"
     original_fills = fills_path.read_bytes()
     fills_path.unlink()
-    with pytest.raises(CaptureError, match="falta fills.jsonl"):
+    with pytest.raises(CaptureError, match=re.escape("falta fills.jsonl")):
         load_session_manifest_strict(window_id=WINDOW, session_date=day.isoformat(), root=root)
     fills_path.write_bytes(original_fills)
 

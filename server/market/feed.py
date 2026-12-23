@@ -55,11 +55,11 @@ class MarketFeed:
 
     def rewind(self) -> None:
         """Vuelve al inicio del replay sin recargar el dataset."""
-        return None
+        return
 
     def reset_pacing(self) -> None:
         """Olvida el próximo turno para no recuperar tiempo tras una pausa."""
-        return None
+        return
 
     def describe(self) -> dict[str, Any]:
         return {

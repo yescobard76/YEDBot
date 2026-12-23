@@ -12,7 +12,7 @@ las migraciones 001 y 002 (sha256
 ``51d826fabe688a0a0d44d2714b8b7027dcc971ff6e021ec7c495a9f9b511cd0e``). Sirve
 para comprobar que una base que ya está en v2 recibe las columnas de
 idempotencia, su índice único parcial, el outbox del ledger, el vínculo al
-evento del ledger y un backup v2 antes de aplicar las migraciones 003–005.
+evento del ledger y un backup v2 antes de aplicar las migraciones 003-005.
 """
 
 from __future__ import annotations

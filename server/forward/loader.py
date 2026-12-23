@@ -48,7 +48,7 @@ def load_strict(
         raw = config_path.read_bytes()
         try:
             payload = json.loads(raw)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             problems.append(f"JSON inválido: {exc}")
 
     if payload is not None:
@@ -57,7 +57,7 @@ def load_strict(
 
         try:
             settings = Settings.model_validate(payload)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             problems.append(f"config inválida: {exc}")
             settings = None
         if settings is not None:

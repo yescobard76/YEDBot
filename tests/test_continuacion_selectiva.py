@@ -145,7 +145,7 @@ def test_allowed_2024_dates_pass() -> None:
     ["w1", "w6", "holdout_start", "holdout_end"],
 )
 def test_w1_w6_and_holdout_dates_are_rejected(key: str) -> None:
-    with pytest.raises(ValidationWindowError, match="prohibida|sellado"):
+    with pytest.raises(ValidationWindowError, match=r"prohibida|sellado"):
         assert_allowed_dates([FIXTURE["dates"][key]])
 
 

@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -88,7 +89,7 @@ def test_load_strict_reports_schema_json_and_config_problems(tmp_path: Path) -> 
         load_strict(profile, snapshot, check_code=False)
 
     profile, snapshot = _profile(tmp_path, {"mode": "paper", "live": {"live_enabled": True}})
-    with pytest.raises(ForwardIntegrityError, match="live.live_enabled debe ser false"):
+    with pytest.raises(ForwardIntegrityError, match=re.escape("live.live_enabled debe ser false")):
         load_strict(profile, snapshot, check_code=False)
 
     profile, snapshot = _profile(tmp_path)

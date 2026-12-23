@@ -274,21 +274,20 @@ def _count_between(dates: Iterable[date], start: str, end: str) -> int:
 def _window_summary(manifest: dict[str, Any], lock: dict[str, Any]) -> dict[str, Any]:
     all_dates = _session_dates(manifest, "all_sessions")
     evaluated = _session_dates(manifest, "sessions")
-    windows = []
-    for window in lock.get("windows") or []:
-        windows.append(
-            {
-                "id": window.get("id"),
-                "start": window.get("start"),
-                "end": window.get("end"),
-                "calendar_sessions": _count_between(
-                    all_dates, str(window["start"]), str(window["end"])
-                ),
-                "sessions": _count_between(
-                    evaluated, str(window["start"]), str(window["end"])
-                ),
-            }
-        )
+    windows = [
+        {
+            "id": window.get("id"),
+            "start": window.get("start"),
+            "end": window.get("end"),
+            "calendar_sessions": _count_between(
+                all_dates, str(window["start"]), str(window["end"])
+            ),
+            "sessions": _count_between(
+                evaluated, str(window["start"]), str(window["end"])
+            ),
+        }
+        for window in lock.get("windows") or []
+    ]
     holdout = lock.get("holdout") or {}
     return {
         "windows": windows,
@@ -792,7 +791,7 @@ def verify_confirmatory(
         declared = declared_settings(expected_settings)
         lock_settings_parsed = True
         _check(checks, "lock.settings_valid", declared == expected_settings)
-    except Exception as exc:  # noqa: BLE001 - se reporta como fallo del preflight
+    except Exception as exc:
         _check(checks, "lock.settings_valid", False, detail=str(exc))
 
     try:
@@ -809,7 +808,7 @@ def verify_confirmatory(
             actual=config_actual,
             detail="; ".join(differences) if differences else None,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         actual_settings = None
         actual_config = None
         config_expected = settings_sha256(expected_settings)
@@ -824,7 +823,7 @@ def verify_confirmatory(
         artifacts["code"]["sha256"] = code_sha
         artifacts["code"]["files"] = code_files
         _check(checks, "code.readable", True, actual=code_sha)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         code_sha = None
         code_files = 0
         _check(checks, "code.readable", False, detail=str(exc))
@@ -915,7 +914,7 @@ def verify_confirmatory(
                     exclude_roll_sessions=bool(feed.get("exclude_roll_sessions", True)),
                     allow_holdout=True,
                 )
-            except Exception as exc:  # noqa: BLE001 - cualquier error invalida D1/D2
+            except Exception as exc:
                 _check(checks, "dataset.valid", False, detail=str(exc))
             else:
                 actual = data.manifest
@@ -1000,7 +999,7 @@ def build_dataset_manifest(
     expected_settings = lock.get("settings") or {}
     try:
         declared = declared_settings(expected_settings)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise ConfirmatoryError(f"Configuración del lock inválida: {exc}") from exc
     if declared != expected_settings:
         raise ConfirmatoryError("Settings no reproduce exactamente lock['settings']")

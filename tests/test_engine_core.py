@@ -24,7 +24,7 @@ def bar(ts: int, o: float, h: float, lo: float, c: float, v: float = 100) -> Bar
 
 def session_bars(day: date, spec: dict[int, tuple[float, float, float, float]]) -> list[Bar]:
     bars = []
-    for i in range(0, 200):
+    for i in range(200):
         ts = timestamp_for(day, "09:00") + i * 60
         o, h, lo, c = spec.get(i, (100, 100.5, 99.5, 100))
         bars.append(bar(ts, o, h, lo, c))
@@ -35,7 +35,7 @@ def test_opening_range_freezes_and_computes_midpoint():
     settings = Settings()
     day = date(2025, 6, 3)
     bars = []
-    for i in range(0, 70):
+    for i in range(70):
         ts = timestamp_for(day, "09:00") + i * 60
         hi = 20_850 if i == 10 else 20_840
         lo = 20_810 if i == 30 else 20_820
@@ -61,7 +61,7 @@ def _divergence_bars():
     """NQ hace mínimo más bajo; ES mantiene el suyo (divergencia alcista)."""
     day = date(2025, 6, 3)
     nq, es = [], []
-    for i in range(0, 80):
+    for i in range(80):
         ts = timestamp_for(day, "09:00") + i * 60
         nq_low = 99.0 if i == 20 else (96.0 if i == 40 else 100.0)
         es_low = 99.0 if i == 20 else (99.4 if i == 40 else 100.0)
@@ -321,7 +321,7 @@ def test_confirmation_stop_is_available_but_not_active_by_default():
     assert Settings(strategy={"sl_mode": "confirmation"}).strategy.sl_mode == "confirmation"
 
     day = date(2025, 6, 3)
-    bars = session_bars(day, {i: (100.0, 100.5, 96.0, 100.0) for i in range(200)})
+    bars = session_bars(day, dict.fromkeys(range(200), (100.0, 100.5, 96.0, 100.0)))
     entry_ts = timestamp_for(day, "10:01")
     structural = ORBStrategy(Settings())._stop(
         100.0, "long", _reference_orb(), bars, entry_ts, 1.0, 15

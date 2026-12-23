@@ -480,7 +480,7 @@ class Store:
             # exitoso en un error para el operador.
             try:
                 self._vacuum()
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 counts["vacuum_error"] = str(exc)
         return counts
 

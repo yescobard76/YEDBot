@@ -881,24 +881,23 @@ def _window_identity(window_id: str, base: Path) -> tuple[str, str]:
 
 def _fills_payload(session: str, fills: Iterable[Any]) -> bytes:
     """``fills.jsonl`` auditable: una línea por minuto plano rellenado."""
-    lines: list[str] = []
-    for fill in fills:
-        lines.append(
-            json.dumps(
-                {
-                    "session": session,
-                    "timestamp": local_dt(fill.ts).isoformat(timespec="seconds"),
-                    "symbol": fill.symbol,
-                    "contract": fill.contract,
-                    "previous_close": fill.previous_close,
-                    "reason": "isolated_no_trade_minute",
-                    "gap_before": 1,
-                    "gap_after": 1,
-                },
-                sort_keys=True,
-                ensure_ascii=False,
-            )
+    lines: list[str] = [
+        json.dumps(
+            {
+                "session": session,
+                "timestamp": local_dt(fill.ts).isoformat(timespec="seconds"),
+                "symbol": fill.symbol,
+                "contract": fill.contract,
+                "previous_close": fill.previous_close,
+                "reason": "isolated_no_trade_minute",
+                "gap_before": 1,
+                "gap_after": 1,
+            },
+            sort_keys=True,
+            ensure_ascii=False,
         )
+        for fill in fills
+    ]
     return ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8")
 
 

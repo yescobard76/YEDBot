@@ -552,7 +552,7 @@ class ExecutionEngine:
         try:
             self.position = Position(**{k: v for k, v in data.items() if k in Position.__dataclass_fields__})
             self.emit("WARNING", "system", "Posición abierta restaurada desde la base de datos", {"position_id": self.position.id})
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             self.emit("ERROR", "system", f"No se pudo restaurar la posición: {exc}")
 
     def position_dict(self, price: float | None = None) -> dict | None:

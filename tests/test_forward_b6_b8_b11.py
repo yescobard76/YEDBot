@@ -128,18 +128,18 @@ def _fixture_payload(day: date, *, drop: str | None = None) -> dict:
         session = build_session(day, Settings())
         for root in databento_fetch.ROOTS:
             active = databento_fetch.active_definition(parsed, root, day)
-            for bar in session[root]:
-                bars.append(
-                    {
-                        "ts_event": bar.ts,
-                        "symbol": active.code,
-                        "open": bar.open,
-                        "high": bar.high,
-                        "low": bar.low,
-                        "close": bar.close,
-                        "volume": bar.volume,
-                    }
-                )
+            bars.extend(
+                {
+                    "ts_event": bar.ts,
+                    "symbol": active.code,
+                    "open": bar.open,
+                    "high": bar.high,
+                    "low": bar.low,
+                    "close": bar.close,
+                    "volume": bar.volume,
+                }
+                for bar in session[root]
+            )
     return {
         "start": day.isoformat(),
         "end": day.isoformat(),
@@ -320,7 +320,7 @@ def test_capture_session_marks_roll_sessions_as_excluded(
     root = tmp_path / "forward"
     init_capture(window_id=WINDOW, root=root, start="2026-12-01", end="2026-12-31")
 
-    # Z26 vence el 2026-12-18; su roll (vencimiento − 8 días) es el 12-10.
+    # Z26 vence el 2026-12-18; su roll (vencimiento - 8 días) es el 12-10.
     manifest = _capture(root, tmp_path, date(2026, 12, 10))
     assert manifest["status"] == STATUS_SESSION_EXCLUDED_ROLL
     assert manifest["contracts"]["MNQ"] == "MNQZ26"

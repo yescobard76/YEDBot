@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from datetime import date
 from types import SimpleNamespace
 
@@ -178,7 +179,7 @@ def test_parse_arm_payload_validation_errors() -> None:
     wrong_mode = copy.deepcopy(valid)
     wrong_mode["sizing"]["mode"] = "fixed_risk_usd"
     wrong_mode["sizing"]["fixed_risk_usd"] = 250.0
-    with pytest.raises(LsrrsError, match="sizing.mode"):
+    with pytest.raises(LsrrsError, match=re.escape("sizing.mode")):
         parse_arm_payload(wrong_mode, "L")
 
     wrong_contracts = copy.deepcopy(valid)

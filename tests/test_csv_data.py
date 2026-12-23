@@ -18,7 +18,7 @@ from server.market.sessions import validate_sessions
 from server.market.synthetic import build_session
 from server.timeutil import timestamp_for
 
-# 09:00 ET (EDT) = 13:00 UTC. La ventana RTH operativa es 09:00–16:00 ET.
+# 09:00 ET (EDT) = 13:00 UTC. La ventana RTH operativa es 09:00-16:00 ET.
 BASE = datetime(2025, 6, 3, 13, 0, tzinfo=timezone.utc)
 
 
@@ -353,7 +353,7 @@ def test_synthetic_session_still_satisfies_rth_validation():
     assert validation["ok"] is True
     assert validation["missing_sessions"] == []
     assert validation["sessions"][0]["bars_in_window"] == 420
-    # El generador conserva su premarket 08:30–09:00 para el gráfico simulado.
+    # El generador conserva su premarket 08:30-09:00 para el gráfico simulado.
     assert validation["sessions"][0]["premarket_bars"] == 30
 
 
@@ -495,7 +495,7 @@ def test_valid_csv_start_date_rebuilds_feed(tmp_path: Path, monkeypatch):
 
 def test_duplicate_timestamp_is_rejected(tmp_path: Path):
     rows = _rows()
-    path = _write(tmp_path / "bars.csv", rows + [rows[0]])
+    path = _write(tmp_path / "bars.csv", [*rows, rows[0]])
     with pytest.raises(ValueError, match="duplicado"):
         load_bars(path)
 

@@ -65,18 +65,18 @@ def _session_bars(day: date) -> list[dict]:
     bars = []
     for root in ROOTS:
         active = active_definition(definitions, root, day)
-        for bar in session[root]:
-            bars.append(
-                {
-                    "symbol": active.raw_symbol,
-                    "ts_event": int(bar.ts),
-                    "open": bar.open,
-                    "high": bar.high,
-                    "low": bar.low,
-                    "close": bar.close,
-                    "volume": bar.volume,
-                }
-            )
+        bars.extend(
+            {
+                "symbol": active.raw_symbol,
+                "ts_event": int(bar.ts),
+                "open": bar.open,
+                "high": bar.high,
+                "low": bar.low,
+                "close": bar.close,
+                "volume": bar.volume,
+            }
+            for bar in session[root]
+        )
     return bars
 
 
