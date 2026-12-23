@@ -9,7 +9,7 @@
     "adopted_candidate": null,
     "live_config_updated": false,
     "current_profile": "data/config.json",
-    "current_profile_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "current_profile_sha256": "a7bcd2c7045d546c7d4b7fe6ab9025bd259d524df35917686e97906e32b306eb",
     "summary": "No hay muestra forward independiente para P2 ni para P2+BE. El holdout sigue sellado y la ventana forward empieza después de la fecha de esta evaluación. Se mantiene la configuración manual viva.",
     "reasons": [
       "El dataset de desarrollo termina el 2026-06-30; no contiene la ventana H1 ni barras posteriores.",
@@ -62,14 +62,14 @@
     "executed": false,
     "used_for_decision": false,
     "lock_path": "docs/protocolo_backtest.lock.json",
-    "lock_sha256": "55d89872804ea091c31291cad04d4bdc49d4558aa8e60455ff7d6d1e179f353c",
+    "lock_sha256": "a40a920eae11a09948367a9f0507e5c41b487a425ee04b49ac64d03d88cc95a1",
     "protocol_status": "frozen-not-executed"
   },
   "protocols": {
     "protocol_v1_2": {
       "path": "docs/PROTOCOLO_BACKTEST.md",
       "lock": "docs/protocolo_backtest.lock.json",
-      "sha256": "55d89872804ea091c31291cad04d4bdc49d4558aa8e60455ff7d6d1e179f353c",
+      "sha256": "a40a920eae11a09948367a9f0507e5c41b487a425ee04b49ac64d03d88cc95a1",
       "walk_forward": "W1-W6; development only",
       "holdout": "H1; sealed"
     },
@@ -85,7 +85,7 @@
     "p2_be_manual_forward": {
       "path": "docs/P2_BE_1R_FORWARD.md",
       "lock": "docs/p2_be_1r_forward.lock.json",
-      "sha256": "ad72a200943febc2382e40372d199b8a7fda2d78fa67818e96c27be779735dd5",
+      "sha256": "26e8a7e047f7fa8b4ee80086f3b41bea395fcd6915d7e3c43daea8c64e018350",
       "status": "pre_registered_not_executed",
       "can_execute": false,
       "hypothesis_id": "H-P2-BE1R-MANUAL-FORWARD",
@@ -99,7 +99,7 @@
       "short_label": "Manual 8765",
       "role": "baseline",
       "profile": "data/config.json",
-      "profile_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+      "profile_sha256": "a7bcd2c7045d546c7d4b7fe6ab9025bd259d524df35917686e97906e32b306eb",
       "implementation": "server.backtest (perfil manual)",
       "dev_metrics": {
         "ops": 72,
@@ -121,7 +121,7 @@
       "short_label": "P2",
       "role": "candidate",
       "profile": "profiles/p2_freq/config.json",
-      "profile_sha256": "ab161d6e53aa9825886596d597e65ee796bd6157b738f046bdc32a50f3f9aefb",
+      "profile_sha256": "cd161bccb2c5abe7288d4bfc32e21bc4a992a73f8e6ee7484aafc7205936d16a",
       "implementation": "server.backtest (perfil P2)",
       "dev_metrics": {
         "ops": 46,
@@ -162,17 +162,17 @@
     }
   ],
   "integrity": {
-    "protocol_v1_2_lock": "55d89872804ea091c31291cad04d4bdc49d4558aa8e60455ff7d6d1e179f353c",
+    "protocol_v1_2_lock": "a40a920eae11a09948367a9f0507e5c41b487a425ee04b49ac64d03d88cc95a1",
     "p2_filter_forward_lock": "d1a2c87b1a855d2040347dbc513711302fd3a4d667ffeb24ca4ae4861719fb01",
     "dataset_development": "1cc455e937e6cf2fad201bec95c78774b4028f012311b7a66ecedbad03f0af8a",
-    "data_config_manual": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
-    "profiles_backtest_real": "8fd7cfa28fa0e0eb98a6ac283e7426ccc74fa6dc76845723fca4d335e7b4df4f",
-    "profiles_p2_freq": "ab161d6e53aa9825886596d597e65ee796bd6157b738f046bdc32a50f3f9aefb",
-    "profiles_live_8765": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
-    "p2_confirm_source": "3b2d654a6298b181c0ad1161a038e7f8f95eaa70de26c211f2e3d2f82b9e9312",
-    "p2_be_experiment": "eebefb261c4663992a65dbbe7687cb204184e89481d68ccd4dc85940d29c13c0",
-    "live_vs_original_source": "40377a5daf096444acdd46c69f3da9c5d57233430625b261aa2caa378f0dab37",
-    "p2_be_forward_lock": "ad72a200943febc2382e40372d199b8a7fda2d78fa67818e96c27be779735dd5",
+    "data_config_manual": "a7bcd2c7045d546c7d4b7fe6ab9025bd259d524df35917686e97906e32b306eb",
+    "profiles_backtest_real": "d274bfc3fb6475719e80556bc129c950b6f7f0e696eed6013e4b158673a1ff37",
+    "profiles_p2_freq": "cd161bccb2c5abe7288d4bfc32e21bc4a992a73f8e6ee7484aafc7205936d16a",
+    "profiles_live_8765": "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c",
+    "p2_confirm_source": "6376dab161bc0b383fb1916300e05cb87fea64264f890c84f8d951966e15b1fe",
+    "p2_be_experiment": "cd0de445bf655710256ad0314a02cf2e4f7507173ed536c002e41aa37a12b8a5",
+    "live_vs_original_source": "1dd117502cc40ca595c0c184a769f36aba77b81f491ff654b5239c69b1c99dbe",
+    "p2_be_forward_lock": "26e8a7e047f7fa8b4ee80086f3b41bea395fcd6915d7e3c43daea8c64e018350",
     "dataset": {
       "path": "data\\real\\bars_mnq_nq_es_1m.csv",
       "rows": 462150,
@@ -187,7 +187,7 @@
   },
   "manual_8765": {
     "config_path": "data/config.json",
-    "config_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+    "config_sha256": "a7bcd2c7045d546c7d4b7fe6ab9025bd259d524df35917686e97906e32b306eb",
     "profile_copy": "profiles/live_8765/config.json",
     "data_dir": "profiles/live_8765/",
     "settings": {
@@ -200,7 +200,7 @@
       "value": 10,
       "status": "configured",
       "source": "data/config.json#risk.max_contracts",
-      "config_sha256": "9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f",
+      "config_sha256": "a7bcd2c7045d546c7d4b7fe6ab9025bd259d524df35917686e97906e32b306eb",
       "note": "Leído de la configuración efectiva usada por la instancia 8765; no es un valor fijo del generador."
     },
     "role": "current_live_instance",
@@ -211,7 +211,7 @@
       "port": 8766,
       "role": "preexisting_reference_not_modified",
       "profile": "profiles/backtest_real/config.json",
-      "profile_sha256": "8fd7cfa28fa0e0eb98a6ac283e7426ccc74fa6dc76845723fca4d335e7b4df4f",
+      "profile_sha256": "d274bfc3fb6475719e80556bc129c950b6f7f0e696eed6013e4b158673a1ff37",
       "settings": {
         "max_contracts": 5,
         "max_sl_ticks": 200,

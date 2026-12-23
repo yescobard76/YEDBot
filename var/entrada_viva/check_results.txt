@@ -1,0 +1,5 @@
+Comando: python -m pytest tests/test_entrada_viva_20261213.py -q
+Resultado: 6 passed in 0.84s
+
+Comando: python var/entrada_viva/verify_entrada_viva.py
+Resultado: OK. 297 vivas, 246 A, 213 B, 298 signal_price; PF R 0,9693 / 1,1584 / 1,0645 / 1,1941; 7 viva, 0 A, 1 otra config.

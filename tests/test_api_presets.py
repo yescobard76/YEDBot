@@ -132,6 +132,7 @@ def test_presets_contract_uses_three_sessions_of_real_csv(payload):
         "replay_speed": 7.0,
         "loop_sessions": False,
         "start_date": "",
+        "forward_window": False,
         "latency_ms": 0,
     }
 

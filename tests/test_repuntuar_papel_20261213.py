@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 VERIFY = ROOT / "var/repuntuar_papel/verify_repuntuar_papel.py"
 
@@ -22,17 +24,26 @@ def load_verify():
 
 
 verify = load_verify()
+needs_data = pytest.mark.skipif(
+    not verify.DATA.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 
 
 def test_snapshot_y_config():
     assert verify.sha256(verify.CONFIG) == verify.EXPECTED_CONFIG
-    assert verify.sha256(verify.DATA) == verify.EXPECTED_DATA
     rows = verify.load_snapshot()
     assert len(rows) == 244
     assert all(r["mode"] == "paper" for r in rows)
-    assert all(r["meta_obj"]["config_sha256"] == verify.EXPECTED_CONFIG for r in rows)
+    assert all(r["meta_obj"]["config_sha256"] == verify.SNAPSHOT_CONFIG for r in rows)
 
 
+@needs_data
+def test_data_hash_matches():
+    assert verify.sha256(verify.DATA) == verify.EXPECTED_DATA
+
+
+@needs_data
 def test_metricas_reconstruidas():
     rows = verify.load_snapshot()
     bars, meta = verify.load_bars()
@@ -54,7 +65,7 @@ def test_metricas_reconstruidas():
 
 def test_parche_aplica_sin_tocar_config():
     check = subprocess.run(
-        ["git", "apply", "--check", "var/arreglo_fill/next_open.patch"],
+        ["git", "apply", "-R", "--check", "--ignore-whitespace", "var/arreglo_fill/next_open.patch"],
         cwd=ROOT, capture_output=True, text=True,
     )
     assert check.returncode == 0, check.stderr
@@ -63,7 +74,7 @@ def test_parche_aplica_sin_tocar_config():
     assert text.count("@@ -") == 1
     assert "-    \"fill_model\": \"signal_price\"" in text
     assert "+    \"fill_model\": \"next_open\"" in text
-    assert json.loads(verify.CONFIG.read_text(encoding="utf-8"))["execution"]["fill_model"] == "signal_price"
+    assert json.loads(verify.CONFIG.read_text(encoding="utf-8"))["execution"]["fill_model"] == "next_open"
 
 
 def test_borde_sin_barra_y_gap():
@@ -94,6 +105,7 @@ def test_borde_sin_barra_y_gap():
     assert fe.position.entry_ts == bar.ts
 
 
+@needs_data
 def test_informe_y_verificador():
     payload = json.loads(verify.RESULT.read_text(encoding="utf-8"))
     rows = verify.load_snapshot()

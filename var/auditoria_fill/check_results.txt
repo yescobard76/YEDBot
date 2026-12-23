@@ -1,0 +1,3 @@
+Comando: python -m pytest tests/test_fill_papel_20261213.py -q
+Resultado: 5 passed (detalle en var/auditoria_fill/pytest.log)
+Verificador independiente: 235/235 signal_price; 4/235 next_open; 0 solo next_open; 0 sin coincidencia.

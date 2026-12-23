@@ -465,6 +465,10 @@ def test_power_rejects_short_or_empty_series() -> None:
 # --------------------------------------------------------------------------- artifacts
 
 
+@pytest.mark.skipif(
+    not MANIFEST.exists(),
+    reason="phase 0 artifacts are local only; run scripts/prepare_lsrrs_fase0.py",
+)
 def test_materialized_profiles_match_manifest_and_are_immutable() -> None:
     assert MANIFEST.exists(), "falta FASE0_LSRRS.json; ejecuta prepare_lsrrs_fase0.py"
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

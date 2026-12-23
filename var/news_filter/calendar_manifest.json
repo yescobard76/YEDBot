@@ -1,0 +1,241 @@
+{
+  "schema": "news-calendar-2023-2026-v1",
+  "source": "Forex Factory public calendar pages (weekly view) via Internet Archive snapshots",
+  "source_blocked": "forexfactory.com/calendar returns HTTP 403 (Cloudflare) to direct requests; archived copies are used",
+  "range": {
+    "start": "2023-01-01",
+    "end": "2026-06-30"
+  },
+  "csv": {
+    "path": "news_calendar_2023_2026.csv",
+    "sha256": "816707280c1872fb4f060c3d3fa1dd76419928aa80a5b499799aa1041c8aa477",
+    "rows": 1201
+  },
+  "sqlite": {
+    "path": "news_calendar.sqlite",
+    "sha256": "44522ddc5afa40266953d381262c31ac729cf1e597be269e6369edfe11dbea03"
+  },
+  "weeks": {
+    "total": 183,
+    "ok": 180,
+    "gaps": [
+      {
+        "week_start": "2024-12-29",
+        "status": "gap"
+      },
+      {
+        "week_start": "2025-03-02",
+        "status": "gap"
+      },
+      {
+        "week_start": "2026-01-04",
+        "status": "gap"
+      }
+    ]
+  },
+  "raw": {
+    "events_jsonl_sha256": "efd6a20493102aa4765502d7ce910929aaea7102bb50867d2c08ec01d9254e73",
+    "raw_rows": 16659
+  },
+  "filtered": {
+    "non_usd_rows": 11961,
+    "usd_not_high_not_critical": 3492
+  },
+  "timezone": {
+    "rule": "cada pagina declara su zona; la hora impresa se convierte desde esa zona a ET, CT y UTC",
+    "page_zones": {
+      "America/New_York": 12777,
+      "America/Los_Angeles": 3263,
+      "Europe/Helsinki": 124,
+      "America/Chicago": 104,
+      "America/Phoenix": 86,
+      "Europe/Amsterdam": 103,
+      "Europe/Vienna": 111,
+      "Asia/Seoul": 91
+    },
+    "weeks_not_in_new_york": [
+      "2025-03-09:America/Los_Angeles",
+      "2025-03-16:America/Los_Angeles",
+      "2025-03-23:America/Los_Angeles",
+      "2025-04-13:America/Los_Angeles",
+      "2025-04-20:America/Los_Angeles",
+      "2025-04-27:America/Los_Angeles",
+      "2025-05-04:America/Los_Angeles",
+      "2025-05-11:America/Los_Angeles",
+      "2025-05-18:America/Los_Angeles",
+      "2025-05-25:America/Los_Angeles",
+      "2025-06-01:Europe/Helsinki",
+      "2025-06-08:America/Los_Angeles",
+      "2025-06-22:America/Los_Angeles",
+      "2025-07-06:America/Los_Angeles",
+      "2025-07-13:America/Los_Angeles",
+      "2025-07-20:America/Los_Angeles",
+      "2025-07-27:America/Los_Angeles",
+      "2025-08-03:America/Los_Angeles",
+      "2025-08-17:America/Los_Angeles",
+      "2025-08-24:America/Los_Angeles",
+      "2025-08-31:America/Chicago",
+      "2025-09-07:America/Los_Angeles",
+      "2025-09-14:America/Los_Angeles",
+      "2025-09-21:America/Los_Angeles",
+      "2025-09-28:America/Los_Angeles",
+      "2025-10-19:America/Phoenix",
+      "2025-10-26:America/Los_Angeles",
+      "2025-11-09:Europe/Amsterdam",
+      "2025-11-16:America/Los_Angeles",
+      "2025-11-23:America/Los_Angeles",
+      "2025-11-30:Europe/Vienna",
+      "2025-12-21:America/Los_Angeles",
+      "2025-12-28:America/Los_Angeles",
+      "2026-01-11:Asia/Seoul",
+      "2026-02-01:America/Los_Angeles",
+      "2026-03-22:America/Los_Angeles",
+      "2026-03-29:America/Los_Angeles",
+      "2026-04-05:America/Los_Angeles",
+      "2026-04-12:America/Los_Angeles",
+      "2026-04-26:America/Los_Angeles",
+      "2026-06-07:America/Los_Angeles",
+      "2026-06-28:America/Los_Angeles"
+    ]
+  },
+  "dst_table": [
+    {
+      "year": 2023,
+      "change_date_et": "2023-03-12",
+      "from_offset": "-1 day, 19:00:00",
+      "to_offset": "-1 day, 20:00:00",
+      "from_zone": "EST",
+      "to_zone": "EDT",
+      "sample_before_utc": "2023-03-11T17:00:00+00:00",
+      "sample_after_utc": "2023-03-12T16:00:00+00:00"
+    },
+    {
+      "year": 2023,
+      "change_date_et": "2023-11-05",
+      "from_offset": "-1 day, 20:00:00",
+      "to_offset": "-1 day, 19:00:00",
+      "from_zone": "EDT",
+      "to_zone": "EST",
+      "sample_before_utc": "2023-11-04T16:00:00+00:00",
+      "sample_after_utc": "2023-11-05T17:00:00+00:00"
+    },
+    {
+      "year": 2024,
+      "change_date_et": "2024-03-10",
+      "from_offset": "-1 day, 19:00:00",
+      "to_offset": "-1 day, 20:00:00",
+      "from_zone": "EST",
+      "to_zone": "EDT",
+      "sample_before_utc": "2024-03-09T17:00:00+00:00",
+      "sample_after_utc": "2024-03-10T16:00:00+00:00"
+    },
+    {
+      "year": 2024,
+      "change_date_et": "2024-11-03",
+      "from_offset": "-1 day, 20:00:00",
+      "to_offset": "-1 day, 19:00:00",
+      "from_zone": "EDT",
+      "to_zone": "EST",
+      "sample_before_utc": "2024-11-02T16:00:00+00:00",
+      "sample_after_utc": "2024-11-03T17:00:00+00:00"
+    },
+    {
+      "year": 2025,
+      "change_date_et": "2025-03-09",
+      "from_offset": "-1 day, 19:00:00",
+      "to_offset": "-1 day, 20:00:00",
+      "from_zone": "EST",
+      "to_zone": "EDT",
+      "sample_before_utc": "2025-03-08T17:00:00+00:00",
+      "sample_after_utc": "2025-03-09T16:00:00+00:00"
+    },
+    {
+      "year": 2025,
+      "change_date_et": "2025-11-02",
+      "from_offset": "-1 day, 20:00:00",
+      "to_offset": "-1 day, 19:00:00",
+      "from_zone": "EDT",
+      "to_zone": "EST",
+      "sample_before_utc": "2025-11-01T16:00:00+00:00",
+      "sample_after_utc": "2025-11-02T17:00:00+00:00"
+    },
+    {
+      "year": 2026,
+      "change_date_et": "2026-03-08",
+      "from_offset": "-1 day, 19:00:00",
+      "to_offset": "-1 day, 20:00:00",
+      "from_zone": "EST",
+      "to_zone": "EDT",
+      "sample_before_utc": "2026-03-07T17:00:00+00:00",
+      "sample_after_utc": "2026-03-08T16:00:00+00:00"
+    },
+    {
+      "year": 2026,
+      "change_date_et": "2026-11-01",
+      "from_offset": "-1 day, 20:00:00",
+      "to_offset": "-1 day, 19:00:00",
+      "from_zone": "EDT",
+      "to_zone": "EST",
+      "sample_before_utc": "2026-10-31T16:00:00+00:00",
+      "sample_after_utc": "2026-11-01T17:00:00+00:00"
+    }
+  ],
+  "critical_by_year": {
+    "2023": {
+      "CPI": 12,
+      "NFP": 12,
+      "FOMC_DECISION": 8,
+      "FOMC_MINUTES": 8,
+      "PCE": 12,
+      "POWELL_TESTIMONY": 4
+    },
+    "2024": {
+      "CPI": 12,
+      "NFP": 12,
+      "FOMC_DECISION": 8,
+      "FOMC_MINUTES": 8,
+      "PCE": 12,
+      "POWELL_TESTIMONY": 4
+    },
+    "2025": {
+      "CPI": 12,
+      "NFP": 10,
+      "FOMC_DECISION": 8,
+      "FOMC_MINUTES": 9,
+      "PCE": 10,
+      "POWELL_TESTIMONY": 4
+    },
+    "2026": {
+      "CPI": 6,
+      "NFP": 5,
+      "FOMC_DECISION": 4,
+      "FOMC_MINUTES": 3,
+      "PCE": 7,
+      "POWELL_TESTIMONY": 0
+    }
+  },
+  "timeless_critical_rows": [
+    "2025-11-13 CPI CPI m/m (High)",
+    "2025-11-13 CPI CPI y/y (High)",
+    "2025-11-13 CPI Core CPI m/m (High)"
+  ],
+  "pce_at_10am_dates": [
+    "2024-11-27",
+    "2025-04-30",
+    "2025-12-05",
+    "2026-01-22"
+  ],
+  "critical_days_total": {
+    "FOMC_MINUTES": 28,
+    "NFP": 39,
+    "CPI": 42,
+    "PCE": 41,
+    "FOMC_DECISION": 28,
+    "POWELL_TESTIMONY": 12
+  },
+  "days_with_events": 550,
+  "coverage": {
+    "days_with_any_usd_or_other_event": 1122,
+    "days_with_kept_usd_event": 550
+  }
+}

@@ -6,6 +6,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "var/tp2_vs_tp3/verify_tp2_vs_tp3.py"
 
@@ -20,6 +22,10 @@ def load_verify():
 
 
 verify = load_verify()
+needs_data = pytest.mark.skipif(
+    not verify.DATA.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 
 
 def test_preregistro_sellado():
@@ -27,8 +33,12 @@ def test_preregistro_sellado():
 
 
 def test_hash_de_entradas():
+    assert verify.sha256(verify.LIVE) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
+
+
+@needs_data
+def test_data_hash_matches():
     assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
-    assert verify.sha256(verify.LIVE) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
 
 
 def test_cohorte_identico_y_targets():
@@ -57,5 +67,6 @@ def test_tp3_reproduce_el_scan():
         assert abs(float(expected["pnl"]) - float(got["engine_pnl"])) <= 0.02
 
 
+@needs_data
 def test_verificador_independiente_completo():
     assert verify.main() == 0

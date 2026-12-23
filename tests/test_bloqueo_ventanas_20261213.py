@@ -13,6 +13,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "var/bloqueo_ventanas/verify_bloqueo_ventanas.py"
 
@@ -27,6 +29,10 @@ def load_verify():
 
 
 verify = load_verify()
+needs_data = pytest.mark.skipif(
+    not verify.DATA.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 
 
 def ts(hour: int, minute: int, second: int = 0) -> int:
@@ -38,9 +44,13 @@ def test_preregistro_sellado():
 
 
 def test_hashes_de_entrada():
-    assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
-    assert verify.sha256(verify.LIVE) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+    assert verify.sha256(verify.LIVE) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
     assert verify.sha256(verify.REF) == "996920258fc40493ebd368cd44c5dfd00535b2f3e983234d3ff44405e94ec440"
+
+
+@needs_data
+def test_data_hash_matches():
+    assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
 
 
 def test_limites_semiabiertos():
@@ -105,5 +115,6 @@ def test_informe_con_tabla_completa():
     assert text.count("\n| ") >= 297
 
 
+@needs_data
 def test_verificador_independiente_completo():
     assert verify.main() == 0

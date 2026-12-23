@@ -1,0 +1,543 @@
+{
+  "schema": "propuesta-mejoras-8765-20261202-v1",
+  "generated_at_utc": "2026-12-02T03:30:00+00:00",
+  "scope": {
+    "period": "2025-01-10..2026-06-30",
+    "sessions": 362,
+    "baseline_trades": 72,
+    "baseline_days_with_trades": 72,
+    "max_trades_in_a_day": 1,
+    "holdout_used": false,
+    "fill_decision": "next_open",
+    "fill_accounting": "signal_price",
+    "capital_per_window": 25000.0,
+    "ranking_rule": "Primero el delta neto ejecutable medido; las propuestas sin ledger ejecutable se marcan y no se ordenan por delante de una palanca medida. El orden alternativo por all-record se reporta aparte.",
+    "config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "db_sha256": "4b56cb4e36572b59854ef3ed36ec4c4dc91921ed66184a3c24aa9a08dedab07a",
+    "data_sha256": "1cc455e937e6cf2fad201bec95c78774b4028f012311b7a66ecedbad03f0af8a"
+  },
+  "live_reporting": {
+    "db_paper": {
+      "trades": 72,
+      "net": 4883.88,
+      "pf": 1.5499,
+      "dd": 1330.82,
+      "fees": 295.12,
+      "wins": 34,
+      "losses": 38,
+      "status": "paper accounting; no es un fill de broker"
+    },
+    "harness_signal_price": {
+      "net": 4550.66,
+      "pf": 1.58,
+      "dd": 1330.82
+    },
+    "harness_next_open": {
+      "net": 1481.62,
+      "pf": 1.17,
+      "dd": 2054.46,
+      "trades": 72,
+      "fees": 262.88,
+      "win_rate": 47.22,
+      "expectancy": 20.58
+    },
+    "original_next_open": {
+      "net": 661.44,
+      "pf": 1.13,
+      "dd": 1967.82,
+      "trades": 38,
+      "win_rate": 31.58,
+      "expectancy": 17.41
+    },
+    "note": "La DB paper usa signal_price y sizing compuesto; no es comparable con la original. La comparación primaria usa next_open en ambos brazos."
+  },
+  "manual_vs_original": {
+    "all_records": {
+      "manual_net": 1481.62,
+      "original_net": 661.44,
+      "delta": 820.18,
+      "manual_pf": 1.1691,
+      "original_pf": 1.1328,
+      "manual_dd": 2054.46,
+      "original_dd": 1967.82,
+      "p": 0.7262,
+      "ci95": [
+        -3660.63,
+        5409.84
+      ],
+      "ci_includes_zero": true,
+      "n80_sessions": 23312,
+      "power": 0.0539
+    },
+    "executable": {
+      "manual_net": -806.24,
+      "original_net": 670.14,
+      "delta": -1476.38,
+      "manual_fills": 63,
+      "manual_no_fills": 9,
+      "manual_fill_rate": 0.875,
+      "original_fills": 37,
+      "original_no_fills": 1,
+      "original_fill_rate": 0.973684,
+      "manual_pf": 0.908,
+      "original_pf": 1.1348,
+      "manual_dd": 2676.36,
+      "original_dd": 1967.82,
+      "p": 0.4974,
+      "ci95": [
+        -5693.71,
+        2798.35
+      ],
+      "ci_includes_zero": true
+    },
+    "fill_effect": 3069.04,
+    "verdict": "No se puede afirmar que la config manual sea mas rentable que la original. En el punto all-record gana +820,18 USD, pero el IC95% incluye cero y el ledger ejecutable se invierte a -1.476,38 USD. La diferencia no es causal: son 72 senales contra 38 y 11 cambios de config.",
+    "causality_note": "La comparacion no es same-signal: la manual genera 72 senales y la original 38; los cambios de configuracion y la frecuencia se mezclan. No se usa como experimento causal."
+  },
+  "guardrails": {
+    "blocked_total": 3,
+    "blocked_signal_price": -50.64,
+    "blocked_next_open": -36.14,
+    "by_gate": {
+      "max_trades_per_day": {
+        "value": 3,
+        "blocked": 0,
+        "signal_price": 0.0,
+        "next_open": 0.0,
+        "reading": "Nunca se alcanza: el maximo real es 1 trade/dia."
+      },
+      "daily_loss": {
+        "value": "-750 USD (3 %)",
+        "blocked": 0,
+        "signal_price": 0.0,
+        "next_open": 0.0,
+        "reading": "Nunca se activa: el peor dia es -304,44 USD."
+      },
+      "cooldown": {
+        "value": "5 min",
+        "blocked": 0,
+        "signal_price": 0.0,
+        "next_open": 0.0,
+        "reading": "Nunca se dispara: no hay dias con dos trades."
+      },
+      "session_window": {
+        "value": "15:30",
+        "blocked": 2,
+        "signal_price": -84.44,
+        "next_open": -82.44,
+        "reading": "Mantener: las dos entradas tardias pierden."
+      },
+      "after_session_close": {
+        "value": "15:55",
+        "blocked": 1,
+        "signal_price": 33.8,
+        "next_open": 46.3,
+        "reading": "Mantener: una sola entrada positiva no justifica aflojar la guarda."
+      }
+    },
+    "blocked_rows": [
+      {
+        "date": "2025-06-04",
+        "signal_id": "2025-06-04-long-1749060900",
+        "time_et": "15:51",
+        "direction": "long",
+        "qty": 2,
+        "signal_price": -23.48,
+        "next_open": 4.52,
+        "exit_reason": "session_close"
+      },
+      {
+        "date": "2025-07-28",
+        "signal_id": "2025-07-28-short-1753724700",
+        "time_et": "15:54",
+        "direction": "short",
+        "qty": 4,
+        "signal_price": -60.96,
+        "next_open": -86.96,
+        "exit_reason": "session_close"
+      },
+      {
+        "date": "2025-10-06",
+        "signal_id": "2025-10-06-long-1759772700",
+        "time_et": "15:57",
+        "direction": "long",
+        "qty": 5,
+        "signal_price": 33.8,
+        "next_open": 46.3,
+        "exit_reason": "session_close"
+      }
+    ],
+    "session_close": {
+      "db_paper": {
+        "trades": 10,
+        "net": 1452.18,
+        "wins": 8,
+        "losses": 2,
+        "worst": -80.74,
+        "best": 355.52
+      },
+      "harness_next_open": {
+        "trades": 10,
+        "net": 1080.66,
+        "wins": 8,
+        "losses": 2,
+        "worst": -120.96,
+        "best": 310.52
+      },
+      "note": "No son senales bloqueadas: son posiciones ya abiertas que se cierran a las 15:55. La cifra +1.452,18 es de la DB paper; en el harness next_open son +1.080,66."
+    },
+    "keep": [
+      {
+        "parameter": "risk.trade_window_end",
+        "value": "15:30",
+        "reason": "Las 3 senales bloqueadas suman -50,64 signal_price / -36,14 next_open. Aflojar a 15:55 anadiria solo +33,80 / +46,30 con n=1; no hay evidencia."
+      },
+      {
+        "parameter": "risk.max_daily_loss_pct",
+        "value": 3.0,
+        "reason": "Con -750 USD nunca se activa; el peor dia es -304,44. No es una palanca de rentabilidad, no se toca."
+      },
+      {
+        "parameter": "risk.max_trades_per_day",
+        "value": 3,
+        "reason": "El maximo real es 1 trade/dia; subirlo no tiene efecto medido en esta muestra."
+      },
+      {
+        "parameter": "risk.cooldown_minutes",
+        "value": 5,
+        "reason": "Nunca se dispara; no hay evidencia para cambiarlo."
+      },
+      {
+        "parameter": "risk.session_close_time",
+        "value": "15:55",
+        "reason": "10 salidas por +1.452,18 en DB paper (8 ganadores, 2 perdedores); no se cambia sin medir."
+      },
+      {
+        "parameter": "risk.max_sl_ticks",
+        "value": 300,
+        "reason": "Bajarlo a 200 destruye -1.468,36 de neto y empeora el DD (+115,44)."
+      },
+      {
+        "parameter": "strategy.setup_validity_minutes",
+        "value": 210,
+        "reason": "Bajarlo a 90 destruye -2.289,26 de neto."
+      },
+      {
+        "parameter": "strategy.retest_tolerance_ticks",
+        "value": 24,
+        "reason": "Bajarlo a 12 cuesta -158,88 de neto."
+      }
+    ]
+  },
+  "proposals": [
+    {
+      "rank": 1,
+      "id": "retr30",
+      "title": "Retroceso de entrada 38,2 % -> 30,0 %",
+      "parameter": "strategy.or_retracement_pct",
+      "current": 0.382,
+      "proposed": 0.3,
+      "change": "strategy.or_retracement_pct: 0,382 -> 0,30; ningun otro cambio.",
+      "status": "medido in-sample; no validado; no deployment-ready",
+      "all_records": {
+        "net": 4291.1,
+        "delta": 2809.48,
+        "pf": 1.67,
+        "dd": 1683.42,
+        "dd_delta": -371.04,
+        "trades": 68,
+        "p": 0.1396,
+        "ci95": [
+          -962.15,
+          6526.19
+        ],
+        "allin_net": 4051.6,
+        "allin_delta": 3096.48,
+        "allin_survival_pct": 110.22,
+        "positive_windows": 5,
+        "best_window_share_pct": 83.56,
+        "top3_share_pct": 33.65
+      },
+      "executable": {
+        "fills": 64,
+        "net": 3200.96,
+        "delta": 4007.2,
+        "dd_delta": -762.68,
+        "p": 0.0402,
+        "oos": 2065.88,
+        "family_p": 0.6428,
+        "n80_sessions": 667
+      },
+      "two_x": {
+        "net": 3951.7,
+        "dd": 1750.84,
+        "delta_net": 2936.96
+      },
+      "oos_all": 610.04,
+      "decision": "Primera candidata a un A/B pre-registrado. No aplicar en vivo: el p familiar es 0,6428 y el OOS no es limpio.",
+      "gate": "A/B next_open 1x/2x, OOS>0, DD<2.000, p<0,05 con correccion familiar, W4<=70 % del neto y 5/6 ventanas.",
+      "risk": "Menos trades (68 vs 72), 83,56 % del neto en W4, IC95% cruza cero y a 2x baja a 3.951,70. Si el edge dependia del 38,2 %, el 30,0 % puede entrar peor fuera de muestra."
+    },
+    {
+      "rank": 2,
+      "id": "fixed_sizing_250_cap2",
+      "title": "Sizing fijo 250 USD / cap 2",
+      "parameter": "sizing.mode + sizing.fixed_risk_usd + risk.max_contracts",
+      "current": {
+        "sizing.mode": "dynamic_equity_pct",
+        "risk.risk_per_trade_pct": 1.0,
+        "risk.max_contracts": 8
+      },
+      "proposed": {
+        "sizing.mode": "fixed_risk_usd",
+        "sizing.fixed_risk_usd": 250.0,
+        "risk.max_contracts": 2,
+        "qty_formula": "max(1, min(2, floor(250 / risk_per_contract)))"
+      },
+      "change": "Sustituir 1 % del equity/cap 8 por 250 USD fijos/cap 2; misma senal, mismo next_open y mismas salidas.",
+      "status": "medido in-sample; derivado aritmeticamente del audit de fills; no es un ledger del motor",
+      "all_records": {
+        "net": 1915.32,
+        "delta": 433.7,
+        "pf": 1.32,
+        "dd": 1415.76,
+        "dd_delta": -638.7,
+        "trades": 72,
+        "p": 0.4846,
+        "ci95": [
+          -631.25,
+          1229.72
+        ],
+        "positive_windows": 5,
+        "top3_share_pct": 68.63,
+        "avg_planned_risk": 150.18
+      },
+      "executable": {
+        "trades": 63,
+        "net": 200.64,
+        "delta": 1006.88,
+        "dd": 1580.16,
+        "avg_qty": 1.8095,
+        "method": "Aritmetica sobre fill_audit_haircuts_20261201.per_trade; 9 no-fills excluidos; reproduce 1.916,32 en los 72 (1 USD de redondeo)."
+      },
+      "two_x": {
+        "net": 1619.64,
+        "pf": 1.26,
+        "dd": 1469.52
+      },
+      "decision": "Segunda palanca. Forward A/B de 20-30 senales o 6 meses; no aplicar aun.",
+      "gate": "+300 USD vs next_open, PF>=1,25, DD<=1.800, IC90 pareado>0; matar si la mejora se concentra en W4/top-3>80 %.",
+      "risk": "No es solo max_contracts=2: la variante medida usa riesgo fijo 250. Requiere implementacion en el motor; el config vivo no tiene seccion sizing. Si el mercado tendencia, el cap 2 puede dejar dinero sobre la mesa."
+    },
+    {
+      "rank": 3,
+      "id": "excl_1130",
+      "title": "Excluir entradas 11:30-12:30",
+      "parameter": "risk.entry_exclusion_start / risk.entry_exclusion_end",
+      "current": {
+        "risk.entry_exclusion_start": "",
+        "risk.entry_exclusion_end": ""
+      },
+      "proposed": {
+        "risk.entry_exclusion_start": "11:30",
+        "risk.entry_exclusion_end": "12:30"
+      },
+      "change": "Excluir entradas entre 11:30 y 12:30 ET; nada mas.",
+      "status": "medido all-record; ledger ejecutable no medido",
+      "all_records": {
+        "net": 2862.74,
+        "delta": 1381.12,
+        "pf": 1.74,
+        "dd": 811.48,
+        "dd_delta": -1242.98,
+        "trades": 44,
+        "p": 0.4268,
+        "ci95": [
+          -2126.31,
+          4762.04
+        ],
+        "allin_net": 2229.74,
+        "allin_delta": 1274.62,
+        "allin_survival_pct": 92.29,
+        "positive_windows": 5,
+        "best_window_share_pct": 63.29,
+        "top3_share_pct": 47.68
+      },
+      "executable": null,
+      "oos_all": 1003.02,
+      "decision": "Tercera. Solo como overlay de DD dentro del trial de retr30; no lanzar un trial independiente.",
+      "gate": "DD<1.000, delta neto>0 y OOS>0; matar si DD>=1.000 o delta<=0.",
+      "risk": "Quita 28 de 72 trades; si el regimen de 11:30-12:30 cambia, deja dinero fuera. Su p es 0,4268 y no tiene ledger ejecutable: el +1.381,12 all-record no esta confirmado en fills."
+    }
+  ],
+  "not_measured": [
+    {
+      "id": "selective_no_fill_chase",
+      "title": "Persecucion selectiva de no-fills",
+      "parameter": "entrada: limite al nivel de senal + condicion ex-ante de persecucion",
+      "current": "Si no llena, se cancela; no se persigue.",
+      "proposed": "Perseguir a mercado solo si una condicion ex-ante lo justifica; sin condicion, cancelar.",
+      "status": "no medida como selector",
+      "oracle_9_next_open": 2305.62,
+      "unconditional_chase_net": 1313.8,
+      "unconditional_chase_delta": -167.82,
+      "chases_possible": 3,
+      "decision": "No implementar: no hay selector ex-ante; el oracle de los 9 no es invertible y los otros 63 trades suman -824,00.",
+      "risk": "Sobreajuste extremo: se elegiria despues de ver los 9 ganadores."
+    },
+    {
+      "id": "latency_reduction",
+      "title": "Reducir latencia de entrada",
+      "parameter": "entrada antes del retest completo",
+      "current": "latency_ms=0; el replay no modela red.",
+      "proposed": "Entrada temprana causal; no definida.",
+      "status": "no medida",
+      "decision": "No implementar: en paper no hay broker ni latencia de red; el trigger+60 es lookahead.",
+      "risk": "Alta probabilidad de lookahead y de empeorar el fill."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "tp30",
+      "change": "strategy.tp_rr: 2,0 -> 3,0",
+      "all_net": 3518.16,
+      "all_delta": 2036.54,
+      "dd": 1756.52,
+      "p": 0.0998,
+      "executable_delta": 645.62,
+      "executable_oos": -1130.34,
+      "reason": "Degradada: el ledger ejecutable y el OOS no la sostienen; solo 4/6 ventanas y top-3 63,75 %."
+    },
+    {
+      "id": "mc5",
+      "change": "risk.max_contracts: 8 -> 5",
+      "all_net": 1500.24,
+      "all_delta": 18.62,
+      "dd": 1993.78,
+      "p": 0.8804,
+      "reason": "No es palanca de rentabilidad: +18,62 no compensa el riesgo ni la perdida de upside."
+    },
+    {
+      "id": "msl200",
+      "change": "risk.max_sl_ticks: 300 -> 200",
+      "delta": -1468.36,
+      "dd_delta": 115.44,
+      "reason": "Destruye neto y empeora el DD."
+    },
+    {
+      "id": "validity90",
+      "change": "strategy.setup_validity_minutes: 210 -> 90",
+      "delta": -2289.26,
+      "reason": "Destruye neto; el p bajo pertenece a una variante perdedora."
+    },
+    {
+      "id": "risk080",
+      "change": "risk.risk_per_trade_pct: 1,0 -> 0,8",
+      "delta": -303.44,
+      "dd_delta": -488.78,
+      "reason": "Baja el DD pero cuesta mas neto del que protege."
+    },
+    {
+      "id": "retest12",
+      "change": "strategy.retest_tolerance_ticks: 24 -> 12",
+      "delta": -158.88,
+      "dd_delta": -176.92,
+      "reason": "Empeora el neto; la mejora de DD no compensa."
+    },
+    {
+      "id": "limit60",
+      "change": "Limite al nivel de senal, cancelar a los 60 min",
+      "net": 1223.98,
+      "delta": -257.64,
+      "dd": 1991.5,
+      "reason": "Negativo vs next_open; 11 no-fills."
+    },
+    {
+      "id": "limit60_chase",
+      "change": "Limite 60 min + persecucion a mercado",
+      "net": 1313.8,
+      "delta": -167.82,
+      "dd": 1991.5,
+      "reason": "Negativo vs next_open; solo 3 chases posibles."
+    },
+    {
+      "id": "signal_price_decision",
+      "change": "Usar execution.fill_model=signal_price como base de decision",
+      "accounting_net": 4550.66,
+      "executable_net": 1481.62,
+      "effect": 3069.04,
+      "reason": "No es un fill real: 67,44 % del headline desaparece con next_open."
+    }
+  ],
+  "risks": [
+    "Con 72 trades no se puede afirmar superioridad estadistica: el IC95% del delta manual-original es [-3.660,63; 5.409,84], p=0,7262, potencia 5,39 % y N80 23.312 sesiones.",
+    "Las 3 senales bloqueadas son demasiado pocas para generalizar: 2 pierden y 1 gana; el total -50,64 signal_price / -36,14 next_open describe esta muestra, no prueba que la guarda tenga edge.",
+    "Que max_trades_per_day, la perdida diaria y el cooldown nunca se activen no significa que sobren: la muestra tiene maximo 1 trade/dia y peor dia -304,44; no hay stress test.",
+    "Las 10 salidas por session_close (+1.452,18 DB paper) son 8 ganadores y 2 perdedores; no prueban que 15:55 sea la hora optima.",
+    "retr30 es in-sample, depende de W4 (83,56 % del neto), tiene p familiar 0,6428 y a 2x baja a 3.951,70; no es deployment-ready.",
+    "El sizing fijo tiene p=0,4846, IC95% [-631,25; 1.229,72], top-3 68,63 % y se deriva aritmeticamente del audit de fills; no es un ledger del motor.",
+    "excl_1130 no tiene ledger ejecutable medido; su +1.381,12 all-record puede no sobrevivir a los fills y quita 28 trades.",
+    "tp30 parece rentable en all-record (+2.036,54), pero su ledger ejecutable y su OOS no la sostienen; no adoptar.",
+    "El baseline next_open incluye 9/72 no-fills por construccion; el ledger ejecutable solo tiene 63 fills. Comparar 1.481,62 contra 661,44 sin mirar fills sobreestima la manual.",
+    "La comparacion manual-original no es causal: 72 vs 38 senales y 11 cambios de configuracion a la vez."
+  ],
+  "no_mutation": {
+    "config_sha256": "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c",
+    "db_sha256": "4b56cb4e36572b59854ef3ed36ec4c4dc91921ed66184a3c24aa9a08dedab07a",
+    "data_sha256": "1cc455e937e6cf2fad201bec95c78774b4028f012311b7a66ecedbad03f0af8a",
+    "config_written": false,
+    "db_written": false,
+    "db_opened_mode": "ro+query_only",
+    "engine_run": false,
+    "orders_sent": false,
+    "http_called": false,
+    "process_touched": false,
+    "pid": 16016,
+    "listener": "127.0.0.1:8765",
+    "process_start": "2026-11-25T17:16:56.8276027-06:00",
+    "holdout_used": false,
+    "commit_made": false
+  },
+  "sources": [
+    {
+      "path": "reports/reprice_fill_audit_20261201/improvements_next_open_20261201.json",
+      "sha256": "7fd29e407293b370cbdbd659a90162a2c5bae293732383d92a07ac8e46299c40",
+      "role": "variantes all-record, DD, p y all-in"
+    },
+    {
+      "path": "reports/cierre_mision_8765_20261202/comparison_8765_20261202.json",
+      "sha256": "12228967b92c39c5ca98c5e76fd1e6523f063137d25b382d659656c7492ce716",
+      "role": "comparacion manual-original, ledger ejecutable y ranking"
+    },
+    {
+      "path": "reports/analisis_bloqueos_8765_20261202/blocked_signals_20261202.json",
+      "sha256": "3649e570613e007350c51896596111560a3faad6306d8f800bb9867760a9e1a7",
+      "role": "3 senales bloqueadas y P&L contrafactual"
+    },
+    {
+      "path": "reports/plan_mejoras_8765_20261202/plan_mejoras_8765_20261202.json",
+      "sha256": "20cad4aa67f47d8db8b11dd6f24af5d3a383408c1c826cbad6fd53c3b1f7d686",
+      "role": "sizing fijo 250/cap 2 y escenarios de ejecucion"
+    },
+    {
+      "path": "reports/cierre_mision_8765_20261202/improvements_20261202.csv",
+      "sha256": "6b49e6ebd4c40ffe05064fb1311ae31c96a23e8c62cf5b82111fdae711ac89b2",
+      "role": "ranking resumido por rentabilidad"
+    },
+    {
+      "path": "reports/reprice_fill_audit_20261201/improvements_raw_20261201.json",
+      "sha256": "a2950000de9e3eed408065e47499d262226568f9a38bee99921db5eb785f5112",
+      "role": "bruto congelado de las 11 variantes reutilizado por el recheck"
+    }
+  ],
+  "artifacts": {
+    "report": "reports/propuesta_mejoras_8765_20261202/PROPUESTA_MEJORAS_8765_20261202.md",
+    "metrics": "reports/propuesta_mejoras_8765_20261202/proposal_metrics_20261202.json",
+    "replay_recheck": "reports/propuesta_mejoras_8765_20261202/replay_recheck_20261202.json",
+    "recheck_runner": "reports/propuesta_mejoras_8765_20261202/recheck_replay_20261202.py",
+    "verifier": "reports/propuesta_mejoras_8765_20261202/verify_propuesta_20261202.py",
+    "run_log": "reports/propuesta_mejoras_8765_20261202/run.log",
+    "verify_log": "reports/propuesta_mejoras_8765_20261202/verify.log",
+    "sha256sums": "reports/propuesta_mejoras_8765_20261202/SHA256SUMS"
+  }
+}

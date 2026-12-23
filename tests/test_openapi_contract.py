@@ -32,7 +32,7 @@ from server import __version__
 from server.api import router
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT_PATH = ROOT / "tests" / "fixtures" / "openapi" / "v1.json"
+SNAPSHOT_PATH = ROOT / "tests" / "fixtures" / "openapi" / "v2.json"
 FRONTEND_TYPES = ROOT / "frontend" / "src" / "types.ts"
 JSON_MEDIA = "application/json"
 

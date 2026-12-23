@@ -17,12 +17,34 @@ import shutil
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORT_DIR = ROOT / "reports/propuesta_mejoras_8765_20261202"
 VERIFIER = REPORT_DIR / "verify_propuesta_20261202.py"
 REPORT = REPORT_DIR / "PROPUESTA_MEJORAS_8765_20261202.md"
 METRICS = REPORT_DIR / "proposal_metrics_20261202.json"
 REPLAY = REPORT_DIR / "replay_recheck_20261202.json"
+HISTORICAL_CONFIG_SHA = "1b981d247b6ca6e828a73782ce016fcfd78a4332bcc932b89e5a17c7d945f81c"
+
+
+def _historical_inputs_present() -> bool:
+    if not (VERIFIER.is_file() and METRICS.is_file() and REPLAY.is_file()):
+        return False
+    if not (ROOT / "profiles/live_8765/yedbot.db").is_file():
+        return False
+    if not (ROOT / "data/bars.csv").is_file():
+        return False
+    config = ROOT / "profiles/live_8765/config.json"
+    if not config.is_file():
+        return False
+    return hashlib.sha256(config.read_bytes()).hexdigest() == HISTORICAL_CONFIG_SHA
+
+
+pytestmark = pytest.mark.skipif(
+    not _historical_inputs_present(),
+    reason="historical verifier needs the 2026-12-02 config, DB and data",
+)
 
 
 def sha(path: Path) -> str:
