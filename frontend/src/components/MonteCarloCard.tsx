@@ -190,7 +190,7 @@ export default function MonteCarloCard({
     const problem = validate(risk, maxLoss, target, horizon, simulations);
     if (problem) {
       setResult(null);
-      setError(t(PROBLEM_TEXT[problem]));
+      setError(PROBLEM_TEXT[problem]);
       return;
     }
     setRunning(true);
@@ -207,7 +207,7 @@ export default function MonteCarloCard({
       setResult(response);
     } catch (e: any) {
       setResult(null);
-      setError(e?.message || t('No se pudo ejecutar la simulación.'));
+      setError(e?.message || 'No se pudo ejecutar la simulación.');
     } finally {
       setRunning(false);
     }
@@ -329,7 +329,7 @@ export default function MonteCarloCard({
       {error && (
         <div className={`banner danger ${styles.error}`} role="alert">
           <Icon name="alert" size={14} />
-          <div>{translateServerMessage(error, lang)}</div>
+          <div>{translateServerMessage(t(error), lang)}</div>
         </div>
       )}
 

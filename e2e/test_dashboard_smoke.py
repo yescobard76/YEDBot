@@ -177,6 +177,43 @@ def test_no_horizontal_overflow_at_1280_and_900(dashboard: Dashboard) -> None:
     dashboard.assert_clean("overflow")
 
 
+def test_sidebar_nav_items_fill_the_sidebar(dashboard: Dashboard) -> None:
+    dashboard.open()
+    page = dashboard.page
+    set_mode(page, "Avanzado")
+    wait_nav(page, NAV_AVANZADO)
+
+    items = page.evaluate(
+        """() => {
+            const nav = document.querySelector('.nav').getBoundingClientRect();
+            const sidebar = document.querySelector('.sidebar').getBoundingClientRect();
+            return Array.from(document.querySelectorAll('.nav-item')).map((el) => {
+                const rect = el.getBoundingClientRect();
+                const label = el.querySelector('.nav-label');
+                const labelRect = label ? label.getBoundingClientRect() : null;
+                return {
+                    label: el.getAttribute('aria-label'),
+                    left: rect.left,
+                    width: rect.width,
+                    navLeft: nav.left,
+                    navWidth: nav.width,
+                    sidebarLeft: sidebar.left,
+                    sidebarRight: sidebar.right,
+                    labelLeft: labelRect ? labelRect.left : null,
+                    labelRight: labelRect ? labelRect.right : null,
+                };
+            });
+        }"""
+    )
+    assert len(items) == len(NAV_AVANZADO)
+    for item in items:
+        assert abs(item["left"] - item["navLeft"]) <= 1, item
+        assert abs(item["width"] - item["navWidth"]) <= 1, item
+        assert item["labelLeft"] >= item["sidebarLeft"], item
+        assert item["labelRight"] <= item["sidebarRight"], item
+    dashboard.assert_clean("barra lateral")
+
+
 def test_simulated_broker_connect_and_disconnect(dashboard: Dashboard) -> None:
     dashboard.open()
     page = dashboard.page

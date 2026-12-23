@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { I18nProvider, LANG_STORAGE_KEY, LanguageSwitch } from '../i18n';
 import type { MonteCarloResponse, Snapshot } from '../types';
 import MonteCarloCard, { monteCarloDefaults } from './MonteCarloCard';
 
@@ -297,5 +297,27 @@ describe('MonteCarloCard', () => {
     expect(screen.getByText('P95 drawdown')).toBeInTheDocument();
     expect(screen.getByText('Expected final P&L')).toBeInTheDocument();
     expect(screen.getByText('Average trades')).toBeInTheDocument();
+  });
+
+  it('translates a visible validation error when the language changes', async () => {
+    window.localStorage.clear();
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <MonteCarloCard snap={makeSnap()} />
+      </I18nProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Riesgo por operación ($)'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simular/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Escribe números positivos en riesgo, pérdida máxima y objetivo.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter positive numbers for risk, max loss and target.',
+    );
+    window.localStorage.clear();
   });
 });

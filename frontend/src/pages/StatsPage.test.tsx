@@ -682,3 +682,72 @@ describe('StatsPage · comparación de presets', () => {
     expect(document.querySelector('[data-date="2026-12-01"]')).toHaveTextContent('+$50.00');
   });
 });
+
+describe('StatsPage · medias sin ganadoras o perdedoras', () => {
+  beforeEach(() => {
+    mocks.stats.mockReset();
+    mocks.latestBacktest.mockReset();
+    mocks.presetCatalog.mockReset();
+    mocks.presets.mockReset();
+    mocks.trades.mockReset();
+    mocks.exportTrades.mockReset();
+    mocks.saveBlob.mockReset();
+    mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
+    mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
+    mocks.latestBacktest.mockResolvedValue({ result: null });
+    mocks.presetCatalog.mockResolvedValue(makeCatalog());
+  });
+
+  function metricText(label: string): string {
+    return screen.getByText(label).closest('.metric')?.textContent ?? '';
+  }
+
+  it('muestra — en la pérdida media cuando no hay perdedoras', async () => {
+    const stats = {
+      ...makeStats(),
+      trades: 6,
+      wins: 6,
+      losses: 0,
+      avg_win: 199.22,
+      avg_loss: 0,
+      best_trade: 428.8,
+      worst_trade: 11.3,
+      avg_win_r: 1.79,
+      avg_loss_r: 0,
+    };
+    mocks.snap.stats = stats;
+    mocks.stats.mockResolvedValue(stats);
+
+    render(<StatsPage />);
+    expect(await screen.findByText('Pérdida media')).toBeInTheDocument();
+    expect(metricText('Pérdida media')).toContain('—');
+    expect(metricText('Pérdida media')).not.toContain('$0.00');
+    expect(metricText('Ganancia media')).toContain('+$199.22');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rendimiento' }));
+    expect(metricText('Pérdida media R')).toContain('—');
+    expect(metricText('Ganancia media R')).toContain('1.79');
+  });
+
+  it('muestra — en la ganancia media cuando no hay ganadoras', async () => {
+    const stats = {
+      ...makeStats(),
+      trades: 2,
+      wins: 0,
+      losses: 2,
+      avg_win: 0,
+      avg_loss: -50,
+      best_trade: -10,
+      worst_trade: -90,
+      avg_win_r: 0,
+      avg_loss_r: -1,
+    };
+    mocks.snap.stats = stats;
+    mocks.stats.mockResolvedValue(stats);
+
+    render(<StatsPage />);
+    expect(await screen.findByText('Ganancia media')).toBeInTheDocument();
+    expect(metricText('Ganancia media')).toContain('—');
+    expect(metricText('Pérdida media')).toContain('-$50.00');
+  });
+});
