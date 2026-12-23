@@ -14,7 +14,7 @@
 - [BACKTEST.md](BACKTEST.md) — backtesting, presets, historial y ledger.
 - [INFORME.md](INFORME.md) — informe en HTML y exportación CSV.
 - [DATOS_Y_REINICIO.md](DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
-- [OPS.md](OPS.md) — health check, watchdog, backup y alertas.
+- [OPS.md](OPS.md) — health check, watchdog, backup de la base, copia de seguridad de la configuración y alertas.
 - [NOTIFICACIONES.md](NOTIFICACIONES.md) — avisos por Telegram o ntfy desde el dashboard.
 - [SEGURIDAD.md](SEGURIDAD.md) — login, acceso desde el teléfono y qué protege el servidor.
 - [REMOTE.md](REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale o Cloudflare Tunnel.

@@ -96,3 +96,23 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
 - **Histórico real (CSV):** datos reales de un archivo CSV validado.
 - **Ledger:** registro ordenado de experimentos y resultados (en documentos de
   investigación).
+
+## Interfaz y sistema
+
+- **Sesión de mercado:** horario en que el mercado está abierto. El bot usa la sesión
+  regular de EE. UU. (09:00–16:00 ET, con cierres anticipados y feriados). La tarjeta
+  **Sesión** de Inicio muestra si está abierto o cerrado, la hora de Nueva York y el tipo
+  de datos (replay o CSV).
+- **Calendario de resultados:** vista de Estadísticas → Por mes con el P&L de cada día en
+  una cuadrícula (lunes a domingo), el total del mes, las operaciones, el win rate y el
+  mejor y peor día.
+- **Monte Carlo:** simulación que mezcla tus operaciones cerradas al azar en bloques de
+  20 sesiones para estimar la probabilidad de tocar la pérdida máxima o el objetivo, y
+  cuánto drawdown podrías ver. Es una estimación basada en tus resultados, no una
+  predicción ni una promesa de ganancia.
+- **Salud del sistema:** tarjeta de solo lectura en Configuración → Avanzado que muestra
+  versión, tiempo activo, motor, datos, última vela, base de datos, carpeta de datos,
+  disco libre y actualización.
+- **Copia de seguridad:** archivo ZIP con tu configuración (`config.json`) y tus
+  notificaciones (`notify.json`) para guardar o restaurar. No incluye la base de datos ni
+  los registros.
