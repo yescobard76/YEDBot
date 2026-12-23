@@ -20,6 +20,7 @@ function makeStatus(overrides: Partial<NotifyStatus> = {}): NotifyStatus {
     provider: 'off',
     configured: false,
     source: 'none',
+    events: ['entry', 'exit', 'stop', 'emergency', 'daily_loss', 'error'],
     telegram: { configured: false, chat_id: '', token_masked: '', token_set: false },
     ntfy: { configured: false, url: '', token_masked: '', token_set: false },
     ...overrides,
