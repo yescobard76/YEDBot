@@ -189,6 +189,16 @@ describe('TopBar', () => {
     expect(onOpenHelp).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the command palette from the top bar button', () => {
+    const onOpenPalette = vi.fn();
+    render(<TopBar onOpenPalette={onOpenPalette} />);
+
+    const button = screen.getByRole('button', { name: /^Buscar / });
+    expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
+    fireEvent.click(button);
+    expect(onOpenPalette).toHaveBeenCalledTimes(1);
+  });
+
   it('opens the navigation drawer from the menu button', () => {
     const onOpenMenu = vi.fn();
     const { rerender } = render(<TopBar onOpenMenu={onOpenMenu} />);

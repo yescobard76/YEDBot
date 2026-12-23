@@ -79,6 +79,10 @@ export function ShortcutsContent({ mode, headings = false }: { mode: UIMode; hea
         <SectionTitle className="section-title">{t('General')}</SectionTitle>
         <div className="shortcuts-list">
           <div className="shortcut-row">
+            <span>{t('Abrir la paleta de comandos')}</span>
+            <kbd className="kbd">Ctrl+K</kbd>
+          </div>
+          <div className="shortcut-row">
             <span>{t('Abrir o cerrar esta ayuda')}</span>
             <kbd className="kbd">?</kbd>
           </div>

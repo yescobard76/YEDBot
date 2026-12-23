@@ -193,6 +193,10 @@ En modo **Avanzado**, las teclas `1` a `8` abren Inicio, Gráfico, Operaciones, 
 Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` abre Inicio, `2`
 Operaciones y `3` Historial. La barra lateral muestra la tecla de cada página.
 
+`Ctrl+K` (o `⌘K` en Mac) abre la paleta de comandos: escribe para buscar una página o
+una acción (Empezar, Pausar, Detener, tema, idioma, atajos) y pulsa `Enter`. También se
+abre con el botón **Buscar** de la barra superior.
+
 La tecla `?` abre o cierra la ventana de atajos y `Esc` la cierra. En el gráfico, con el
 foco puesto en él: `←`/`→` mueven el cursor una vela, `Home`/`End` van a la primera o
 última vela, `+`/`−` hacen zoom y `Esc` quita el cursor. Los atajos no se activan
