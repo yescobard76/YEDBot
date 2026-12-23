@@ -15,11 +15,11 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (mode === 'token' && !token.trim()) {
-      setError(t('Escribe el token.'));
+      setError('Escribe el token.');
       return;
     }
     if (mode === 'basic' && !user.trim()) {
-      setError(t('Escribe el usuario.'));
+      setError('Escribe el usuario.');
       return;
     }
     const auth: Auth = mode === 'token' ? { kind: 'token', token: token.trim() } : { kind: 'basic', user: user.trim(), password };
@@ -27,8 +27,8 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
     setError('');
     const result = await onLogin(auth);
     setBusy(false);
-    if (result === 'auth') setError(t('No se pudo entrar. Revisa los datos.'));
-    else if (result === 'network') setError(t('No se pudo conectar con el servidor. Revisa que el motor esté encendido.'));
+    if (result === 'auth') setError('No se pudo entrar. Revisa los datos.');
+    else if (result === 'network') setError('No se pudo conectar con el servidor. Revisa que el motor esté encendido.');
   };
 
   return (
@@ -102,7 +102,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
             />
           </div>
         )}
-        {error && <div className="login-error" role="alert">{error}</div>}
+        {error && <div className="login-error" role="alert">{t(error)}</div>}
         <button className="btn primary block" type="submit" disabled={busy}>
           {busy ? t('Entrando…') : t('Entrar')}
         </button>

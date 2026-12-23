@@ -12,6 +12,7 @@ import type {
   Stats,
 } from '../types';
 import { makeStats, makeTrade } from '../test/fixtures';
+import { I18nProvider, LanguageSwitch } from '../i18n';
 import StatsPage from './StatsPage';
 
 const mocks = vi.hoisted(() => ({
@@ -526,6 +527,35 @@ describe('StatsPage · tabs and preset search', () => {
     mocks.presets.mockRejectedValueOnce({});
     fireEvent.click(screen.getByRole('button', { name: /Buscar ventana con actividad/i }));
     expect(await screen.findByText('La búsqueda de ventana falló')).toBeInTheDocument();
+  });
+
+  it('traduce el mensaje de búsqueda de ventana al cambiar de idioma', async () => {
+    window.localStorage.clear();
+    const sessions = ['2025-12-10', '2025-12-11', '2025-12-12', '2025-12-15', '2025-12-16'];
+    const noTrades = makePresetResponse({
+      dataset: makeDataset(sessions, sessions.slice(-3)),
+      sample: makeSample({ status: 'no_trades', active_presets: 0 }),
+    });
+    mocks.presets.mockResolvedValue(noTrades);
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <StatsPage />
+      </I18nProvider>,
+    );
+    await screen.findByText('Backtest');
+
+    fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: /Buscar ventana con actividad/i }));
+
+    expect(
+      await screen.findByText('Sin actividad en las 2 ventanas anteriores probadas.'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('No activity in the 2 previous windows tested.')).toBeInTheDocument();
+    window.localStorage.clear();
   });
 
   it('shows the synthetic preset warning and the dataset path fallback', async () => {

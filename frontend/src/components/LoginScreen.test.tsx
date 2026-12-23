@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '../i18n';
 import LoginScreen from './LoginScreen';
 
 describe('LoginScreen', () => {
@@ -59,5 +60,23 @@ describe('LoginScreen', () => {
 
     expect(screen.getByText('Escribe el usuario.')).toBeInTheDocument();
     expect(onLogin).not.toHaveBeenCalled();
+  });
+
+  it('translates a visible error when the language changes', async () => {
+    window.localStorage.clear();
+    const onLogin = vi.fn().mockResolvedValue('auth');
+    render(
+      <I18nProvider>
+        <LoginScreen onLogin={onLogin} />
+      </I18nProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'yoanis' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByText('No se pudo entrar. Revisa los datos.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    expect(screen.getByText('Could not log in. Check your details.')).toBeInTheDocument();
+    window.localStorage.clear();
   });
 });

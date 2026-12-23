@@ -86,9 +86,13 @@ function normalizeSavedBacktest(result: BacktestResult): BacktestResult {
   };
 }
 
+type UiMessage = { key: string; vars?: Record<string, string | number> } | { server: string };
+
 export default function StatsPage() {
   const { snap, act } = useApp();
   const { lang, t } = useI18n();
+  const renderUiMessage = (message: UiMessage) =>
+    'key' in message ? t(message.key, message.vars) : translateServerMessage(message.server, lang);
   const [period, setPeriod] = useState('all');
   const [stats, setStats] = useState<Stats | null>(snap?.stats || null);
   const [tab, setTab] = useState<Tab>('resumen');
@@ -103,11 +107,11 @@ export default function StatsPage() {
   const [presetDays, setPresetDays] = useState(20);
   const [presetStartDate, setPresetStartDate] = useState('');
   const [presetRunning, setPresetRunning] = useState(false);
-  const [presetError, setPresetError] = useState<string | null>(null);
+  const [presetError, setPresetError] = useState<UiMessage | null>(null);
   const [presetComparison, setPresetComparison] = useState<PresetComparisonResponse | null>(null);
   const [presetCatalog, setPresetCatalog] = useState<PresetCatalogResponse | null>(null);
   const [presetSearching, setPresetSearching] = useState(false);
-  const [presetSearchMessage, setPresetSearchMessage] = useState<string | null>(null);
+  const [presetSearchMessage, setPresetSearchMessage] = useState<UiMessage | null>(null);
   const [presetResultKey, setPresetResultKey] = useState<string | null>(null);
   const uid = useId();
   const daysId = `stats-days-${uid}`;
@@ -263,7 +267,7 @@ export default function StatsPage() {
       setPresetComparison(result);
       setPresetResultKey(resultKey);
     } catch (e: any) {
-      setPresetError(e?.message || t('La comparación de presets falló'));
+      setPresetError(e?.message ? { server: e.message } : { key: 'La comparación de presets falló' });
     } finally {
       setPresetRunning(false);
     }
@@ -276,13 +280,10 @@ export default function StatsPage() {
     try {
       for (let index = 0; index < activeWindowCandidates.length; index += 1) {
         const start = activeWindowCandidates[index];
-        setPresetSearchMessage(
-          t('Probando ventana {index}/{total}: {start}…', {
-            index: index + 1,
-            total: activeWindowCandidates.length,
-            start,
-          }),
-        );
+        setPresetSearchMessage({
+          key: 'Probando ventana {index}/{total}: {start}…',
+          vars: { index: index + 1, total: activeWindowCandidates.length, start },
+        });
         const probe = await api.presets({
           days: 3,
           presets: ['baseline'],
@@ -295,14 +296,15 @@ export default function StatsPage() {
         setPresetStartDate(start);
         setPresetComparison(result);
         setPresetResultKey(`3|${start}`);
-        setPresetSearchMessage(t('Ventana con actividad encontrada desde {start}.', { start }));
+        setPresetSearchMessage({ key: 'Ventana con actividad encontrada desde {start}.', vars: { start } });
         return;
       }
-      setPresetSearchMessage(
-        t('Sin actividad en las {count} ventanas anteriores probadas.', { count: activeWindowCandidates.length }),
-      );
+      setPresetSearchMessage({
+        key: 'Sin actividad en las {count} ventanas anteriores probadas.',
+        vars: { count: activeWindowCandidates.length },
+      });
     } catch (e: any) {
-      setPresetSearchMessage(e?.message || t('La búsqueda de ventana falló'));
+      setPresetSearchMessage(e?.message ? { server: e.message } : { key: 'La búsqueda de ventana falló' });
     } finally {
       setPresetSearching(false);
     }
@@ -401,8 +403,8 @@ export default function StatsPage() {
         <Card bodyClass="tight"><Metric label={t('MFE medio')} value={`${num(s.avg_mfe_r ?? 0)} R`} tone="pos" sub={t('Excursión favorable')} /></Card>
         <Card bodyClass="tight"><Metric label={t('MAE medio')} value={`${num(s.avg_mae_r ?? 0)} R`} tone="neg" sub={t('Excursión adversa')} /></Card>
         <Card bodyClass="tight"><Metric label={t('Drawdown abierto máx.')} value={money(-(s.max_open_drawdown ?? 0))} tone="neg" sub={t('P&L no realizado')} /></Card>
-        <Card bodyClass="tight"><Metric label={t('Ganancia media')} value={moneySigned(s.avg_win)} tone="pos" sub={t('Mejor {value}', { value: moneySigned(s.best_trade) })} /></Card>
-        <Card bodyClass="tight"><Metric label={t('Pérdida media')} value={moneySigned(s.avg_loss)} tone="neg" sub={t('Peor {value}', { value: moneySigned(s.worst_trade) })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Ganancia media')} value={s.wins === 0 ? '—' : moneySigned(s.avg_win)} tone="pos" sub={s.trades === 0 ? '—' : t('Mejor {value}', { value: moneySigned(s.best_trade) })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Pérdida media')} value={s.losses === 0 ? '—' : moneySigned(s.avg_loss)} tone="neg" sub={s.trades === 0 ? '—' : t('Peor {value}', { value: moneySigned(s.worst_trade) })} /></Card>
         <Card bodyClass="tight"><Metric label={t('Racha ganadora')} value={s.best_win_streak} sub={t('Perdedora {value}', { value: s.worst_loss_streak })} /></Card>
         <Card bodyClass="tight"><Metric label={t('Comisiones')} value={money(s.fees)} sub={t('Acumuladas')} /></Card>
         <Card bodyClass="tight"><Metric label={t('Duración media')} value={`${Math.round(s.avg_duration_sec / 60)} min`} sub={t('{count} cerradas', { count: s.trades })} /></Card>
@@ -468,8 +470,8 @@ export default function StatsPage() {
               <div className="grid cols-4">
                 <Metric label={t('Mejor racha ganadora')} value={s.best_win_streak} tone="pos" sub={t('operaciones')} />
                 <Metric label={t('Peor racha perdedora')} value={s.worst_loss_streak} tone="neg" sub={t('operaciones')} />
-                <Metric label={t('Ganancia media R')} value={num(s.avg_win_r)} tone="pos" />
-                <Metric label={t('Pérdida media R')} value={num(s.avg_loss_r)} tone="neg" />
+                <Metric label={t('Ganancia media R')} value={s.wins === 0 ? '—' : num(s.avg_win_r)} tone="pos" />
+                <Metric label={t('Pérdida media R')} value={s.losses === 0 ? '—' : num(s.avg_loss_r)} tone="neg" />
               </div>
             </Card>
           </div>
@@ -816,7 +818,7 @@ export default function StatsPage() {
           {presetSearchMessage && (
             <div className="banner info" role="status" style={{ marginBottom: 12 }} data-search-message>
               <Icon name="search" size={14} />
-              <div>{translateServerMessage(presetSearchMessage, lang)}</div>
+              <div>{renderUiMessage(presetSearchMessage)}</div>
             </div>
           )}
 
@@ -833,7 +835,7 @@ export default function StatsPage() {
           {presetError && (
             <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
-              <div>{translateServerMessage(presetError, lang)}</div>
+              <div>{renderUiMessage(presetError)}</div>
             </div>
           )}
 
