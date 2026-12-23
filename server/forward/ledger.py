@@ -142,7 +142,7 @@ class _FileLock:
                 else:
                     import fcntl
 
-                    fcntl.flock(self._handle.fileno(), fcntl.LOCK_EX)
+                    fcntl.flock(self._handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 return self
             except OSError:
                 if time.time() >= deadline:
