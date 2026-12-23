@@ -46,7 +46,7 @@ const SHORT_LABEL: Record<string, string> = {
   breakout: 'Ruptura',
   false_breakout: 'Falso',
   smt: 'SMT',
-  retest: 'Retest',
+  retest: 'Retesteo',
   entry: 'Entrada',
   trade_entry: 'Entrada',
   trade_exit: 'Salida',

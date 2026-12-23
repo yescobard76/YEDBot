@@ -164,7 +164,7 @@ export default function HistorialBasico() {
         ) : (
           <div className="basic-empty">
             <Icon name="history" size={20} />
-            <strong>{t('Sin operaciones todavía')}</strong>
+            <strong>{t('Todavía no hay operaciones')}</strong>
             <span>{t('El historial se llena cuando el bot cierra operaciones.')}</span>
           </div>
         )}

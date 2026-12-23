@@ -303,15 +303,15 @@ const HEADERS = [
   'Preset',
   'Ops.',
   'Señales',
-  'WR',
+  'Aciertos',
   'PF',
   'Expectativa',
   'Neto',
-  'DD',
+  'Drawdown',
   'SL',
-  'ST ticks',
-  'Caps',
-  'Qty0',
+  'Ticks stop',
+  'Topes',
+  'Cant. 0',
 ];
 
 async function runComparison() {

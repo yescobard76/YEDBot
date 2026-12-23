@@ -120,7 +120,7 @@ describe('NotifyCard', () => {
 
     fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'telegram' } });
     fireEvent.change(screen.getByLabelText('Token del bot'), { target: { value: '123:ABC' } });
-    fireEvent.change(screen.getByLabelText('Chat ID'), { target: { value: '999' } });
+    fireEvent.change(screen.getByLabelText('ID del chat'), { target: { value: '999' } });
     fireEvent.click(screen.getByRole('button', { name: /Guardar notificaciones/ }));
 
     await waitFor(() =>
@@ -138,7 +138,7 @@ describe('NotifyCard', () => {
     expect(screen.getByText('Activas')).toBeInTheDocument();
     expect(screen.getByLabelText('Token del bot')).toHaveValue('');
     expect(screen.getByLabelText('Token del bot')).toHaveAttribute('placeholder', '••••ABCD');
-    expect(screen.getByLabelText('Chat ID')).toHaveValue('999');
+    expect(screen.getByLabelText('ID del chat')).toHaveValue('999');
   });
 
   it('saves and tests ntfy, showing the success message', async () => {
@@ -197,7 +197,7 @@ describe('NotifyCard', () => {
 
     fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'telegram' } });
     fireEvent.change(screen.getByLabelText('Token del bot'), { target: { value: '123:ABC' } });
-    fireEvent.change(screen.getByLabelText('Chat ID'), { target: { value: '999' } });
+    fireEvent.change(screen.getByLabelText('ID del chat'), { target: { value: '999' } });
     fireEvent.click(screen.getByRole('button', { name: /Probar/ }));
 
     expect(
@@ -301,7 +301,7 @@ describe('NotifyCard', () => {
 
     fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'telegram' } });
     fireEvent.change(screen.getByLabelText('Token del bot'), { target: { value: '123:ABC' } });
-    fireEvent.change(screen.getByLabelText('Chat ID'), { target: { value: '999' } });
+    fireEvent.change(screen.getByLabelText('ID del chat'), { target: { value: '999' } });
     fireEvent.click(screen.getByRole('button', { name: /Guardar notificaciones/ }));
 
     await waitFor(() =>

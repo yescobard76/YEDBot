@@ -69,8 +69,8 @@ describe('HistoryPage', () => {
     expect(screen.getByText('1 operaciones')).toBeInTheDocument();
     expect(screen.getByText('Mostrando 1–1 de 1')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'ORB' })).toBeInTheDocument();
-    expect(screen.getByText('Take Profit')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+    expect(screen.getByText('Take profit')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).not.toBeInTheDocument();
   });
 
   it('applies filters, resets the page and clears them', async () => {
@@ -93,12 +93,12 @@ describe('HistoryPage', () => {
     );
     expect(mocks.saveBlob).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
 
     await waitFor(() =>
       expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 0 }),
     );
-    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).not.toBeInTheDocument();
   });
 
   it('exports a self-contained HTML report with the current filters', async () => {
@@ -191,9 +191,9 @@ describe('HistoryPage', () => {
     await waitFor(() =>
       expect(mocks.trades).toHaveBeenLastCalledWith({ period: '30d', limit: 25, offset: 0 }),
     );
-    expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Quitar filtros' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     await waitFor(() =>
       expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 0 }),
     );
@@ -239,7 +239,7 @@ describe('HistoryPage', () => {
 
     expect(screen.getByText('Detalle de la operación')).toBeInTheDocument();
     expect(screen.getByText('Ruptura del ORH con SMT')).toBeInTheDocument();
-    expect(screen.getByText(/Take Profit \(take_profit\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Take profit \(take_profit\)/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByText('Detalle de la operación')).not.toBeInTheDocument();
@@ -252,7 +252,7 @@ describe('HistoryPage', () => {
     fireEvent.click(pnl.closest('tr')!);
 
     expect(screen.getByText('Ruptura del ORH con SMT').style.color).toBe('var(--text-2)');
-    expect(screen.getByText(/Take Profit \(take_profit\)/).style.color).toBe('var(--text-2)');
+    expect(screen.getByText(/Take profit \(take_profit\)/).style.color).toBe('var(--text-2)');
   });
 
   it('shows an empty state when there are no trades', async () => {

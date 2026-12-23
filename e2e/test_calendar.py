@@ -76,7 +76,7 @@ def test_results_calendar_renders_and_navigates_months(dashboard: Dashboard) -> 
         assert page.locator('[data-testid="cal-best"]').inner_text().strip() == "—"
         assert page.locator('[data-testid="cal-worst"]').inner_text().strip() == "—"
         assert page.get_by_text(
-            "Aún no hay operaciones cerradas. El calendario se llena cuando cierras operaciones."
+            "Todavía no hay operaciones cerradas. El calendario se llena cuando cierras operaciones."
         ).is_visible()
 
     previous = page.get_by_role("button", name="Mes anterior", exact=True)

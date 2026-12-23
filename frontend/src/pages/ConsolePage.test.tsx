@@ -108,7 +108,7 @@ describe('ConsolePage', () => {
 
     expect(screen.getByText('Engine started')).toBeInTheDocument();
     expect(
-      screen.getByText('Trade closed long 7 · Net P&L -239.68 USD (-1.02 R) · Stop Loss'),
+      screen.getByText('Trade closed long 7 · Net P&L -239.68 USD (-1.02 R) · Stop loss'),
     ).toBeInTheDocument();
     expect(screen.getByText(/1200 1m candles synchronized/)).toBeInTheDocument();
     expect(screen.getByText(/Prop firm max loss reached/)).toBeInTheDocument();

@@ -56,7 +56,7 @@ function estadoActual(
   }
   return {
     titulo: t('El bot está detenido'),
-    texto: t('Pulsa «Empezar» para que empiece a buscar operaciones en modo simulado (paper). No se envía dinero real.'),
+    texto: t('Pulsa «Empezar» para que empiece a buscar operaciones en modo simulado. No se envía dinero real.'),
     tono: 'muted',
   };
 }
@@ -146,7 +146,7 @@ export default function InicioBasico() {
           </div>
         </div>
         <div className="basic-hero-tags">
-          <Pill tone={snap.mode === 'live' ? 'danger' : 'info'}>{snap.mode === 'live' ? t('DINERO REAL') : t('Simulado (paper)')}</Pill>
+          <Pill tone={snap.mode === 'live' ? 'danger' : 'info'}>{snap.mode === 'live' ? t('DINERO REAL') : t('Simulado')}</Pill>
           <Pill tone={running ? 'success' : paused ? 'warn' : 'muted'} dot>
             {running ? t('En marcha') : paused ? t('Pausado') : t('Detenido')}
           </Pill>
@@ -175,7 +175,7 @@ export default function InicioBasico() {
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label={t('Resultado de la config actual')}
+            label={t('Resultado de la configuración actual')}
             value={currentPaper.trades === 0 ? t('Sin datos') : moneySigned(Number(currentPaper.stats.net_profit || 0))}
             size="lg"
             tone={
@@ -208,7 +208,7 @@ export default function InicioBasico() {
               <strong className="mono">{num(position.entry_price)}</strong>
             </div>
             <div>
-              <span className="metric-label">{t('Precio ahora')}</span>
+              <span className="metric-label">{t('Precio actual')}</span>
               <strong className="mono">{num(position.current_price)}</strong>
             </div>
             <div>
@@ -216,7 +216,7 @@ export default function InicioBasico() {
               <strong className={position.unrealized >= 0 ? 'pos' : 'neg'}>{moneySigned(position.unrealized)}</strong>
             </div>
             <div>
-              <span className="metric-label">{t('Si baja hasta')}</span>
+              <span className="metric-label">{t('Si llega a')}</span>
               <strong className="mono neg">{num(position.stop)}</strong>
             </div>
             <div>
@@ -244,11 +244,11 @@ export default function InicioBasico() {
           )}
         </Card>
 
-        <Card title={t('Histórico de la cuenta')} actions={<span className="card-sub">{t('{count} operaciones · todas las configs', { count: stats.trades })}</span>}>
+        <Card title={t('Historial de la cuenta')} actions={<span className="card-sub">{t('{count} operaciones · todas las configuraciones', { count: stats.trades })}</span>}>
           {equityPoints.length > 1 ? (
             <AreaChart points={equityPoints} height={120} formatValue={formatMoney0} />
           ) : (
-            <Empty title={t('Aún sin curva')} text={t('Se dibuja al cerrar operaciones.')} />
+            <Empty title={t('Sin curva todavía')} text={t('Se dibuja al cerrar operaciones.')} />
           )}
           <div className="basic-note">
             <Icon name="shield" size={13} />

@@ -157,9 +157,9 @@ const EXACT_EN: Record<string, string> = {
     'Direct entry at breakout (configured variant)',
   'Fuera de la ventana de operación': 'Outside the trading window',
   'Fuera de la ventana permitida para operar': 'Outside the allowed trading window',
-  'No se pudo determinar el Stop Loss': 'Could not determine the Stop Loss',
+  'No se pudo determinar el Stop Loss': 'Could not determine the stop loss',
   'Sin referencia estructural válida para el Stop Loss':
-    'No valid structural reference for the Stop Loss',
+    'No valid structural reference for the stop loss',
   'Señal validada, pendiente de ejecución': 'Signal validated, pending execution',
   'Setup expirado antes de completar el retesteo':
     'Setup expired before completing the retest',
@@ -448,8 +448,8 @@ function refNameEn(name: string): string {
 
 function closeLabelEn(label: string): string {
   const map: Record<string, string> = {
-    'Stop Loss': 'Stop Loss',
-    'Take Profit': 'Take Profit',
+    'Stop Loss': 'Stop loss',
+    'Take Profit': 'Take profit',
     'cierre manual': 'manual close',
     'cierre de sesión': 'session close',
     'cambio de datos': 'data feed change',

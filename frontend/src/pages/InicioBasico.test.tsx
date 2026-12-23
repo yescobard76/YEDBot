@@ -86,9 +86,9 @@ describe('InicioBasico', () => {
     expect(screen.getByText('$25,150.00')).toBeInTheDocument();
     expect(screen.getByText('Resultado de hoy')).toBeInTheDocument();
     expect(screen.getByText('+$150.00')).toBeInTheDocument();
-    expect(screen.getByText('Resultado de la config actual')).toBeInTheDocument();
+    expect(screen.getByText('Resultado de la configuración actual')).toBeInTheDocument();
     expect(screen.getByText('+$350.52')).toBeInTheDocument();
-    expect(screen.getByText('Take Profit')).toBeInTheDocument();
+    expect(screen.getByText('Take profit')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver detalle' }));
     expect(mocks.setMode).toHaveBeenCalledWith('avanzado');
@@ -100,7 +100,7 @@ describe('InicioBasico', () => {
 
     expect(screen.getByText('Sin datos')).toBeInTheDocument();
     expect(screen.getByText('Todavía no hay operaciones')).toBeInTheDocument();
-    expect(screen.getByText('Aún sin curva')).toBeInTheDocument();
+    expect(screen.getByText('Sin curva todavía')).toBeInTheDocument();
   });
 
   it('shows the opening range and target from the snapshot settings', () => {

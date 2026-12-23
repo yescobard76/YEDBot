@@ -86,7 +86,7 @@ describe('Dashboard extra', () => {
     expect(screen.getByText('+$160.00')).toBeInTheDocument();
     expect(screen.getByText('Corta')).toBeInTheDocument();
     expect(screen.getByText('-$50.00')).toBeInTheDocument();
-    expect(screen.getByText('Stop Loss')).toBeInTheDocument();
+    expect(screen.getByText('Stop loss')).toBeInTheDocument();
 
     expect(screen.getByText('Bruto y neto (histórico)')).toBeInTheDocument();
     expect(screen.getByText('misma serie · 3 operaciones')).toBeInTheDocument();

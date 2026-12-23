@@ -385,33 +385,33 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                       { value: 'none', label: t('Entrada directa (sin retesteo)') },
                     ]}
                     onChange={(v) => set('strategy', 'entry_reference', v)}
-                    hint={t('Mid = (OR High + OR Low) / 2. Ver docs/ESTRATEGIA.md.')} />
+                    hint={t('Punto medio = (máximo del OR + mínimo del OR) / 2. Ver docs/ESTRATEGIA.md.')} />
                   {supportsRetrace && settings.strategy.entry_reference === 'or_retracement' && (
                     <Num label={t('Retroceso del Opening Range (%)')} value={Math.round((settings.strategy.or_retracement_pct ?? 0.382) * 1000) / 10}
                       onChange={(v) => set('strategy', 'or_retracement_pct', v / 100)} min={10} max={49} step={0.1}
-                      hint={t('30–38.2% desde ORH/ORL; 50% equivale a or_mid.')} />
+                      hint={t('30–38.2% desde ORH/ORL; 50% es el punto medio del OR.')} />
                   )}
                   <Num label={t('Tolerancia de retesteo (ticks)')} value={settings.strategy.retest_tolerance_ticks} onChange={(v) => set('strategy', 'retest_tolerance_ticks', v)} min={0} />
                   <Select label={t('Disparador de entrada')} value={settings.strategy.entry_trigger}
                     options={[{ value: 'close', label: t('Cierre de vela') }, { value: 'touch', label: t('Toque del nivel') }]}
                     onChange={(v) => set('strategy', 'entry_trigger', v)} />
-                  <Select label="Stop Loss" value={settings.strategy.sl_mode}
+                  <Select label={t('Stop loss')} value={settings.strategy.sl_mode}
                     options={[
                       { value: 'structural', label: t('Estructural (swing confirmado)') },
                       { value: 'or_mid', label: t('Relativo al 50% del rango') },
                       { value: 'atr', label: 'ATR' },
                     ]}
                     onChange={(v) => set('strategy', 'sl_mode', v)} />
-                  <Num label={t('Buffer del SL (ticks)')} value={settings.strategy.sl_buffer_ticks} onChange={(v) => set('strategy', 'sl_buffer_ticks', v)} min={0} />
+                  <Num label={t('Buffer del stop (ticks)')} value={settings.strategy.sl_buffer_ticks} onChange={(v) => set('strategy', 'sl_buffer_ticks', v)} min={0} />
                   <Num label={t('Profundidad estructural')} value={settings.strategy.structural_depth} onChange={(v) => set('strategy', 'structural_depth', v)} min={1} />
-                  <Num label={t('Relación Riesgo/Beneficio')} value={settings.strategy.tp_rr} onChange={(v) => set('strategy', 'tp_rr', v)} step={0.1} min={0.5} hint={t('3.0 = Take Profit a 3R del riesgo real.')} />
+                  <Num label={t('Relación Riesgo/Beneficio')} value={settings.strategy.tp_rr} onChange={(v) => set('strategy', 'tp_rr', v)} step={0.1} min={0.5} hint={t('3.0 = Take profit a 3R del riesgo real.')} />
                   <Num label={t('Periodo ATR')} value={settings.strategy.atr_period} onChange={(v) => set('strategy', 'atr_period', v)} min={2} />
                   <Num label={t('Multiplicador ATR')} value={settings.strategy.atr_sl_mult} onChange={(v) => set('strategy', 'atr_sl_mult', v)} step={0.1} />
                 </div>
                 <div style={{ marginTop: 6 }}>
                   <Toggle label={t('Exigir cierre de vela para confirmar ruptura')} checked={settings.strategy.require_close_breakout} onChange={(v) => set('strategy', 'require_close_breakout', v)} hint={t('Si se desactiva, una ruptura por mecha también se acepta.')} />
                   <Toggle label={t('Exigir cierre de recuperación tras el retesteo')} checked={settings.strategy.require_recovery_close} onChange={(v) => set('strategy', 'require_recovery_close', v)} hint={t('Independiente del disparador: si se desactiva, basta el rechazo dentro de la tolerancia.')} />
-                  <Toggle label={t('Permitir reentrada tras falso rompimiento')} checked={settings.strategy.allow_reentry_after_false_breakout} onChange={(v) => set('strategy', 'allow_reentry_after_false_breakout', v)} />
+                  <Toggle label={t('Permitir reentrada tras una ruptura falsa')} checked={settings.strategy.allow_reentry_after_false_breakout} onChange={(v) => set('strategy', 'allow_reentry_after_false_breakout', v)} />
                 </div>
               </div>
 
@@ -439,13 +439,13 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
               <div className="form-grid cols-3">
                 <Num label={t('Capital inicial (USD)')} value={settings.risk.initial_capital} onChange={(v) => set('risk', 'initial_capital', v)} min={100} step={100} />
                 <Num label={t('Riesgo por operación (%)')} value={settings.risk.risk_per_trade_pct} onChange={(v) => set('risk', 'risk_per_trade_pct', v)} min={0.1} step={0.1} />
-                <Num label={t('Pérdida diaria máxima (%)')} value={settings.risk.max_daily_loss_pct} onChange={(v) => set('risk', 'max_daily_loss_pct', v)} min={0.1} step={0.1} />
+                <Num label={t('Límite de pérdida diaria (%)')} value={settings.risk.max_daily_loss_pct} onChange={(v) => set('risk', 'max_daily_loss_pct', v)} min={0.1} step={0.1} />
                 <Num label={t('Objetivo diario (%)')} value={settings.risk.max_daily_profit_pct} onChange={(v) => set('risk', 'max_daily_profit_pct', v)} min={0} step={0.1} hint={t('0 = sin límite de beneficio.')} />
-                <Num label={t('Máx. operaciones / día')} value={settings.risk.max_trades_per_day} onChange={(v) => set('risk', 'max_trades_per_day', v)} min={1} />
+                <Num label={t('Máx. operaciones/día')} value={settings.risk.max_trades_per_day} onChange={(v) => set('risk', 'max_trades_per_day', v)} min={1} />
                 <Num label={t('Máx. posiciones simultáneas')} value={settings.risk.max_concurrent_positions} onChange={(v) => set('risk', 'max_concurrent_positions', v)} min={1} />
                 <Num label={t('Máx. contratos')} value={settings.risk.max_contracts} onChange={(v) => set('risk', 'max_contracts', v)} min={1} />
-                <Num label={t('Stop Loss máximo (ticks)')} value={settings.risk.max_sl_ticks} onChange={(v) => set('risk', 'max_sl_ticks', v)} min={5} hint={t('Rechaza señales con stops más amplios.')} />
-                <Num label={t('Cooldown tras salida (min)')} value={settings.risk.cooldown_minutes} onChange={(v) => set('risk', 'cooldown_minutes', v)} min={0} />
+                <Num label={t('Stop máximo (ticks)')} value={settings.risk.max_sl_ticks} onChange={(v) => set('risk', 'max_sl_ticks', v)} min={5} hint={t('Rechaza señales con stops más amplios.')} />
+                <Num label={t('Espera tras salida (min)')} value={settings.risk.cooldown_minutes} onChange={(v) => set('risk', 'cooldown_minutes', v)} min={0} />
                 <Num label={t('Bloqueo tras N pérdidas')} value={settings.risk.no_trade_after_consecutive_losses} onChange={(v) => set('risk', 'no_trade_after_consecutive_losses', v)} min={0} hint={t('0 = desactivado.')} />
               </div>
               <div className="banner info" style={{ marginTop: 14 }}>
@@ -459,7 +459,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
 
           {tab === 'horarios' && (
             <div>
-              <div className="section-title">Opening Range (America/New_York)</div>
+              <div className="section-title">{t('Opening Range (America/New_York)')}</div>
               <div className="form-grid cols-3">
                 <Time label={t('Inicio del OR')} value={settings.orb.start} onChange={(v) => set('orb', 'start', v)} hint={t('Por defecto 09:00 ET.')} />
                 <Time label={t('Fin del OR')} value={settings.orb.end} onChange={(v) => set('orb', 'end', v)} hint={t('El rango se congela aquí.')} />
@@ -516,10 +516,10 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 <Text label={t('Referencia Nasdaq')} value={settings.reference_symbol} onChange={(v) => setTop('reference_symbol', v.toUpperCase())} />
                 <Text label={t('Comparación (SMT)')} value={settings.comparison_symbol} onChange={(v) => setTop('comparison_symbol', v.toUpperCase())} />
                 <Num label={t('Tamaño del tick')} value={settings.execution.tick_size} onChange={(v) => set('execution', 'tick_size', v)} step={0.01} />
-                <Num label={t('Valor del tick (USD)')} value={settings.execution.tick_value} onChange={(v) => set('execution', 'tick_value', v)} step={0.01} hint="MNQ: 0.25 pts = 0.50 USD." />
+                <Num label={t('Valor del tick (USD)')} value={settings.execution.tick_value} onChange={(v) => set('execution', 'tick_value', v)} step={0.01} hint={t('MNQ: 0.25 pts = 0.50 USD.')} />
                 <Num label={t('Valor del punto (USD)')} value={settings.execution.point_value} onChange={(v) => set('execution', 'point_value', v)} step={0.5} hint={t('MNQ: 2.00 USD por punto.')} />
                 <Num label={t('Comisión por contrato y lado')} value={settings.execution.commission_per_contract_side} onChange={(v) => set('execution', 'commission_per_contract_side', v)} step={0.01} />
-                <Num label="Slippage (ticks)" value={settings.execution.slippage_ticks} onChange={(v) => set('execution', 'slippage_ticks', v)} min={0} />
+                <Num label={t('Slippage (ticks)')} value={settings.execution.slippage_ticks} onChange={(v) => set('execution', 'slippage_ticks', v)} min={0} />
                 <Num label={t('Slippage máximo (ticks)')} value={settings.execution.max_slippage_ticks} onChange={(v) => set('execution', 'max_slippage_ticks', v)} min={0} />
                 <Select label={t('Modelo de ejecución')} value={settings.execution.fill_model}
                   options={[{ value: 'next_open', label: t('Apertura de la vela siguiente') }, { value: 'signal_price', label: t('Precio de la señal') }]}
@@ -536,7 +536,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 <div className="section-title">{t('Modo de ejecución')}</div>
                 <div className="form-grid cols-3">
                   <Select label={t('Modo')} value={settings.mode}
-                    options={[{ value: 'paper', label: 'Paper trading' }, { value: 'live', label: t('Live (adaptador pendiente)') }]}
+                    options={[{ value: 'paper', label: t('Paper trading') }, { value: 'live', label: t('Live (adaptador pendiente)') }]}
                     onChange={(v) => setTop('mode', v)} hint={t('LIVE no está disponible: falta el adaptador del broker.')} />
                   <Select label={t('Proveedor de datos')} value={settings.feed.provider}
                     options={[{ value: 'simulated', label: t('Replay simulado (demo)') }, { value: 'csv', label: t('CSV histórico') }, { value: 'live', label: t('Proveedor en vivo') }]}
@@ -576,7 +576,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                     {t('Formato:')} <code>timestamp,symbol,open,high,low,close,volume[,contract][,expiry]</code> · {t('velas de')}{' '}
                     <strong>{t('1 minuto')}</strong> · {t('una fila por símbolo y minuto.')} <code>timestamp</code>{' '}
                     {t('en ISO-8601 con zona horaria (o epoch en segundos). Las series')}{' '}
-                    <strong>{t('MNQ, NQ y ES deben compartir exactamente los mismos timestamps')}</strong>;{' '}
+                    <strong>{t('MNQ, NQ y ES deben tener exactamente las mismas marcas de tiempo')}</strong>;{' '}
                     {t('el validador rechaza duplicados, OHLC incoherente y desalineaciones. Si declaras contratos, se selecciona el vencimiento más próximo y se excluye la sesión de roll (la última del contrato saliente; configurable arriba).')}
                   </div>
                 </div>
@@ -605,7 +605,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                         <div className="kv-row"><span className="kv-label">{t('Rango temporal')}</span><span className="kv-value mono">{csvReport.first_et || '—'} → {csvReport.last_et || '—'}</span></div>
                         <div className="kv-row"><span className="kv-label">{t('Series')}</span><span className="kv-value">{Object.entries(csvReport.counts || {}).map(([s, n]) => `${s}: ${n}`).join(' · ') || '—'}</span></div>
                         {csvReport.dataset_id && (
-                          <div className="kv-row"><span className="kv-label">Dataset ID</span><span className="kv-value mono">{String(csvReport.dataset_id).slice(0, 16)}…</span></div>
+                          <div className="kv-row"><span className="kv-label">{t('ID del dataset')}</span><span className="kv-value mono">{String(csvReport.dataset_id).slice(0, 16)}…</span></div>
                         )}
                         {csvReport.contracts && (
                           <div className="kv-row"><span className="kv-label">{t('Contratos')}</span><span className="kv-value">
@@ -614,7 +614,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                         )}
                         {csvReport.series_mode && (
                           <div className="kv-row"><span className="kv-label">{t('Serie / rolls')}</span><span className="kv-value">
-                            {csvReport.series_mode === 'adjusted' ? t('ajustada') : 'raw'}
+                            {csvReport.series_mode === 'adjusted' ? t('ajustada') : t('raw')}
                             {' · '}{csvReport.roll_sessions?.length || 0} roll(s)
                             {csvReport.excluded_sessions?.length ? t(' · {count} excluida(s)', { count: csvReport.excluded_sessions.length }) : ''}
                           </span></div>
@@ -669,7 +669,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                     options={[{ value: 'demo', label: t('Demo / simulación') }, { value: 'live', label: t('Producción') }]}
                     onChange={(v) => set('live', 'environment', v)} />
                   <Text label={t('Referencia de cuenta')} value={settings.live.account_ref} onChange={(v) => set('live', 'account_ref', v)} hint={t('No introduzcas credenciales aquí: usa variables de entorno.')} />
-                  <Text label={t('Feed de datos')} value={settings.live.data_feed} onChange={(v) => set('live', 'data_feed', v)} hint={t('Ej. CME data bundle / API del bróker.')} />
+                  <Text label={t('Fuente de datos')} value={settings.live.data_feed} onChange={(v) => set('live', 'data_feed', v)} hint={t('Ej. CME data bundle / API del broker.')} />
                   <Text label={t('Confirmación explícita')} value={settings.live.live_confirmation} onChange={(v) => set('live', 'live_confirmation', v)} placeholder="HABILITAR LIVE" hint={t('Solo se exige en LIVE; el paper no requiere confirmación. Escribe exactamente HABILITAR LIVE.')} />
                 </div>
                 <Toggle label={t('Live habilitado')} checked={settings.live.live_enabled} onChange={(v) => set('live', 'live_enabled', v)} hint={t('Solo marca la intención; el adaptador del broker aún no está implementado.')} />
@@ -719,7 +719,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
               <div className="banner warn">
                 <Icon name="alert" size={15} />
                 <div>
-                  {t('Guardar cambios de proveedor o de estrategia reinicia el estado de la estrategia de la sesión. Si hay una posición abierta, el backend bloquea los cambios sensibles salvo confirmación forzada.')}
+                  {t('Guardar cambios de proveedor o de estrategia reinicia el estado de la estrategia de la sesión. Si hay una posición abierta, el servidor bloquea los cambios sensibles salvo confirmación forzada.')}
                 </div>
               </div>
             </div>
@@ -822,7 +822,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
               setDeleteBacktests(v);
               if (!v) setConfirmDeleteBacktests(false);
             }}
-            hint={t('Desmarcado, los resultados de backtesting se conservan. Esta acción no se puede deshacer.')}
+            hint={t('Desmarcado, los resultados de backtest se conservan. Esta acción no se puede deshacer.')}
           />
         </div>
         {deleteBacktests && (
@@ -840,7 +840,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
             label={t('Guardar una copia previa de la base')}
             checked={archiveBackup}
             onChange={setArchiveBackup}
-            hint={t('Se archiva en backups/ antes de borrar; si el archivo falla, no se borra nada.')}
+            hint={t('Se archiva en backups/ antes de borrar; si falla el archivado, no se borra nada.')}
           />
         </div>
         {hasPosition && (

@@ -101,19 +101,19 @@ describe('PaperCurrentCard edge cases', () => {
     const base = snap({ config_sha256: null }, { settings: {} as Snapshot['settings'] });
     render(<PaperCurrentCard snap={base} />);
 
-    expect(screen.getByText(/Config viva · 9bf4f9c7e1dc…/)).toBeInTheDocument();
+    expect(screen.getByText(/Configuración viva · 9bf4f9c7e1dc…/)).toBeInTheDocument();
     expect(screen.getByText('0 contratos · TP 0.0 · —/— · —')).toBeInTheDocument();
   });
 
-  it('shows sin hash when neither hash is available and Motor parado when stopped', () => {
+  it('shows sin hash when neither hash is available and Motor detenido when stopped', () => {
     render(
       <PaperCurrentCard
         snap={snap({ config_sha256: null }, { config_sha256: null, status: 'stopped' })}
       />,
     );
 
-    expect(screen.getByText('Motor parado')).toBeInTheDocument();
-    expect(screen.getByText(/Config viva · sin hash/)).toBeInTheDocument();
+    expect(screen.getByText('Motor detenido')).toBeInTheDocument();
+    expect(screen.getByText(/Configuración viva · sin hash/)).toBeInTheDocument();
   });
 
   it('returns empty defaults from useCurrentPaper without a snapshot', () => {

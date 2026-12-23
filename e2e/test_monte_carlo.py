@@ -57,7 +57,7 @@ def test_monte_carlo_card_runs_or_explains_missing_sessions(dashboard: Dashboard
             assert result.get_by_role("progressbar", name=label).is_visible(), label
         assert result.get_by_text("Drawdown máximo esperado", exact=True).is_visible()
         assert result.get_by_text("Drawdown P95", exact=True).is_visible()
-        assert result.get_by_text("PnL final esperado", exact=True).is_visible()
+        assert result.get_by_text("P&L final esperado", exact=True).is_visible()
         assert result.get_by_text("Operaciones medias", exact=True).is_visible()
         text = result.inner_text()
         assert "sesiones" in text and "operaciones" in text

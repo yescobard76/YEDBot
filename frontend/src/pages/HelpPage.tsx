@@ -66,7 +66,7 @@ export default function HelpPage() {
       {
         id: 'empezar',
         title: t('Pulsa Empezar'),
-        text: t('En Inicio (modo Básico) pulsa Empezar. En modo Avanzado, usa el botón de play de la barra superior. El bot no hace nada hasta que lo pulses.'),
+        text: t('En Inicio (modo Básico) pulsa Empezar. En modo Avanzado, usa el botón de iniciar de la barra superior. El bot no hace nada hasta que lo pulses.'),
         action: t('Ir a Inicio'),
         target: { page: 'inicio' },
       },
@@ -115,12 +115,12 @@ export default function HelpPage() {
       {
         id: 'sl',
         term: t('SL'),
-        definition: t('Stop Loss. Precio donde se cierra la operación para limitar la pérdida.'),
+        definition: t('Stop loss. Precio donde se cierra la operación para limitar la pérdida.'),
       },
       {
         id: 'tp',
         term: t('TP'),
-        definition: t('Take Profit. Precio donde se cierra la operación para asegurar la ganancia.'),
+        definition: t('Take profit. Precio donde se cierra la operación para asegurar la ganancia.'),
       },
       {
         id: 'vwap',
@@ -135,7 +135,7 @@ export default function HelpPage() {
       {
         id: 'drawdown',
         term: t('Drawdown'),
-        definition: t('Caída desde el máximo de equidad hasta el mínimo posterior. Mide el dolor del camino.'),
+        definition: t('Caída desde el máximo de equidad hasta el mínimo posterior. Mide cuánto baja la curva.'),
       },
       {
         id: 'profit-factor',
@@ -144,7 +144,7 @@ export default function HelpPage() {
       },
       {
         id: 'win-rate',
-        term: t('Win rate'),
+        term: t('Aciertos'),
         definition: t('Porcentaje de operaciones ganadoras.'),
       },
       {
@@ -181,7 +181,7 @@ export default function HelpPage() {
       {
         id: 'actualizar',
         question: t('¿Cómo se actualiza?'),
-        answer: t('El dashboard revisa GitHub cada 10 minutos. Si hay una versión nueva, aparece arriba una franja con «Nueva versión disponible»; pulsa para ver los cambios y luego Actualizar. Se aplica con git pull --ff-only y después reinicia la app para usar la nueva versión. Si el motor está activo, hay una posición abierta o hay cambios locales sin guardar, la actualización se bloquea y te dice por qué.'),
+        answer: t('El panel revisa GitHub cada 10 minutos. Si hay una versión nueva, aparece arriba una franja con «Nueva versión disponible»; pulsa para ver los cambios y luego Actualizar. Se aplica con git pull --ff-only y después reinicia la app para usar la nueva versión. Si el motor está activo, hay una posición abierta o hay cambios locales sin guardar, la actualización se bloquea y te dice por qué.'),
       },
       {
         id: 'broker',
@@ -350,7 +350,7 @@ export default function HelpPage() {
             <h2 id="help-glosario-title" className={styles.sectionTitle}>
               <Icon name="search" size={15} /> {t('Glosario')}
             </h2>
-            <p className={styles.sectionSub}>{t('Palabras que aparecen en la app, explicadas simple.')}</p>
+            <p className={styles.sectionSub}>{t('Palabras que aparecen en la app, explicadas en simple.')}</p>
           </div>
           <span className={styles.sectionCount}>
             {searching

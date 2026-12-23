@@ -43,7 +43,7 @@ const HistoryTable = React.memo(function HistoryTable({
             <tr>
               <th>{t('Fecha y hora (ET)')}</th><th>{t('Instrumento')}</th><th>{t('Dirección')}</th><th>{t('Cant.')}</th>
               <th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th>
-              <th>{t('Duración')}</th><th>{t('Tipo de señal')}</th><th>{t('Motivo salida')}</th><th>{t('Diario')}</th>
+              <th>{t('Duración')}</th><th>{t('Tipo de señal')}</th><th>{t('Motivo de salida')}</th><th>{t('Diario')}</th>
             </tr>
           </thead>
           <tbody>
@@ -183,7 +183,7 @@ export default function HistoryPage() {
       if (direction !== 'all') filterLabels.push(direction === 'long' ? t('Largas') : t('Cortas'));
       if (result !== 'all') {
         filterLabels.push(
-          result === 'win' ? t('Ganadoras') : result === 'loss' ? t('Perdedoras') : 'Breakeven',
+          result === 'win' ? t('Ganadoras') : result === 'loss' ? t('Perdedoras') : t('Empate'),
         );
       }
       if (signal !== 'all') filterLabels.push(signal);
@@ -278,12 +278,12 @@ export default function HistoryPage() {
                 sub={t('{r} R por operación', { r: num(weekly.expectancy_r) })}
               />
               <Metric
-                label="Win rate"
+                label={t('Aciertos')}
                 value={pct(weekly.win_rate, 1)}
                 sub={t('{wins} ganadoras · {losses} perdedoras', { wins: weekly.wins, losses: weekly.losses })}
               />
               <Metric
-                label="Profit factor"
+                label={t('Profit factor')}
                 value={weekly.trades === 0 ? '—' : weekly.profit_factor === null ? '∞' : num(weekly.profit_factor)}
                 sub={t('P&L neto {net}', { net: moneySigned(weekly.net_profit) })}
               />
@@ -356,7 +356,7 @@ export default function HistoryPage() {
               <option value="all">{t('Todos')}</option>
               <option value="win">{t('Ganadoras')}</option>
               <option value="loss">{t('Perdedoras')}</option>
-              <option value="be">Breakeven</option>
+              <option value="be">{t('Empate')}</option>
             </select>
             <select
               className="select filter-signal"
@@ -374,7 +374,7 @@ export default function HistoryPage() {
             </select>
             {hasFilters && (
               <button type="button" className="btn ghost sm" onClick={clearFilters}>
-                {t('Limpiar filtros')}
+                {t('Quitar filtros')}
               </button>
             )}
           </div>
@@ -418,14 +418,14 @@ export default function HistoryPage() {
                 <div className="kv-row"><span className="kv-label">{t('Duración')}</span><span className="kv-value mono">{duration(detail.duration_sec)}</span></div>
               </div>
               <div className="kv">
-                <div className="kv-row"><span className="kv-label">Stop Loss</span><span className="kv-value mono neg">{num(detail.stop)}</span></div>
-                <div className="kv-row"><span className="kv-label">Take Profit</span><span className="kv-value mono pos">{num(detail.target)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Stop loss')}</span><span className="kv-value mono neg">{num(detail.stop)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Take profit')}</span><span className="kv-value mono pos">{num(detail.target)}</span></div>
                 <div className="kv-row"><span className="kv-label">{t('Bruto / comisiones')}</span><span className="kv-value mono">{moneySigned(detail.gross_pnl)} / -${num(detail.fees)}</span></div>
                 <div className="kv-row"><span className="kv-label">{t('Riesgo')}</span><span className="kv-value mono">${num(detail.risk_amount)}</span></div>
                 <div className="kv-row"><span className="kv-label">{t('R-múltiplo')}</span><span className={`kv-value mono ${detail.r_multiple >= 0 ? 'pos' : 'neg'}`}>{num(detail.r_multiple)} R</span></div>
-                <div className="kv-row"><span className="kv-label">MFE / MAE</span><span className="kv-value mono">{num(detail.mfe_r ?? 0)} R / {num(detail.mae_r ?? 0)} R</span></div>
+                <div className="kv-row"><span className="kv-label">{t('MFE / MAE')}</span><span className="kv-value mono">{num(detail.mfe_r ?? 0)} R / {num(detail.mae_r ?? 0)} R</span></div>
                 <div className="kv-row"><span className="kv-label">{t('Drawdown abierto')}</span><span className="kv-value mono neg">{money(-(detail.open_drawdown ?? 0))}</span></div>
-                <div className="kv-row"><span className="kv-label">{t('Modo')}</span><span className="kv-value">{detail.mode === 'paper' ? 'Paper' : detail.mode}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Modo')}</span><span className="kv-value">{detail.mode === 'paper' ? t('Simulado') : 'LIVE'}</span></div>
               </div>
             </div>
             <div>

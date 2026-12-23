@@ -150,7 +150,7 @@ describe('PriceAlertsCard', () => {
     expect(created[0].title).toBe('Alerta de precio');
     expect(created[0].options?.body).toBe('NQ llegó a 21,500 (alerta de subida) · rompe el máximo');
     expect(within(screen.getByRole('list')).getByText('Tocada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Re-armar alerta de 21,500' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reactivar alerta de 21,500' })).toBeInTheDocument();
     expect(storedAlerts()[0].triggeredAt).toBeGreaterThan(0);
 
     mocks.state.snap = snapshotAt(21_700);
@@ -182,7 +182,7 @@ describe('PriceAlertsCard', () => {
     expect(await screen.findByText('Alerta de precio')).toBeInTheDocument();
     expect(created).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Re-armar alerta de 21,500' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivar alerta de 21,500' }));
     expect(within(screen.getByRole('list')).queryByText('Tocada')).not.toBeInTheDocument();
     expect(created).toHaveLength(1);
 

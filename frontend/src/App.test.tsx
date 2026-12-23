@@ -68,7 +68,7 @@ describe('App', () => {
     mocks.state.authRequired = true;
     render(<App />);
 
-    expect(screen.getByText('Inicia sesión para ver el dashboard.')).toBeInTheDocument();
+    expect(screen.getByText('Entra para ver el panel.')).toBeInTheDocument();
     expect(screen.queryByText('Conectando con el motor…')).not.toBeInTheDocument();
   });
 
@@ -81,11 +81,11 @@ describe('App', () => {
 
   it('shows the connection error and retries', () => {
     mocks.state.snap = null;
-    mocks.state.error = 'No se pudo contactar con el motor';
+    mocks.state.error = 'Fallo de red';
     render(<App />);
 
     expect(screen.getByText('No se pudo conectar con el motor')).toBeInTheDocument();
-    expect(screen.getByText('No se pudo contactar con el motor')).toBeInTheDocument();
+    expect(screen.getByText('Fallo de red')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reintentar/ }));
     expect(mocks.state.refresh).toHaveBeenCalledTimes(1);
   });

@@ -69,8 +69,8 @@ export function StrategyPanel({ snap }: { snap: Snapshot }) {
           </div>
           <div className="kv" style={{ marginTop: 8 }}>
             <div className="kv-row"><span className="kv-label">{t('Entrada')}</span><span className="kv-value mono">{num(a.signal.entry_price)}</span></div>
-            <div className="kv-row"><span className="kv-label">Stop Loss</span><span className="kv-value mono neg">{num(a.signal.stop)}</span></div>
-            <div className="kv-row"><span className="kv-label">Take Profit</span><span className="kv-value mono pos">{num(a.signal.target)}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Stop loss')}</span><span className="kv-value mono neg">{num(a.signal.stop)}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Take profit')}</span><span className="kv-value mono pos">{num(a.signal.target)}</span></div>
           </div>
           <div className="phase-detail" style={{ marginTop: 8 }}>{translateServerMessage(a.signal.entry_reason, lang)}</div>
         </div>
@@ -109,8 +109,8 @@ export function PositionPanel({ snap }: { snap: Snapshot }) {
           <div className="kv">
             <div className="kv-row"><span className="kv-label">{t('Entrada')}</span><span className="kv-value mono">{num(pos.entry_price)} · {dateTimeET(pos.entry_ts)}</span></div>
             <div className="kv-row"><span className="kv-label">{t('Precio actual')}</span><span className="kv-value mono">{num(pos.current_price)}</span></div>
-            <div className="kv-row"><span className="kv-label">Stop Loss</span><span className="kv-value mono neg">{num(pos.stop)}</span></div>
-            <div className="kv-row"><span className="kv-label">Take Profit</span><span className="kv-value mono pos">{num(pos.target)}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Stop loss')}</span><span className="kv-value mono neg">{num(pos.stop)}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Take profit')}</span><span className="kv-value mono pos">{num(pos.target)}</span></div>
             <div className="kv-row"><span className="kv-label">{t('Riesgo monetario')}</span><span className="kv-value mono">{num(pos.risk_amount)} USD</span></div>
             <div className="kv-row"><span className="kv-label">{t('Tipo de señal')}</span><span className="kv-value">{pos.signal_type}</span></div>
           </div>
@@ -129,8 +129,8 @@ export function DaySnapshot({ snap }: { snap: Snapshot }) {
       <div className="kv">
         <div className="kv-row"><span className="kv-label">{t('Operaciones')}</span><span className="kv-value">{s.trades}</span></div>
         <div className="kv-row"><span className="kv-label">{t('Ganadoras')}</span><span className="kv-value pos">{s.wins}</span></div>
-        <div className="kv-row"><span className="kv-label">Win rate</span><span className="kv-value">{pct(s.win_rate, 1)}</span></div>
-        <div className="kv-row"><span className="kv-label">Profit Factor</span><span className="kv-value">{s.trades === 0 ? '—' : s.profit_factor === null ? '∞' : num(s.profit_factor)}</span></div>
+        <div className="kv-row"><span className="kv-label">{t('Aciertos')}</span><span className="kv-value">{pct(s.win_rate, 1)}</span></div>
+        <div className="kv-row"><span className="kv-label">{t('Profit factor')}</span><span className="kv-value">{s.trades === 0 ? '—' : s.profit_factor === null ? '∞' : num(s.profit_factor)}</span></div>
         <div className="kv-row"><span className="kv-label">{t('Beneficio neto')}</span><span className={`kv-value ${s.net_profit >= 0 ? 'pos' : 'neg'}`}>{moneySigned(s.net_profit)}</span></div>
         <div className="kv-row"><span className="kv-label">{t('Expectativa')}</span><span className={`kv-value ${s.expectancy >= 0 ? 'pos' : 'neg'}`}>{moneySigned(s.expectancy)}</span></div>
       </div>

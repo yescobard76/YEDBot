@@ -150,7 +150,7 @@ export default function App() {
         <span className="error-icon"><Icon name="alert" size={24} /></span>
         <strong>{t('No se pudo conectar con el motor')}</strong>
         <span>{translateServerMessage(error, lang)}</span>
-        <span className="muted">{t('Revisa que el motor esté encendido y vuelve a intentar.')}</span>
+        <span className="muted">{t('Revisa que el motor esté encendido y vuelve a intentarlo.')}</span>
         <button type="button" className="btn primary" onClick={() => refresh()}>
           <Icon name="refresh" size={14} /> {t('Reintentar')}
         </button>

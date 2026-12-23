@@ -233,8 +233,8 @@ export function levelLabel(status: string, lang: Lang = 'es'): string {
 
 export function exitReasonLabel(reason: string, lang: Lang = 'es'): string {
   const map: Record<string, string> = {
-    take_profit: 'Take Profit',
-    stop_loss: 'Stop Loss',
+    take_profit: 'Take profit',
+    stop_loss: 'Stop loss',
     session_close: 'Cierre de sesión',
     feed_change: 'Cambio de datos',
     manual: 'Cierre manual',

@@ -55,7 +55,7 @@ describe('OperacionesBasico', () => {
     expect(screen.getByText('+$160.00')).toBeInTheDocument();
     expect(screen.getByText('+$200.00')).toBeInTheDocument();
     expect(screen.getByText('-$50.00')).toBeInTheDocument();
-    expect(screen.getByText('Stop Loss')).toBeInTheDocument();
+    expect(screen.getByText('Stop loss')).toBeInTheDocument();
   });
 
   it('shows the broker card with the simulated broker controls', () => {
