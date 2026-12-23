@@ -56,7 +56,9 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 - **Gráfico:** velas 1/5/15/30 min, Opening Range, VWAP, ATR, marcadores de señal, SL/TP
   y comparación NQ vs ES.
 - **Estadísticas:** win rate, profit factor, expectativa, drawdown, Sharpe, Sortino,
-  rachas, curvas y backtesting.
+  rachas, curvas y backtesting. En la pestaña **Por mes** hay un **Calendario de resultados**
+  con el P&L de cada día, el resumen del mes (total, operaciones, win rate, mejor y peor día)
+  y botones para cambiar de mes o volver a hoy.
 - **Configuración:** estrategia, riesgo, horarios, instrumentos, proveedor de datos y LIVE.
 - **Consola:** eventos en tiempo real.
 

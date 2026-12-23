@@ -301,6 +301,14 @@ class WeekdayBucket(BaseModel):
     wins: int
 
 
+class DayBucket(BaseModel):
+    date: str
+    trades: int
+    pnl: float
+    wins: int
+    win_rate: float
+
+
 class Distribution(BaseModel):
     wins: int
     losses: int
@@ -353,6 +361,7 @@ class Stats(BaseModel):
     by_direction: list[DirectionBucket]
     by_signal: list[SignalBucket]
     by_weekday: list[WeekdayBucket]
+    by_day: list[DayBucket] = Field(default_factory=list)
     distribution: Distribution
 
 

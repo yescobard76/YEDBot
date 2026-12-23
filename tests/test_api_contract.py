@@ -110,6 +110,7 @@ GET_MATRIX = [
             "by_direction",
             "by_signal",
             "by_weekday",
+            "by_day",
         },
     ),
     ("/api/orders", {"items", "position"}),
@@ -353,6 +354,8 @@ def test_stats_contract_and_metric_invariants(client) -> None:
     assert body["equity_trough"] == 24_925.0
     assert [point["equity"] for point in body["equity_curve"]] == [25_000.0, 24_925.0, 25_075.0]
     assert [bucket["key"] for bucket in body["by_direction"]] == ["long"]
+    assert sum(day["trades"] for day in body["by_day"]) == 2
+    assert sum(day["pnl"] for day in body["by_day"]) == 75.0
 
     filtered = client.get("/api/stats", params={"period": "all"}).json()
     assert filtered["trades"] == body["trades"]

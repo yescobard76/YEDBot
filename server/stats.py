@@ -169,6 +169,18 @@ def compute_stats(
         bucket["label"] = weekday_names[int(bucket["key"])]
         by_weekday.append(bucket)
 
+    by_day = []
+    for bucket in _aggregate_keys(closed, [dt.date().isoformat() for dt in exit_dts]):
+        by_day.append(
+            {
+                "date": bucket["key"],
+                "trades": bucket["trades"],
+                "pnl": bucket["pnl"],
+                "wins": bucket["wins"],
+                "win_rate": round(bucket["wins"] / bucket["trades"] * 100, 1) if bucket["trades"] else 0,
+            }
+        )
+
     monthly: dict[str, dict] = {}
     for t, d in zip(closed, exit_dts):
         key = f"{d.year}-{d.month:02d}"
@@ -231,6 +243,7 @@ def compute_stats(
         "by_direction": by_direction,
         "by_signal": by_signal,
         "by_weekday": by_weekday,
+        "by_day": by_day,
         "distribution": {"wins": len(wins), "losses": len(losses), "breakeven": total - len(wins) - len(losses)},
     }
 

@@ -80,6 +80,7 @@ function makeStats(): Stats {
     by_direction: [],
     by_signal: [],
     by_weekday: [],
+    by_day: [],
     distribution: { wins: 0, losses: 0, breakeven: 0 },
   };
 }
@@ -597,5 +598,23 @@ describe('StatsPage · comparación de presets', () => {
 
     expect(screen.getByText(/Resultado obsoleto/i)).toBeInTheDocument();
     expect(document.querySelector('.table-wrap')).toHaveStyle({ opacity: '0.55' });
+  });
+
+  it('muestra el calendario de resultados en la pestaña Por mes', async () => {
+    const stats = {
+      ...makeStats(),
+      trades: 2,
+      by_day: [{ date: '2026-12-01', trades: 2, pnl: 50, wins: 1, win_rate: 50 }],
+    };
+    mocks.snap.stats = stats;
+    mocks.stats.mockResolvedValue(stats);
+
+    render(<StatsPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Por mes' }));
+
+    expect(screen.getByText('Calendario de resultados')).toBeInTheDocument();
+    expect(screen.getByTestId('cal-total')).toHaveTextContent('+$50.00');
+    expect(screen.getByTestId('cal-trades')).toHaveTextContent('2');
+    expect(document.querySelector('[data-date="2026-12-01"]')).toHaveTextContent('+$50.00');
   });
 });

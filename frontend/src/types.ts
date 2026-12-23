@@ -201,6 +201,14 @@ export interface EquityPoint {
   equity: number;
 }
 
+export interface DayBucket {
+  date: string;
+  trades: number;
+  pnl: number;
+  wins: number;
+  win_rate: number;
+}
+
 export interface Stats {
   trades: number;
   wins: number;
@@ -245,6 +253,7 @@ export interface Stats {
   by_direction: Array<{ key: string; label: string; trades: number; pnl: number; wins: number; win_rate: number }>;
   by_signal: Array<{ key: string; label: string; trades: number; pnl: number; wins: number; win_rate: number }>;
   by_weekday: Array<{ key: number; label: string; trades: number; pnl: number; wins: number }>;
+  by_day?: DayBucket[];
   distribution: { wins: number; losses: number; breakeven: number };
 }
 

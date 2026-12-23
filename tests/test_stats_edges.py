@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, datetime, timezone
 
 from server.config import Settings
 from server.stats import (
@@ -119,6 +119,7 @@ def test_compute_stats_handles_an_empty_history() -> None:
     assert stats["sortino"] is None
     assert stats["best_win_streak"] == 0
     assert stats["worst_loss_streak"] == 0
+    assert stats["by_day"] == []
 
 
 def test_compute_stats_streaks_and_breakeven_trades() -> None:
@@ -218,6 +219,25 @@ def test_compute_stats_groups_by_hour_direction_signal_weekday_and_month() -> No
     assert stats["monthly"][0]["key"] == "2026-12"
     assert stats["monthly"][0]["trades"] == 3
     assert stats["monthly"][0]["win_rate"] == 66.7
+
+
+def test_compute_stats_groups_by_day_with_et_dates_and_skips_days_without_trades() -> None:
+    winter_utc = int(datetime(2026, 12, 2, 3, 30, tzinfo=timezone.utc).timestamp())
+    summer_utc = int(datetime(2026, 7, 2, 3, 30, tzinfo=timezone.utc).timestamp())
+    trades = [
+        _trade(id="win", pnl=10.0, exit_ts=timestamp_for(date(2026, 12, 1), "10:30")),
+        _trade(id="loss", pnl=-4.0, exit_ts=timestamp_for(date(2026, 12, 1), "11:15")),
+        _trade(id="winter-late", pnl=6.0, exit_ts=winter_utc),
+        _trade(id="summer-late", pnl=2.0, exit_ts=summer_utc),
+        _trade(id="next-day", pnl=-1.0, exit_ts=timestamp_for(date(2026, 12, 3), "09:45")),
+    ]
+    stats = compute_stats(trades, 1000.0)
+    assert stats["by_day"] == [
+        {"date": "2026-07-01", "trades": 1, "pnl": 2.0, "wins": 1, "win_rate": 100.0},
+        {"date": "2026-12-01", "trades": 3, "pnl": 12.0, "wins": 2, "win_rate": 66.7},
+        {"date": "2026-12-03", "trades": 1, "pnl": -1.0, "wins": 0, "win_rate": 0.0},
+    ]
+    assert "2026-12-02" not in [day["date"] for day in stats["by_day"]]
 
 
 def test_equity_curve_sorts_by_exit_and_max_drawdown_tracks_peak_and_trough() -> None:
