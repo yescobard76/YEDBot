@@ -320,8 +320,10 @@ class SimulatedBroker(Broker):
                 continue
             if order.status == "pending":
                 self._try_entry(order, candle)
-            if order.status == "open":
-                self._try_exit(order, candle)
+                if order.status == "open":
+                    self._try_exit(order, candle, at_open=order.entry_type == "market")
+            elif order.status == "open":
+                self._try_exit(order, candle, at_open=True)
 
     def get_candles(self, symbol: str, limit: int = 100) -> list[Candle]:
         self._require_connected()
@@ -460,17 +462,17 @@ class SimulatedBroker(Broker):
             )
         )
 
-    def _try_exit(self, order: BracketOrder, candle: Candle) -> None:
+    def _try_exit(self, order: BracketOrder, candle: Candle, at_open: bool) -> None:
         if order.side == "buy":
             stop_hit = candle.low <= order.stop
             target_hit = candle.high >= order.target
-            stop_price = min(order.stop, candle.open)
-            target_price = max(order.target, candle.open)
+            stop_price = min(order.stop, candle.open) if at_open else order.stop
+            target_price = max(order.target, candle.open) if at_open else order.target
         else:
             stop_hit = candle.high >= order.stop
             target_hit = candle.low <= order.target
-            stop_price = max(order.stop, candle.open)
-            target_price = min(order.target, candle.open)
+            stop_price = max(order.stop, candle.open) if at_open else order.stop
+            target_price = min(order.target, candle.open) if at_open else order.target
         if stop_hit:
             self._close(order, stop_price, candle.ts, "stop")
         elif target_hit:

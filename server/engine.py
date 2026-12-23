@@ -11,6 +11,7 @@ import hashlib
 import os
 import time
 import traceback
+import uuid
 from collections import deque
 from dataclasses import asdict
 from typing import Any
@@ -22,7 +23,7 @@ from .db import Store
 from .execution import ExecutionEngine
 from .experiments import ExperimentError, assert_parity, identity_from_feed
 from .market.feed import MarketFeed, build_feed
-from .models import Bar
+from .models import Bar, Position
 from .risk import RiskManager
 from .stats import compute_stats, historical_series
 from .strategy.strategy import PHASE_ORDER, Assess, ORBStrategy
@@ -662,6 +663,8 @@ class TradingEngine:
                     )
         report = broker.connect(positions, orders)
         self.broker = broker
+        self._apply_broker_report(report)
+        self._persist_state()
         if report.mismatches:
             self._emit(
                 "WARNING",
@@ -673,6 +676,63 @@ class TradingEngine:
             self._emit("INFO", "broker", "Broker connected; local state matches")
         return report
 
+    def _apply_broker_report(self, report: ReconcileReport) -> None:
+        """Make the engine's local state match the reconciled broker state."""
+        ex = self.execution
+        kept_orders = {o.order_id for o in report.orders}
+        if ex.pending_entry is not None:
+            entry_orders = [
+                o for o in ex.pending_orders if o.role == "entry" and o.status == "pending"
+            ]
+            if not entry_orders or any(o.id not in kept_orders for o in entry_orders):
+                ex.seen_signals.add(ex.pending_entry.id)
+                ex.pending_entry = None
+                for order in ex.pending_orders:
+                    if order.role == "entry" and order.status == "pending":
+                        order.status = "cancelled"
+                        order.reason = "broker reconciliation"
+                ex.pending_orders = [o for o in ex.pending_orders if o.status == "pending"]
+        broker_pos = next(
+            (p for p in report.positions if p.symbol == self.settings.instrument),
+            None,
+        )
+        pos = ex.position
+        if broker_pos is None:
+            ex.position = None
+        elif (
+            pos is None
+            or pos.symbol != broker_pos.symbol
+            or pos.direction != broker_pos.direction
+            or pos.qty != broker_pos.qty
+            or pos.entry_price != broker_pos.entry_price
+            or pos.stop != broker_pos.stop
+            or pos.target != broker_pos.target
+        ):
+            ex.position = self._position_from_broker(broker_pos)
+
+    def _position_from_broker(self, pos: BrokerPosition) -> Position:
+        stop = pos.stop if pos.stop is not None else pos.entry_price
+        target = pos.target if pos.target is not None else pos.entry_price
+        ecfg = self.settings.execution
+        risk = abs(pos.entry_price - stop) / ecfg.tick_size * ecfg.tick_value * pos.qty
+        return Position(
+            id=pos.order_id or uuid.uuid4().hex[:12],
+            symbol=pos.symbol,
+            direction=pos.direction,
+            qty=pos.qty,
+            entry_price=pos.entry_price,
+            entry_ts=pos.entry_ts or int(time.time()),
+            stop=stop,
+            target=target,
+            initial_stop=stop,
+            risk_amount=round(risk, 2),
+            signal_id=pos.order_id,
+            signal_type="broker",
+            entry_reason="reconciled",
+            mode=self.execution.mode,
+            meta={"reconciled": True},
+        )
+
     def emergency(self, reason: str, close_positions: bool) -> tuple[bool, str]:
         self.risk.trigger_emergency(reason or "Intervención manual", int(time.time()))
         self.execution.cancel_all(f"Parada de emergencia: {reason}")
@@ -680,7 +740,11 @@ class TradingEngine:
             self.execution.close(self.last_price, int(time.time()), "emergency")
             self._persist_new_trades()
         if self.broker is not None:
-            self.broker.stop()
+            if close_positions:
+                self.broker.stop()
+            else:
+                for order in self.broker.open_orders():
+                    self.broker.cancel(order.order_id)
         self._emit("ERROR", "risk", f"PARADA DE EMERGENCIA: {reason}. Entradas bloqueadas.", {"close_positions": close_positions})
         self._persist_state()
         self._broadcast()

@@ -15,7 +15,7 @@ from server.broker import (
 from server.config import Settings
 from server.db import Store
 from server.engine import TradingEngine
-from server.models import Signal
+from server.models import Bar, Position as EnginePosition, Signal
 
 
 def candle(ts: int, o: float, h: float, l: float, c: float, symbol: str = "MNQ") -> Candle:
@@ -126,6 +126,41 @@ def test_limit_bracket_waits_for_touch() -> None:
     positions = broker.positions()
     assert len(positions) == 1
     assert positions[0].entry_price == 99.5
+
+
+def test_limit_entry_does_not_use_pre_entry_open_for_target() -> None:
+    broker = connected([candle(1, 100, 101, 99, 100)])
+    broker.place_bracket(
+        bracket(order_id="lim", entry_type="limit", entry_price=100, stop=98, target=104)
+    )
+
+    broker.add_candle(candle(2, 106, 107, 99, 100))
+
+    order = broker.order("lim")
+    assert order.entry_fill_price == 100
+    assert order.exit_reason == "target"
+    assert order.exit_price == 104
+
+
+def test_short_limit_entry_does_not_use_pre_entry_open_for_target() -> None:
+    broker = connected([candle(1, 100, 101, 99, 100)])
+    broker.place_bracket(
+        bracket(
+            order_id="lim",
+            side="sell",
+            entry_type="limit",
+            entry_price=100,
+            stop=102,
+            target=96,
+        )
+    )
+
+    broker.add_candle(candle(2, 94, 101, 93, 100))
+
+    order = broker.order("lim")
+    assert order.entry_fill_price == 100
+    assert order.exit_reason == "target"
+    assert order.exit_price == 96
 
 
 def test_rejects_bad_brackets() -> None:
@@ -539,11 +574,47 @@ def test_engine_attach_broker_reports_mismatch(tmp_path) -> None:
         assert [m.kind for m in report.mismatches] == ["position_missing_locally"]
         assert len(report.positions) == 1
         assert any("mismatch" in e["message"] for e in store.list_events(limit=20))
+        pos = engine.execution.position
+        assert pos is not None
+        assert pos.direction == "long"
+        assert pos.qty == 1
+        assert pos.entry_price == 100
+        assert pos.stop == 98
+        assert pos.target == 104
+        assert pos.signal_id == "a"
     finally:
         store.close()
 
 
-def test_engine_attach_broker_sends_pending_entry(tmp_path) -> None:
+def test_engine_attach_broker_clears_local_position_missing_at_broker(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        engine.execution.position = EnginePosition(
+            id="p1",
+            symbol="MNQ",
+            direction="long",
+            qty=1,
+            entry_price=100.0,
+            entry_ts=1,
+            stop=98.0,
+            target=104.0,
+            initial_stop=98.0,
+            risk_amount=4.0,
+            signal_id="sig-1",
+            signal_type="ORB",
+            entry_reason="test",
+        )
+
+        report = engine.attach_broker(SimulatedBroker())
+
+        assert [m.kind for m in report.mismatches] == ["position_missing_at_broker"]
+        assert engine.execution.position is None
+    finally:
+        store.close()
+
+
+def test_engine_attach_broker_drops_pending_entry_missing_at_broker(tmp_path) -> None:
     store = Store(tmp_path / "broker.db")
     try:
         engine = TradingEngine(store, Settings())
@@ -562,13 +633,17 @@ def test_engine_attach_broker_sends_pending_entry(tmp_path) -> None:
             breakout_level=100.0,
         )
         engine.execution.arm(signal)
+        order_id = engine.execution.pending_orders[0].id
         broker = connected([candle(1, 100, 101, 99, 100)])
 
         report = engine.attach_broker(broker)
 
         assert [m.kind for m in report.mismatches] == ["order_missing_at_broker"]
-        assert report.mismatches[0].order_id == engine.execution.pending_orders[0].id
+        assert report.mismatches[0].order_id == order_id
         assert report.mismatches[0].symbol == "MNQ"
+        assert engine.execution.pending_entry is None
+        assert engine.execution.pending_orders == []
+        assert "sig-1" in engine.execution.seen_signals
     finally:
         store.close()
 
@@ -581,11 +656,33 @@ def test_engine_emergency_stops_attached_broker(tmp_path) -> None:
         broker.place_bracket(bracket(order_id="a", stop=98, target=104))
         broker.add_candle(candle(2, 100, 101, 99, 100))
         engine.attach_broker(broker)
+        engine.mnq.append(Bar(ts=2, open=100, high=101, low=99, close=100))
 
         ok, _ = engine.emergency("test", close_positions=True)
 
         assert ok is True
+        assert engine.execution.position is None
         assert broker.positions() == []
         assert broker.order("a").exit_reason == "flatten"
+    finally:
+        store.close()
+
+
+def test_engine_emergency_keeps_position_when_close_positions_false(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        broker = connected([candle(1, 100, 101, 99, 100)])
+        broker.place_bracket(bracket(order_id="a", stop=98, target=104))
+        broker.add_candle(candle(2, 100, 101, 99, 100))
+        engine.attach_broker(broker)
+        broker.place_bracket(bracket(order_id="pending", symbol="NQ", stop=198, target=204))
+
+        ok, _ = engine.emergency("test", close_positions=False)
+
+        assert ok is True
+        assert engine.execution.position is not None
+        assert len(broker.positions()) == 1
+        assert broker.order("pending").status == "cancelled"
     finally:
         store.close()
