@@ -10,6 +10,7 @@ import type {
   PresetSample,
   Stats,
 } from '../types';
+import { makeTrade } from '../test/fixtures';
 import StatsPage from './StatsPage';
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   latestBacktest: vi.fn(),
   presetCatalog: vi.fn(),
   presets: vi.fn(),
+  trades: vi.fn(),
   exportTrades: vi.fn(),
   saveBlob: vi.fn(),
   act: vi.fn((fn: () => Promise<unknown>) => fn()),
@@ -32,6 +34,7 @@ vi.mock('../api', () => ({
     latestBacktest: mocks.latestBacktest,
     presetCatalog: mocks.presetCatalog,
     presets: mocks.presets,
+    trades: mocks.trades,
     exportTrades: mocks.exportTrades,
   },
   saveBlob: mocks.saveBlob,
@@ -285,6 +288,15 @@ function makeNoTradesResponse(): PresetComparisonResponse {
   });
 }
 
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
 const HEADERS = [
   'Preset',
   'Ops.',
@@ -311,8 +323,10 @@ describe('StatsPage · comparación de presets', () => {
     mocks.latestBacktest.mockReset();
     mocks.presetCatalog.mockReset();
     mocks.presets.mockReset();
+    mocks.trades.mockReset();
     mocks.exportTrades.mockReset();
     mocks.saveBlob.mockReset();
+    mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
     mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
     mocks.snap.stats = makeStats();
     mocks.stats.mockResolvedValue(mocks.snap.stats);
@@ -448,6 +462,52 @@ describe('StatsPage · comparación de presets', () => {
     fireEvent.click(screen.getByRole('button', { name: '30 días' }));
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
     await waitFor(() => expect(mocks.exportTrades).toHaveBeenLastCalledWith({ period: '30d' }));
+  });
+
+  it('exporta el informe HTML con las métricas del periodo', async () => {
+    const stats = {
+      ...makeStats(),
+      trades: 1,
+      wins: 1,
+      win_rate: 100,
+      profit_factor: null,
+      expectancy: 200,
+      net_profit: 200,
+      avg_r: 2,
+      total_r: 2,
+      sharpe: 1.5,
+      sortino: 2.1,
+      equity_curve: [
+        { ts: 1_700_000_000, equity: 25_000 },
+        { ts: 1_700_000_600, equity: 25_200 },
+      ],
+    };
+    mocks.snap.stats = stats;
+    mocks.stats.mockResolvedValue(stats);
+    mocks.trades.mockResolvedValue({ items: [makeTrade()], total: 1, limit: 500, offset: 0 });
+
+    render(<StatsPage />);
+    await screen.findByText('1.50 / 2.10');
+    fireEvent.click(screen.getByRole('button', { name: /Exportar informe/i }));
+
+    await waitFor(() => expect(mocks.saveBlob).toHaveBeenCalledTimes(1));
+    expect(mocks.trades).toHaveBeenCalledWith({ period: 'all', limit: 500, offset: 0 });
+    const [blob, filename] = mocks.saveBlob.mock.calls[0];
+    expect(filename).toMatch(/^informe_yedbot_\d{4}-\d{2}-\d{2}\.html$/);
+    const html = await readBlob(blob as Blob);
+    expect(html).toContain('Informe de rendimiento');
+    expect(html).toContain('100.0%');
+    expect(html).toContain('+$200.00');
+    expect(html).toContain('1.50 / 2.10');
+    expect(html).toContain('Periodo: Todo');
+    expect(html).toContain('<svg');
+
+    fireEvent.click(screen.getByRole('button', { name: '30 días' }));
+    await waitFor(() => expect(mocks.stats).toHaveBeenLastCalledWith('30d'));
+    fireEvent.click(screen.getByRole('button', { name: /Exportar informe/i }));
+    await waitFor(() =>
+      expect(mocks.trades).toHaveBeenLastCalledWith({ period: '30d', limit: 500, offset: 0 }),
+    );
   });
 
   it('muestra el error y permite reintentar', async () => {

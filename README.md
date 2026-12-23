@@ -78,6 +78,14 @@ error del motor:
 La preferencia se guarda en el navegador. Funciona igual en modo Básico y en modo
 Avanzado. Solo avisa de cambios nuevos: al abrir la página no repite alertas viejas.
 
+## Informe en HTML
+
+En **Estadísticas** e **Historial** (modo Avanzado) el botón **Exportar informe** descarga
+un archivo `.html` con el rango de fechas, la configuración, las métricas, la curva de
+equity y la lista de operaciones. El archivo es autocontenido (CSS y gráfico incluidos) y
+se puede imprimir o guardar como PDF desde el navegador. Más detalle en
+[docs/INFORME.md](docs/INFORME.md).
+
 ## Modos
 
 | Modo | Estado | Qué hace |
@@ -160,6 +168,7 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/ESTRATEGIA.md](docs/ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [docs/PROVEEDORES.md](docs/PROVEEDORES.md) — datos, CSV y broker.
 - [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial y ledger.
+- [docs/INFORME.md](docs/INFORME.md) — informe en HTML para descargar o imprimir.
 - [docs/DATOS_Y_REINICIO.md](docs/DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [docs/OPS.md](docs/OPS.md) — health check, watchdog, backups y alertas.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — login, acceso remoto seguro y modelo de amenaza.

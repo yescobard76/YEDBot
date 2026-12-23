@@ -1,11 +1,12 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeSnapshot, makeTrade, makeWeeklyReview } from '../test/fixtures';
+import { makeSnapshot, makeStats, makeTrade, makeWeeklyReview } from '../test/fixtures';
 import HistoryPage from './HistoryPage';
 
 const mocks = vi.hoisted(() => ({
   trades: vi.fn(),
+  stats: vi.fn(),
   exportTrades: vi.fn(),
   weeklyReview: vi.fn(),
   updateJournal: vi.fn(),
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../api', () => ({
   api: {
     trades: mocks.trades,
+    stats: mocks.stats,
     exportTrades: mocks.exportTrades,
     weeklyReview: mocks.weeklyReview,
     updateJournal: mocks.updateJournal,
@@ -30,13 +32,24 @@ vi.mock('../store', () => ({
 
 mocks.snap = makeSnapshot();
 
+function readBlob(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
 describe('HistoryPage', () => {
   beforeEach(() => {
     mocks.trades.mockReset();
+    mocks.stats.mockReset();
     mocks.exportTrades.mockReset();
     mocks.weeklyReview.mockReset();
     mocks.updateJournal.mockReset();
     mocks.saveBlob.mockReset();
+    mocks.stats.mockResolvedValue(makeStats());
     mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
     mocks.trades.mockResolvedValue({
       items: [makeTrade()],
@@ -85,6 +98,56 @@ describe('HistoryPage', () => {
       expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 0 }),
     );
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+  });
+
+  it('exports a self-contained HTML report with the current filters', async () => {
+    mocks.stats.mockResolvedValue(
+      makeStats({
+        trades: 1,
+        wins: 1,
+        win_rate: 100,
+        profit_factor: null,
+        expectancy: 200,
+        net_profit: 200,
+        avg_r: 2,
+        total_r: 2,
+        equity_curve: [
+          { ts: 1_700_000_000, equity: 25_000 },
+          { ts: 1_700_000_600, equity: 25_200 },
+        ],
+      }),
+    );
+    render(<HistoryPage />);
+    await screen.findByText('+$200.00');
+
+    fireEvent.change(screen.getByLabelText('Dirección'), { target: { value: 'long' } });
+    await waitFor(() =>
+      expect(mocks.trades).toHaveBeenLastCalledWith({
+        period: 'all',
+        direction: 'long',
+        limit: 25,
+        offset: 0,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Exportar informe/i }));
+
+    await waitFor(() => expect(mocks.saveBlob).toHaveBeenCalledTimes(1));
+    expect(mocks.stats).toHaveBeenCalledWith(undefined);
+    expect(mocks.trades).toHaveBeenLastCalledWith({
+      period: 'all',
+      direction: 'long',
+      limit: 500,
+      offset: 0,
+    });
+    const [blob, filename] = mocks.saveBlob.mock.calls[0];
+    expect(filename).toMatch(/^informe_yedbot_\d{4}-\d{2}-\d{2}\.html$/);
+    const html = await readBlob(blob as Blob);
+    expect(html).toContain('Informe de rendimiento');
+    expect(html).toContain('100.0%');
+    expect(html).toContain('+$200.00');
+    expect(html).toContain('Periodo: Todo el historial');
+    expect(html).toContain('Lista filtrada: Largas');
+    expect(html).toContain('<svg');
   });
 
   it('paginates through results', async () => {

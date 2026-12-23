@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { Card, Empty, Metric, Modal, Pill, SkeletonTable } from '../components/ui';
 import { Icon } from '../icons';
+import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
 import { Trade, TradesResponse, WeeklyReview } from '../types';
 import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from '../utils';
@@ -87,6 +88,32 @@ export default function HistoryPage() {
       return { message: 'CSV descargado' };
     });
 
+  const exportReport = () =>
+    act(async () => {
+      const [stats, { trades, total }] = await Promise.all([
+        api.stats(period === 'all' ? undefined : period),
+        loadReportTrades(filters),
+      ]);
+      const filterLabels: string[] = [];
+      if (direction !== 'all') filterLabels.push(direction === 'long' ? 'Largas' : 'Cortas');
+      if (result !== 'all') {
+        filterLabels.push(
+          result === 'win' ? 'Ganadoras' : result === 'loss' ? 'Perdedoras' : 'Breakeven',
+        );
+      }
+      if (signal !== 'all') filterLabels.push(signal);
+      const html = buildReportHtml({
+        stats,
+        trades,
+        snapshot: snap,
+        periodLabel: PERIODS.find((p) => p.value === period)?.label ?? period,
+        filters: filterLabels,
+        totalTrades: total,
+      });
+      saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename());
+      return { message: 'Informe descargado' };
+    });
+
   const openDetail = (trade: Trade) => {
     setDetail(trade);
     setNotes(trade.notes || '');
@@ -137,6 +164,9 @@ export default function HistoryPage() {
           <p className="page-sub">Todas las operaciones cerradas, con filtros y exportación.</p>
         </div>
         <div className="page-actions">
+          <button type="button" className="btn" onClick={exportReport}>
+            <Icon name="download" size={13} /> Exportar informe
+          </button>
           <button type="button" className="btn primary" onClick={exportCsv}>
             <Icon name="download" size={13} /> Exportar CSV
           </button>
