@@ -957,3 +957,10 @@ a { color: var(--blue); text-decoration: none; }
   .tb-quotes { border-bottom: 1px solid var(--line-soft); }
   .tb-state, .tb-quotes, .tb-pnl, .tb-clock { padding-left: 12px; padding-right: 12px; }
 }
+
+.r-histogram { display: flex; flex-direction: column; gap: 5px; }
+.r-histogram-row { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; gap: 8px; font-size: 10.5px; }
+.r-histogram-label { color: var(--text-3); }
+.r-histogram-track { height: 8px; background: rgba(255, 255, 255, 0.05); border-radius: 4px; overflow: hidden; }
+.r-histogram-bar { height: 100%; background: linear-gradient(90deg, #2f7ff0, #18c37e); border-radius: 4px; }
+.r-histogram-count { text-align: right; color: var(--text-2); }

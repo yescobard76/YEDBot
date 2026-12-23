@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { Card, Empty, Modal, Pill } from '../components/ui';
+import { Card, Empty, Metric, Modal, Pill } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
-import { Trade, TradesResponse } from '../types';
-import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num } from '../utils';
+import { Trade, TradesResponse, WeeklyReview } from '../types';
+import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from '../utils';
 
 const PERIODS = [
   { value: 'today', label: 'Hoy' },
@@ -26,6 +26,13 @@ export default function HistoryPage() {
   const [data, setData] = useState<TradesResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [detail, setDetail] = useState<Trade | null>(null);
+  const [weekly, setWeekly] = useState<WeeklyReview | null>(null);
+  const [notes, setNotes] = useState('');
+  const [tagsText, setTagsText] = useState('');
+  const [screenshot, setScreenshot] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const limit = 25;
 
   const hasFilters = period !== 'all' || direction !== 'all' || result !== 'all' || signal !== 'all';
@@ -60,14 +67,65 @@ export default function HistoryPage() {
     };
   }, [filters, page, limit, snap?.stats.trades]);
 
+  useEffect(() => {
+    let alive = true;
+    api
+      .weeklyReview()
+      .then((res) => {
+        if (alive) setWeekly(res);
+      })
+      .catch(() => alive && setWeekly(null));
+    return () => {
+      alive = false;
+    };
+  }, [snap?.stats.trades]);
+
   const query = useMemo(
     () => new URLSearchParams(Object.entries(filters).map(([k, v]) => [k, String(v)])).toString(),
     [filters],
   );
 
+  const openDetail = (trade: Trade) => {
+    setDetail(trade);
+    setNotes(trade.notes || '');
+    setTagsText((trade.tags || []).join(', '));
+    setScreenshot(trade.screenshot || '');
+    setSaveError(null);
+    setSaved(false);
+  };
+
+  const saveJournal = async () => {
+    if (!detail) return;
+    setSaving(true);
+    setSaveError(null);
+    setSaved(false);
+    try {
+      const tags = tagsText
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean);
+      const updated = await api.updateJournal(detail.id, { notes, tags, screenshot });
+      setDetail(updated);
+      setNotes(updated.notes || '');
+      setTagsText((updated.tags || []).join(', '));
+      setScreenshot(updated.screenshot || '');
+      setData((prev) =>
+        prev
+          ? { ...prev, items: prev.items.map((item) => (item.id === updated.id ? updated : item)) }
+          : prev,
+      );
+      setSaved(true);
+    } catch (e: any) {
+      setSaveError(e?.message || 'No se pudo guardar el diario');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const items = data?.items || [];
   const total = data?.total || 0;
   const pages = Math.max(1, Math.ceil(total / limit));
+  const maxHistogram = weekly ? Math.max(...weekly.r_histogram.map((b) => b.count), 1) : 1;
 
   return (
     <div>
@@ -82,6 +140,58 @@ export default function HistoryPage() {
           </a>
         </div>
       </div>
+
+      <Card
+        title="Resumen semanal"
+        sub={weekly ? `Semana del ${weekly.week_start} al ${weekly.week_end}` : 'Cargando resumen…'}
+        actions={weekly ? <span className="card-sub">{weekly.trades} operaciones</span> : undefined}
+      >
+        {weekly ? (
+          <>
+            <div className="grid cols-4">
+              <Metric
+                label="Expectativa"
+                value={moneySigned(weekly.expectancy)}
+                tone={weekly.expectancy > 0 ? 'pos' : weekly.expectancy < 0 ? 'neg' : 'neutral'}
+                sub={`${num(weekly.expectancy_r)} R por operación`}
+              />
+              <Metric
+                label="Win rate"
+                value={pct(weekly.win_rate, 1)}
+                sub={`${weekly.wins} ganadoras · ${weekly.losses} perdedoras`}
+              />
+              <Metric
+                label="Profit factor"
+                value={weekly.trades === 0 ? '—' : weekly.profit_factor === null ? '∞' : num(weekly.profit_factor)}
+                sub={`P&L neto ${moneySigned(weekly.net_profit)}`}
+              />
+              <Metric
+                label="Drawdown máx."
+                value={pct(weekly.max_drawdown_pct, 2)}
+                tone="neg"
+                sub={money(-weekly.max_drawdown)}
+              />
+            </div>
+            <div className="section-title" style={{ marginTop: 12 }}>Histograma de R</div>
+            <div className="r-histogram">
+              {weekly.r_histogram.map((bucket) => (
+                <div key={bucket.label} className="r-histogram-row">
+                  <span className="mono r-histogram-label">{bucket.label}</span>
+                  <div className="r-histogram-track">
+                    <div
+                      className="r-histogram-bar"
+                      style={{ width: `${(bucket.count / maxHistogram) * 100}%` }}
+                    />
+                  </div>
+                  <span className="mono r-histogram-count">{bucket.count}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <span className="muted">Sin resumen semanal disponible.</span>
+        )}
+      </Card>
 
       <Card noBody>
         <div className="chart-toolbar">
@@ -160,12 +270,12 @@ export default function HistoryPage() {
                 <tr>
                   <th>Fecha y hora (ET)</th><th>Instrumento</th><th>Dirección</th><th>Cant.</th>
                   <th>Entrada</th><th>Salida</th><th>SL</th><th>TP</th><th>Resultado</th><th>R</th>
-                  <th>Duración</th><th>Tipo de señal</th><th>Motivo salida</th>
+                  <th>Duración</th><th>Tipo de señal</th><th>Motivo salida</th><th>Diario</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((t) => (
-                  <tr key={t.id} className="clickable" onClick={() => setDetail(t)}>
+                  <tr key={t.id} className="clickable" onClick={() => openDetail(t)}>
                     <td className="mono">
                       <div>{dateTimeET(t.exit_ts)}</div>
                       <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>Entrada {dateTimeET(t.entry_ts)}</div>
@@ -182,6 +292,15 @@ export default function HistoryPage() {
                     <td className="mono">{duration(t.duration_sec)}</td>
                     <td><span className="chip">{t.signal_type}</span></td>
                     <td className="muted">{exitReasonLabel(t.exit_reason)}</td>
+                    <td>
+                      <div className="hstack" style={{ gap: 4, flexWrap: 'wrap' }}>
+                        {(t.tags || []).map((tag) => (
+                          <span key={tag} className="chip">{tag}</span>
+                        ))}
+                        {t.notes ? <span className="chip">Nota</span> : null}
+                        {!t.tags?.length && !t.notes ? <span className="muted">—</span> : null}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -234,6 +353,7 @@ export default function HistoryPage() {
                 <div className="kv-row"><span className="kv-label">Take Profit</span><span className="kv-value mono pos">{num(detail.target)}</span></div>
                 <div className="kv-row"><span className="kv-label">Bruto / comisiones</span><span className="kv-value mono">{moneySigned(detail.gross_pnl)} / -${num(detail.fees)}</span></div>
                 <div className="kv-row"><span className="kv-label">Riesgo</span><span className="kv-value mono">${num(detail.risk_amount)}</span></div>
+                <div className="kv-row"><span className="kv-label">R-múltiplo</span><span className={`kv-value mono ${detail.r_multiple >= 0 ? 'pos' : 'neg'}`}>{num(detail.r_multiple)} R</span></div>
                 <div className="kv-row"><span className="kv-label">MFE / MAE</span><span className="kv-value mono">{num(detail.mfe_r ?? 0)} R / {num(detail.mae_r ?? 0)} R</span></div>
                 <div className="kv-row"><span className="kv-label">Drawdown abierto</span><span className="kv-value mono neg">{money(-(detail.open_drawdown ?? 0))}</span></div>
                 <div className="kv-row"><span className="kv-label">Modo</span><span className="kv-value">{detail.mode === 'paper' ? 'Paper' : detail.mode}</span></div>
@@ -246,6 +366,60 @@ export default function HistoryPage() {
             <div>
               <div className="section-title">Motivo de salida</div>
               <p style={{ margin: 0, fontSize: 11.5, color: '#9aa9bd' }}>{exitReasonLabel(detail.exit_reason)} ({detail.exit_reason})</p>
+            </div>
+            <div>
+              <div className="section-title">Diario</div>
+              <div className="vstack" style={{ gap: 8 }}>
+                <div className="field">
+                  <label htmlFor="journal-notes">Notas</label>
+                  <textarea
+                    id="journal-notes"
+                    className="input"
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Qué pasó y qué harías distinto"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="journal-tags">Etiquetas</label>
+                  <input
+                    id="journal-tags"
+                    className="input"
+                    value={tagsText}
+                    onChange={(e) => setTagsText(e.target.value)}
+                    placeholder="error, noticia, salida temprana"
+                  />
+                  <span className="hint">Separa las etiquetas con comas.</span>
+                </div>
+                <div className="field">
+                  <label htmlFor="journal-screenshot">Captura (ruta o URL)</label>
+                  <input
+                    id="journal-screenshot"
+                    className="input"
+                    value={screenshot}
+                    onChange={(e) => setScreenshot(e.target.value)}
+                    placeholder="https://... o capturas/operacion.png"
+                  />
+                </div>
+                {detail.screenshot && (
+                  <div className="card-sub">
+                    Captura actual:{' '}
+                    {/^https?:\/\//i.test(detail.screenshot) || detail.screenshot.startsWith('/') ? (
+                      <a href={detail.screenshot} target="_blank" rel="noreferrer">{detail.screenshot}</a>
+                    ) : (
+                      detail.screenshot
+                    )}
+                  </div>
+                )}
+                {saveError && <div className="banner danger">{saveError}</div>}
+                <div className="hstack" style={{ justifyContent: 'space-between' }}>
+                  <span className="card-sub">{saved ? 'Diario guardado.' : ''}</span>
+                  <button className="btn primary" disabled={saving} onClick={saveJournal}>
+                    {saving ? 'Guardando…' : 'Guardar diario'}
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="card-sub">ID {detail.id} · señal {String((detail.meta as any)?.signal_id || '—')}</div>
           </>

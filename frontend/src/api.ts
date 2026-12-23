@@ -1,8 +1,11 @@
 import type {
   BacktestResult,
+  JournalUpdate,
   OHLC,
   PresetCatalogResponse,
   PresetComparisonResponse,
+  Trade,
+  WeeklyReview,
 } from './types';
 
 const BASE = '/api';
@@ -48,6 +51,14 @@ export const api = {
     });
     return request<any>(`/trades?${qs.toString()}`);
   },
+  trade: (id: string) => request<Trade>(`/trades/${encodeURIComponent(id)}`),
+  updateJournal: (id: string, patch: JournalUpdate) =>
+    request<Trade>(`/trades/${encodeURIComponent(id)}/journal`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  weeklyReview: (weekOf?: string) =>
+    request<WeeklyReview>(`/journal/weekly${weekOf ? `?week_of=${encodeURIComponent(weekOf)}` : ''}`),
   events: (level?: string, limit = 200) =>
     request<any>(`/events?level=${encodeURIComponent(level || 'all')}&limit=${limit}`),
   stats: (period?: string) => request<any>(`/stats${period ? `?period=${period}` : ''}`),

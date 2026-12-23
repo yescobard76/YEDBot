@@ -96,7 +96,11 @@ def test_migrates_v1_database_with_backtests(tmp_path: Path) -> None:
         # La migración es aditiva: no toca el esquema ni las filas v1.
         assert _columns(store._conn, "backtests") == legacy_backtests_columns
         for table in BASE_TABLES:
-            assert _rows(store._conn, table) == legacy[table], table
+            after = _rows(store._conn, table)
+            if table == "trades" and legacy[table]:
+                columns = list(legacy[table][0])
+                after = [{column: row[column] for column in columns} for row in after]
+            assert after == legacy[table], table
 
         run_columns = _columns(store._conn, "backtest_runs")
         assert "hypothesis_id" not in run_columns
@@ -202,7 +206,7 @@ def test_migration_creates_pre_migration_backup(tmp_path: Path) -> None:
     finally:
         store.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v5-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v6-*.db"))
     assert len(backups) == 1, backups
 
     with closing(sqlite3.connect(backups[0])) as backup:
@@ -265,7 +269,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
 
         assert [row[0] for row in store._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5]
+        )] == [1, 2, 3, 4, 5, 6]
         assert "backtest_ledger_outbox" in _tables(store._conn)
         assert {"ledger_event_id", "ledger_event_sha256"} <= _columns(
             store._conn, "backtest_ledger_outbox"
@@ -315,7 +319,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
     finally:
         store.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v5-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v6-*.db"))
     assert len(backups) == 1, backups
     with closing(sqlite3.connect(backups[0])) as backup:
         assert V2_TABLES <= _tables(backup)
@@ -367,7 +371,7 @@ def test_migrates_v4_outbox_to_v5_preserving_the_existing_row(tmp_path: Path) ->
         assert row["ledger_event_sha256"] is None
         assert [item[0] for item in store._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5]
+        )] == [1, 2, 3, 4, 5, 6]
     finally:
         store.close()
 

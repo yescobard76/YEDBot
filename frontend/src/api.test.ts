@@ -88,4 +88,31 @@ describe('api client', () => {
   it('builds the websocket url from the current page', () => {
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
   });
+
+  it('sends journal updates and reads the weekly review', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'trade-1' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.trade('trade-1');
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/trades/trade-1', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    await api.updateJournal('trade-1', { notes: 'ok', tags: ['error'], screenshot: '' });
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/trades/trade-1/journal', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'ok', tags: ['error'], screenshot: '' }),
+    });
+
+    await api.weeklyReview('2026-12-23');
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/journal/weekly?week_of=2026-12-23', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    await api.weeklyReview();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/journal/weekly', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
 });

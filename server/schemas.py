@@ -210,6 +210,37 @@ class Trade(BaseModel):
     contract: str | None = None
     expiry: str | None = None
     meta: dict[str, Any] | None = None
+    notes: str = ""
+    tags: list[str] = Field(default_factory=list)
+    screenshot: str = ""
+
+
+class JournalUpdate(BaseModel):
+    notes: str | None = None
+    tags: list[str] | str | None = None
+    screenshot: str | None = None
+
+
+class RHistogramBucket(BaseModel):
+    label: str
+    count: int
+
+
+class WeeklyReview(BaseModel):
+    week_start: str
+    week_end: str
+    trades: int
+    wins: int
+    losses: int
+    breakeven: int
+    win_rate: float
+    expectancy: float
+    expectancy_r: float
+    profit_factor: float | None
+    net_profit: float
+    max_drawdown: float
+    max_drawdown_pct: float
+    r_histogram: list[RHistogramBucket]
 
 
 class EquityPoint(BaseModel):

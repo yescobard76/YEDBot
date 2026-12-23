@@ -163,6 +163,37 @@ export interface Trade {
   contract?: string;
   expiry?: string | null;
   meta?: Record<string, unknown>;
+  notes?: string;
+  tags?: string[];
+  screenshot?: string;
+}
+
+export interface JournalUpdate {
+  notes?: string | null;
+  tags?: string[] | string | null;
+  screenshot?: string | null;
+}
+
+export interface RHistogramBucket {
+  label: string;
+  count: number;
+}
+
+export interface WeeklyReview {
+  week_start: string;
+  week_end: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  breakeven: number;
+  win_rate: number;
+  expectancy: number;
+  expectancy_r: number;
+  profit_factor: number | null;
+  net_profit: number;
+  max_drawdown: number;
+  max_drawdown_pct: number;
+  r_histogram: RHistogramBucket[];
 }
 
 export interface EquityPoint {
