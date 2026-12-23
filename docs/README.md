@@ -11,6 +11,7 @@ Index of the documents in this folder. Most of them are in Spanish.
 - [AJUSTES_FRECUENCIA_SL.md](AJUSTES_FRECUENCIA_SL.md) — frequency and stop-loss settings.
 - [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — auto-push hook.
 - [BOT_TRADING_PROMPT_BASE.md](BOT_TRADING_PROMPT_BASE.md) — base technical prompt.
+- [OPS.md](OPS.md) — health check, watchdog, database backup and alerts.
 
 ## Forward
 
