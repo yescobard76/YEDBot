@@ -48,6 +48,13 @@ export interface NotifyTestResult {
   error: string | null;
 }
 
+export interface BackupRestoreResult {
+  ok: boolean;
+  message: string;
+  files: string[];
+  backup_path: string | null;
+}
+
 const BASE = '/api';
 
 export class AuthError extends Error {
@@ -114,6 +121,47 @@ async function download(path: string): Promise<Blob> {
   return await res.blob();
 }
 
+async function errorMessage(res: Response): Promise<string> {
+  let message = `Error ${res.status}`;
+  try {
+    const body = await res.json();
+    message = body?.detail || message;
+  } catch {
+    /* respuesta no JSON */
+  }
+  return typeof message === 'string' ? message : JSON.stringify(message);
+}
+
+async function downloadWithName(path: string): Promise<{ blob: Blob; filename: string }> {
+  const auth = getAuth();
+  const headers: Record<string, string> = {};
+  if (auth) headers.Authorization = authHeader(auth);
+  const res = await fetch(`${BASE}${path}`, { headers });
+  if (!res.ok) {
+    const text = await errorMessage(res);
+    if (res.status === 401) throw new AuthError(text);
+    throw new Error(text);
+  }
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  return { blob: await res.blob(), filename: match?.[1] || 'yedbot-backup.zip' };
+}
+
+async function upload<T>(path: string, file: File): Promise<T> {
+  const auth = getAuth();
+  const headers: Record<string, string> = {};
+  if (auth) headers.Authorization = authHeader(auth);
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(`${BASE}${path}`, { method: 'POST', headers, body: form });
+  if (!res.ok) {
+    const text = await errorMessage(res);
+    if (res.status === 401) throw new AuthError(text);
+    throw new Error(text);
+  }
+  return (await res.json()) as T;
+}
+
 function queryString(params: Record<string, string | number>): string {
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
@@ -160,6 +208,8 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   testNotify: () => request<NotifyTestResult>('/notify/test', { method: 'POST' }),
+  downloadBackup: () => downloadWithName('/backup/download'),
+  restoreBackup: (file: File) => upload<BackupRestoreResult>('/backup/restore', file),
   emergency: (reason: string, closePositions: boolean) =>
     request<any>('/emergency', {
       method: 'POST',

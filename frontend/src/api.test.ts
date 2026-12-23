@@ -277,6 +277,59 @@ describe('api auth', () => {
     await expect(api.health()).rejects.toMatchObject({ name: 'AuthError', status: 401 });
   });
 
+  it('downloads the backup zip with its filename', async () => {
+    setAuth(null);
+    const blob = new Blob(['zip']);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        'Content-Disposition': 'attachment; filename="yedbot-backup-20261223-0745.zip"',
+      }),
+      blob: async () => blob,
+    } as unknown as Response);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await api.downloadBackup();
+
+    expect(result.blob).toBe(blob);
+    expect(result.filename).toBe('yedbot-backup-20261223-0745.zip');
+    expect(fetchMock).toHaveBeenCalledWith('/api/backup/download', { headers: {} });
+  });
+
+  it('uploads the backup zip as multipart', async () => {
+    setAuth(null);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ ok: true, message: 'Copia restaurada.', files: ['config.json'], backup_path: null }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['zip'], 'copia.zip', { type: 'application/zip' });
+
+    const result = await api.restoreBackup(file);
+
+    expect(result.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/backup/restore');
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({});
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get('file')).toBe(file);
+  });
+
+  it('uses the detail message when a backup restore is rejected', async () => {
+    setAuth(null);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ detail: 'El archivo no es un ZIP válido.' }, false, 400)),
+    );
+
+    await expect(api.restoreBackup(new File(['x'], 'copia.zip'))).rejects.toThrow(
+      'El archivo no es un ZIP válido.',
+    );
+  });
+
   it('downloads CSV exports with auth', async () => {
     setAuth({ kind: 'token', token: 'tok' });
     const blob = new Blob(['a,b']);
