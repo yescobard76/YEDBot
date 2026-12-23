@@ -424,6 +424,7 @@ export interface BrokerDisconnectResponse {
 export interface Snapshot {
   server_time: number;
   status: 'running' | 'paused' | 'stopped';
+  has_run?: boolean;
   mode: 'paper' | 'live';
   instrument: string;
   reference_symbol: string;

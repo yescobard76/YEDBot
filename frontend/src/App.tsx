@@ -5,6 +5,7 @@ import ShortcutsHelp, { shortcutsForMode } from './components/ShortcutsHelp';
 import { AlertToasts } from './alerts';
 import { useApp } from './store';
 import { BASIC_PAGES, useUIMode } from './mode';
+import { NAVIGATE_EVENT, type NavigationTarget } from './navigation';
 import { Icon } from './icons';
 import { Loading } from './components/ui';
 import LoginScreen from './components/LoginScreen';
@@ -67,7 +68,7 @@ export default function App() {
   const [page, setPage] = useState<PageKey>('inicio');
   const [helpOpen, setHelpOpen] = useState(false);
   const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
-  const { mode } = useUIMode();
+  const { mode, setMode } = useUIMode();
 
   // Al pasar a Básico, si la página actual es solo de avanzado, volvemos al inicio.
   useEffect(() => {
@@ -75,6 +76,17 @@ export default function App() {
       setPage('inicio');
     }
   }, [mode, page]);
+
+  useEffect(() => {
+    const onNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<NavigationTarget>).detail;
+      if (!detail?.page) return;
+      if (detail.mode) setMode(detail.mode);
+      setPage(detail.page);
+    };
+    window.addEventListener(NAVIGATE_EVENT, onNavigate);
+    return () => window.removeEventListener(NAVIGATE_EVENT, onNavigate);
+  }, [setMode]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

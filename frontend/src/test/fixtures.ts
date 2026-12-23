@@ -197,6 +197,7 @@ export function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
   return {
     server_time: 1_700_200_000,
     status: 'running',
+    has_run: true,
     mode: 'paper',
     instrument: 'MNQ',
     reference_symbol: 'NQ',

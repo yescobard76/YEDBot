@@ -28,6 +28,7 @@ vi.mock('../mode', () => ({
 
 describe('InicioBasico', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     mocks.state.snap = makeSnapshot({ status: 'stopped' });
     mocks.state.act.mockClear();
     mocks.setMode.mockClear();
@@ -142,5 +143,39 @@ describe('InicioBasico', () => {
     expect(
       screen.getByText('Coloca stop y objetivo (1 vez el riesgo) y cierra la posición al final de la sesión.'),
     ).toBeInTheDocument();
+  });
+
+  it('shows the first steps card with real pending state', () => {
+    const base = makeSnapshot();
+    mocks.state.snap = makeSnapshot({
+      status: 'stopped',
+      has_run: false,
+      data: { ...base.data, kind: 'simulated', label: 'REPLAY SIMULADO', quality: 'simulated' },
+      session: { ...base.session, date: null },
+      stats: makeStats(),
+      recent_trades: [],
+    });
+    render(<InicioBasico />);
+
+    expect(screen.getByText('Primeros pasos')).toBeInTheDocument();
+    expect(screen.getByText('0 de 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Elegir datos' })).toBeInTheDocument();
+  });
+
+  it('focuses the start button from the first steps card', () => {
+    const base = makeSnapshot();
+    mocks.state.snap = makeSnapshot({
+      status: 'stopped',
+      has_run: false,
+      data: { ...base.data, kind: 'simulated' },
+      session: { ...base.session, date: null },
+      stats: makeStats(),
+      recent_trades: [],
+    });
+    render(<InicioBasico />);
+
+    const start = screen.getByRole('button', { name: /Empezar/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Ir al bot' }));
+    expect(start).toHaveFocus();
   });
 });

@@ -4,6 +4,7 @@ import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
 import BrokerCard from '../components/BrokerCard';
 import NotifyCard from '../components/NotifyCard';
 import { Icon } from '../icons';
+import { takePendingSection } from '../navigation';
 import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
 
@@ -97,7 +98,7 @@ function Select({
 export default function ConfigPage() {
   const { snap, act } = useApp();
   const [settings, setSettings] = useState<any>(null);
-  const [tab, setTab] = useState<Tab>('estrategia');
+  const [tab, setTab] = useState<Tab>(() => (takePendingSection() === 'avanzado' ? 'avanzado' : 'estrategia'));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
