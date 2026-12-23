@@ -99,6 +99,14 @@ error del motor:
 La preferencia se guarda en el navegador. Funciona igual en modo Básico y en modo
 Avanzado. Solo avisa de cambios nuevos: al abrir la página no repite alertas viejas.
 
+### Alertas de precio
+
+En **Gráfico** (modo Avanzado) y en **Operaciones** (modo Básico) hay una tarjeta
+**Alertas de precio**. Elige si el NQ sube o baja, escribe el precio y una nota
+opcional. Cuando el precio llega al nivel, salta el aviso (en pantalla, notificación y
+sonido) y la alerta queda marcada como **Tocada**; puedes **Re-armarla** o eliminarla.
+Se guardan en el navegador.
+
 También hay alertas externas por Telegram o ntfy desde el servidor. Se configuran en
 **Configuración → Avanzado → Notificaciones** (con botón **Probar**) o con las variables
 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` o `NTFY_URL`. Más detalle en

@@ -1,0 +1,166 @@
+.card.card {
+  border-color: rgba(63, 140, 255, 0.2);
+  background:
+    radial-gradient(360px 120px at 100% 0%, rgba(63, 140, 255, 0.07), transparent 70%),
+    var(--card-bg);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.label {
+  font-size: 10px;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.row :global(.segmented) {
+  display: flex;
+  width: 100%;
+}
+
+.row :global(.seg-btn) {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.message {
+  margin-top: 0;
+}
+
+.submit {
+  width: 100%;
+}
+
+.list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-2);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.item:hover {
+  border-color: var(--line);
+}
+
+.hit {
+  border-color: rgba(243, 168, 59, 0.35);
+  background: rgba(243, 168, 59, 0.06);
+}
+
+.arrow {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.up {
+  color: var(--green-text);
+  background: var(--green-dim);
+  border-color: rgba(24, 195, 126, 0.28);
+}
+
+.down {
+  color: var(--red-text);
+  background: var(--red-dim);
+  border-color: rgba(246, 70, 93, 0.3);
+}
+
+.copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.headline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-width: 0;
+}
+
+.level {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.1px;
+  color: var(--text);
+}
+
+.dirText {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.note {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.rearm {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.empty {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.empty svg {
+  flex: none;
+  color: var(--blue);
+}
+
+@media (max-width: 380px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

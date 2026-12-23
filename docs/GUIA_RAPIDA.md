@@ -224,6 +224,9 @@ El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle e
 - **Tema:** selector **Auto / Claro / Oscuro** en la barra superior.
 - **Alertas:** botón **Alertas** (la campana) para avisos en pantalla, notificación del
   navegador y sonido.
+- **Alertas de precio:** en **Gráfico** (Avanzado) u **Operaciones** (Básico) agrega un
+  nivel (sube o baja) con nota opcional. Al llegar, avisa con aviso en pantalla,
+  notificación y sonido; queda **Tocada** y puedes re-armarla o eliminarla.
 - **Exportar:** en **Historial** (modo Avanzado) están **Exportar CSV** y **Exportar
   informe**.
 - **Diario:** cada operación cerrada tiene notas, etiquetas y captura.

@@ -5,6 +5,7 @@ import { useUIMode } from '../mode';
 import { Card, Metric, Pill } from '../components/ui';
 import BrokerCard from '../components/BrokerCard';
 import PositionCalculatorCard from '../components/PositionCalculatorCard';
+import PriceAlertsCard from '../components/PriceAlertsCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 import { useI18n } from '../i18n';
@@ -133,6 +134,8 @@ export default function OperacionesBasico() {
       <BrokerCard />
 
       <PositionCalculatorCard snap={snap} />
+
+      <PriceAlertsCard />
 
       <Card
         title={t('Últimas operaciones cerradas')}

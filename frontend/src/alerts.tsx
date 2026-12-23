@@ -23,6 +23,7 @@ interface AlertsContextValue {
   permission: AlertPermission;
   alerts: TradeAlert[];
   dismissAlert: (id: string) => void;
+  notify: (alert: TradeAlert) => void;
 }
 
 const defaultContext: AlertsContextValue = {
@@ -31,6 +32,7 @@ const defaultContext: AlertsContextValue = {
   permission: 'unsupported',
   alerts: [],
   dismissAlert: () => undefined,
+  notify: () => undefined,
 };
 
 const AlertsContext = createContext<AlertsContextValue>(defaultContext);
@@ -62,6 +64,23 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
       setAlerts((prev) => prev.filter((alert) => alert.id !== id));
     },
     [clearTimer],
+  );
+
+  const notify = useCallback(
+    (alert: TradeAlert) => {
+      setAlerts((prev) => {
+        const next = prev.filter((item) => item.id !== alert.id);
+        next.push(alert);
+        return next.slice(-MAX_VISIBLE);
+      });
+      showBrowserNotification(alert);
+      playAlertSound(alert.sound);
+      clearTimer(alert.id);
+      const ms = alert.kind === 'emergency' || alert.kind === 'error' ? URGENT_DISMISS_MS : DISMISS_MS;
+      const timer = window.setTimeout(() => dismissAlert(alert.id), ms);
+      timersRef.current.set(alert.id, timer);
+    },
+    [clearTimer, dismissAlert],
   );
 
   useEffect(() => {
@@ -114,8 +133,8 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ enabled, setEnabled, permission, alerts, dismissAlert }),
-    [enabled, setEnabled, permission, alerts, dismissAlert],
+    () => ({ enabled, setEnabled, permission, alerts, dismissAlert, notify }),
+    [enabled, setEnabled, permission, alerts, dismissAlert, notify],
   );
 
   return <AlertsContext.Provider value={value}>{children}</AlertsContext.Provider>;
@@ -161,6 +180,7 @@ const ALERT_ICON: Record<AlertKind, IconName> = {
   target: 'check',
   emergency: 'shield',
   error: 'alert',
+  price: 'bell',
 };
 
 export function AlertToasts() {
