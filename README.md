@@ -33,8 +33,9 @@ CSV histórico en `data/bars.csv` que **no viene en el repo**. Tienes dos opcion
   `$env:YED_ALLOW_SIMULATED="1"; python run.py`), ve a **Configuración → Avanzado**,
   elige `Replay simulado (demo)` y guarda. Luego pulsa **Empezar** (si aparece
   **Reanudar**, pulsa una vez y vuelve a pulsar **Empezar**).
-- **Historia real:** consigue un CSV de MNQ, NQ y ES, valídalo y cárgalo. Formato y
-  reglas en [docs/PROVEEDORES.md](docs/PROVEEDORES.md).
+- **Historia real:** consigue un CSV de MNQ, NQ y ES, valídalo
+  (`python -m server.market.csv_data ruta.csv` o **Configuración → Avanzado → Validar CSV**)
+  y cárgalo. Formato y reglas en [docs/PROVEEDORES.md](docs/PROVEEDORES.md).
 
 Sin CSV ni `YED_ALLOW_SIMULATED=1`, el motor rechaza el arranque. No se inventan datos.
 
