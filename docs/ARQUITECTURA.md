@@ -27,7 +27,7 @@
 │  ┌───────────────────────────────┐   ┌───────────────────────────▼─────────┐  │
 │  │ EventHub (colas por cliente)  │   │ Store SQLite (WAL)                  │  │
 │  └───────────────────────────────┘   │ trades · events · equity · kv        │  │
-│                                      │ backtests                          │  │
+│                                      │ backtest_runs · backtest_results     │  │
 │                                      └────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -62,7 +62,16 @@ backtest use exactamente las mismas reglas.
 | **Ejecución paper sustituible** | `arm / on_bar / close / cancel_all` es una interfaz estrecha; `server/broker.py` define `Broker`, `SimulatedBroker` y la reconciliación para un adaptador real. |
 | **Configuración validada en servidor** | El cliente nunca impone parámetros inválidos; los cambios sensibles se bloquean con posición abierta. |
 
-## 4. Contrato del snapshot
+## 4. Módulos de apoyo
+
+| Módulo | Qué hace |
+|---|---|
+| `server/security.py` | Login por token o usuario/clave, bloqueo de `Host`/`Origin`, cabeceras de seguridad y redacción de tokens en logs. Ver [`SEGURIDAD.md`](SEGURIDAD.md). |
+| `server/broker.py` | Interfaz `Broker`, `SimulatedBroker` determinista y reconciliación de órdenes y posiciones. El adaptador real todavía no está conectado a la API ni al loop. |
+| `frontend/src/theme.tsx` | Tema claro, oscuro o automático (`data-theme`), guardado en `localStorage`. |
+| `frontend/src/report.ts` | Informe HTML autocontenido con métricas, curva de equity en SVG, configuración y tabla de operaciones. Ver [`INFORME.md`](INFORME.md). |
+
+## 5. Contrato del snapshot
 
 El WebSocket envía `{type: "snapshot", data: {...}}` en cada vela y
 `{type: "event", data: {...}}` al registrar un evento. El snapshot incluye:
@@ -77,7 +86,7 @@ El WebSocket envía `{type: "snapshot", data: {...}}` en cada vela y
 La UI nunca calcula señales ni P&L de verdad: solo presenta y agrega visualmente velas para
 las temporalidades del gráfico.
 
-## 5. Persistencia
+## 6. Persistencia
 
 | Tabla | Contenido |
 |---|---|
@@ -85,12 +94,16 @@ las temporalidades del gráfico.
 | `events` | Log con nivel, categoría, mensaje y metadatos (máx. 5.000 filas). |
 | `equity` | Puntos de equidad tras cada cierre. |
 | `kv` | Estado del motor y posición abierta para recuperación tras reinicio. |
-| `backtests` | Resultado completo, métricas y diagnósticos (incluido el informe de velas ambiguas). |
+| `backtests` | Tabla histórica congelada: se conserva por compatibilidad y no se escribe en instalaciones nuevas. |
+| `backtest_runs` | Una fila por corrida de backtest (individual, variantes o presets): etiqueta, fuente de datos, dataset, hashes de config/código, días, sesiones, conteo de resultados, resultado principal, resumen y clave de idempotencia. |
+| `backtest_results` | Un resultado por corrida (variante o preset): métricas, payload, vínculo con el dataset y hashes de config/código. |
+| `backtest_ledger_outbox` | Cola transaccional para registrar corridas con `hypothesis_id` en el ledger JSONL; si falla la escritura, queda pendiente para reintentar. |
+| `schema_migrations` | Versión del esquema aplicada por `server/migrations.py`. |
 
 La restauración reconstruye la equidad desde las operaciones reales; no se guarda un saldo
 inventado. Los brackets SL/TP se reconstruyen desde la posición guardada.
 
-## 6. Riesgo y seguridad operativa
+## 7. Riesgo y seguridad operativa
 
 - Una señal se identifica por `fecha + dirección + breakout_ts`; se ejecuta una sola vez.
 - No se permite una segunda entrada con posición abierta u orden pendiente.
@@ -99,10 +112,11 @@ inventado. Los brackets SL/TP se reconstruyen desde la posición guardada.
 - LIVE exige tres condiciones y aun así se rechaza si el adaptador no está implementado.
 - Los errores de feed se registran y se reintenta la conexión; nunca se ocultan.
 
-## 7. Extensiones previstas
+## 8. Extensiones previstas
 
 1. Adaptador real de datos (`MarketFeed`) para Tradovate/IBKR/Rithmic.
-2. Adaptador real de ejecución (la interfaz `Broker`, `SimulatedBroker` y la reconciliación ya están en `server/broker.py`; falta conectar un broker real).
+2. Adaptador real de ejecución (la interfaz `Broker`, `SimulatedBroker` y la reconciliación ya están en `server/broker.py`; falta conectar un broker real a la API y al loop).
 3. Migración de `Store` a PostgreSQL manteniendo la interfaz.
 4. Walk-forward automático con ventanas de entrenamiento/validación/prueba.
-5. Exportación de métricas (las alertas externas ya están en [`OPS.md`](OPS.md)).
+
+El informe HTML ya está implementado en `frontend/src/report.ts` (ver [`INFORME.md`](INFORME.md)) y las alertas externas en [`OPS.md`](OPS.md).

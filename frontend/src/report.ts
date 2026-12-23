@@ -29,23 +29,33 @@ export function escapeHtml(value: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
+function tradeDateRange(trades: Trade[]): { from: number; to: number } | null {
+  let from = Infinity;
+  let to = -Infinity;
+  for (const trade of trades) {
+    if (Number.isFinite(trade.entry_ts)) from = Math.min(from, trade.entry_ts);
+    if (Number.isFinite(trade.exit_ts)) to = Math.max(to, trade.exit_ts);
+  }
+  return Number.isFinite(from) && Number.isFinite(to) ? { from, to } : null;
+}
+
 export function reportDateRange(
   trades: Trade[],
   stats: Stats,
+  totalTrades?: number,
 ): { from: number | null; to: number | null } {
-  if (trades.length) {
-    let from = Infinity;
-    let to = -Infinity;
-    for (const trade of trades) {
-      if (Number.isFinite(trade.entry_ts)) from = Math.min(from, trade.entry_ts);
-      if (Number.isFinite(trade.exit_ts)) to = Math.max(to, trade.exit_ts);
-    }
-    if (Number.isFinite(from) && Number.isFinite(to)) return { from, to };
+  const total = totalTrades ?? trades.length;
+  const truncated = total > trades.length;
+  if (!truncated) {
+    const fromTrades = tradeDateRange(trades);
+    if (fromTrades) return fromTrades;
   }
   const curve = stats.equity_curve || [];
   if (curve.length > 1) {
     return { from: curve[0].ts, to: curve[curve.length - 1].ts };
   }
+  const fallback = tradeDateRange(trades);
+  if (fallback) return fallback;
   return { from: null, to: null };
 }
 
@@ -382,7 +392,7 @@ export function buildReportHtml(input: ReportInput): string {
       data?.kind === 'simulated' ||
       data?.kind === 'synthetic',
   );
-  const range = reportDateRange(trades, stats);
+  const range = reportDateRange(trades, stats, totalTrades);
   const rangeText =
     range.from !== null && range.to !== null
       ? `${dateTimeET(range.from).slice(0, 10)} → ${dateTimeET(range.to).slice(0, 10)} (ET)`

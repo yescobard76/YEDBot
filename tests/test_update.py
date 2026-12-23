@@ -172,6 +172,44 @@ def test_dirty_files_filters_only_runtime_config() -> None:
     assert update._dirty_files(output) == ["server/api.py", "otro.txt"]
 
 
+def test_dirty_files_parses_quoted_paths_and_renames() -> None:
+    output = (
+        ' M "carpeta con espacios/archivo.py"\n'
+        'R  "viejo nombre.py" -> "nuevo nombre.py"\n'
+        ' M "data/config.json"\n'
+        '?? "otro archivo.txt"\n'
+    )
+    assert update._dirty_files(output) == [
+        "carpeta con espacios/archivo.py",
+        "viejo nombre.py",
+        "nuevo nombre.py",
+        "otro archivo.txt",
+    ]
+
+
+def test_dirty_files_unescapes_git_quoted_paths() -> None:
+    output = ' M "caf\\303\\251.txt"\n M "a\\tb.txt"\n M "comillas\\"raras.txt"\n'
+    assert update._dirty_files(output) == ["café.txt", "a\tb.txt", 'comillas"raras.txt']
+
+
+def test_dirty_files_rename_keeps_ignored_path_out() -> None:
+    output = "R  data/config.json -> data/config2.json\n"
+    assert update._dirty_files(output) == ["data/config2.json"]
+
+
+def test_run_git_keeps_leading_space_of_status_output(monkeypatch, tmp_path) -> None:
+    repo = make_repo(tmp_path)
+
+    def fake_run(*args, **kwargs):
+        return SimpleNamespace(returncode=0, stdout=" M data/config.json\n", stderr="")
+
+    monkeypatch.setattr(update.subprocess, "run", fake_run)
+    code, out, _ = update._run_git(["status", "--porcelain"], repo)
+    assert code == 0
+    assert out == " M data/config.json"
+    assert update._dirty_files(out) == []
+
+
 def test_check_blocks_apply_on_other_branch(tmp_path, monkeypatch) -> None:
     repo = make_repo(tmp_path)
     run, _, _ = fake_git(branch="feature")

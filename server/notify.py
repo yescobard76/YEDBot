@@ -10,8 +10,10 @@ import json
 import os
 import sys
 import threading
+import time
 import urllib.request
-from datetime import date
+
+from .timeutil import et_date_str
 
 TIMEOUT_SECONDS = 5
 _last_daily_loss_day: str | None = None
@@ -122,7 +124,7 @@ def event(level: str, category: str, message: str) -> None:
             return
         kind, text, priority = formatted
         if kind == "daily_loss":
-            today = date.today().isoformat()
+            today = et_date_str(int(time.time()))
             if _last_daily_loss_day == today:
                 return
             _last_daily_loss_day = today

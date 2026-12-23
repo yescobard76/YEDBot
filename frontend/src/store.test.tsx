@@ -48,10 +48,19 @@ function Probe() {
   const { snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast, authRequired, login, logout } =
     useApp();
   const [loginResult, setLoginResult] = React.useState('');
+  const previousEvents = React.useRef(events);
+  const [eventUpdates, setEventUpdates] = React.useState(0);
+  React.useEffect(() => {
+    if (previousEvents.current !== events) {
+      previousEvents.current = events;
+      setEventUpdates((count) => count + 1);
+    }
+  }, [events]);
   return (
     <div>
       <span data-testid="status">{snap ? snap.status : 'none'}</span>
       <span data-testid="events">{events.map((e) => e.id).join(',')}</span>
+      <span data-testid="event-updates">{eventUpdates}</span>
       <span data-testid="bars">{chartHistory.length}</span>
       <span data-testid="ws">{wsState}</span>
       <span data-testid="error">{error || ''}</span>
@@ -118,6 +127,29 @@ describe('AppProvider', () => {
 
     reactAct(() => FakeWebSocket.instances[0].emit({ type: 'event', data: makeEvent({ id: 3 }) }));
     expect(screen.getByTestId('events')).toHaveTextContent('3,2,1');
+  });
+
+  it('keeps the events array when a snapshot repeats known events', async () => {
+    renderStore();
+    await waitFor(() => expect(screen.getByTestId('events')).toHaveTextContent('1'));
+    await waitFor(() => expect(screen.getByTestId('event-updates')).toHaveTextContent('1'));
+
+    reactAct(() =>
+      FakeWebSocket.instances[0].emit({
+        type: 'snapshot',
+        data: makeSnapshot({ events: [makeEvent({ id: 1 })] }),
+      }),
+    );
+    expect(screen.getByTestId('event-updates')).toHaveTextContent('1');
+
+    reactAct(() =>
+      FakeWebSocket.instances[0].emit({
+        type: 'snapshot',
+        data: makeSnapshot({ events: [makeEvent({ id: 2 }), makeEvent({ id: 1 })] }),
+      }),
+    );
+    expect(screen.getByTestId('events')).toHaveTextContent('2,1');
+    expect(screen.getByTestId('event-updates')).toHaveTextContent('2');
   });
 
   it('shows a toast for successful and failed actions', async () => {

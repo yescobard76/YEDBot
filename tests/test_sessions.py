@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 
 from server.config import Settings
+from server.market.feed import SimulatedFeed
 from server.market.sessions import early_close_time, is_market_holiday, is_trading_day
 from server.market.synthetic import build_session
 from server.strategy.orb import build_opening_range
-from server.timeutil import timestamp_for
+from server.timeutil import et_date, timestamp_for
 
 
 def test_weekends_are_not_trading_days():
@@ -48,6 +50,33 @@ def test_cme_early_close_calendar_uses_et_close_times():
     # Un feriado no es una sesión acortada.
     assert early_close_time(date(2025, 11, 27)) is None
     assert early_close_time(date(2025, 12, 25)) is None
+
+
+def test_simulated_feed_skips_market_holidays():
+    settings = Settings()
+    settings.feed.start_date = "2025-07-04"  # viernes feriado (Independencia)
+    settings.feed.replay_speed = 1000
+    feed = SimulatedFeed(settings)
+
+    tick = asyncio.run(feed.next_tick())
+
+    assert tick is not None
+    assert et_date(tick.ts) == date(2025, 7, 7)
+
+
+def test_simulated_feed_loop_skips_market_holidays():
+    settings = Settings()
+    settings.feed.start_date = "2025-07-03"
+    settings.feed.replay_speed = 1000
+    settings.feed.loop_sessions = True
+    feed = SimulatedFeed(settings)
+    feed._load_day(date(2025, 7, 3))
+    feed.index = len(feed.bars["NQ"])
+
+    tick = asyncio.run(feed.next_tick())
+
+    assert tick is not None
+    assert et_date(tick.ts) == date(2025, 7, 7)
 
 
 def test_opening_range_needs_all_60_minutes():
