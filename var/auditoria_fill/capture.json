@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-12-14T00:10:39.297895+00:00",
+  "db_path": "profiles/live_8765/yedbot.db",
+  "db_snapshot_sha": "361f19b48cc9b656b5f8ab989bf3787fdcbfee65676a5e67d8337b275d4d5db8",
+  "db_snapshot_bytes": 884736,
+  "api": {
+    "url": "http://127.0.0.1:8765",
+    "reachable": true,
+    "status": "running",
+    "mode": "paper",
+    "instrument": "MNQ",
+    "fill_model": "signal_price",
+    "feed": "data/real/bars_mnq_nq_es_1m_2023_2026.csv",
+    "config_sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+    "session": "2025-03-28"
+  },
+  "config_sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+  "data_sha256": "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
+}

@@ -1,0 +1,32 @@
+--- a/server/engine.py
++++ b/server/engine.py
+@@ -324,6 +324,7 @@
+         self.last_tick_ts = nq_bar.ts
+         self._last_received_wall = time.time()
+ 
++        self._cancel_pending_at_session_close(mnq_bar)
+         self.execution.on_bar(mnq_bar)
+         self._persist_new_trades()
+ 
+@@ -335,6 +336,7 @@
+         self._broadcast()
+ 
+     def _new_session(self, day, first_bar: Bar) -> None:
++        self.execution.cancel_all("Cambio de sesión")
+         if self.execution.position:
+             entry_day = et_date(self.execution.position.entry_ts, self.settings.orb.timezone)
+             # Un replay puede rebobinar a una sesión anterior a la entrada.
+@@ -456,6 +458,13 @@
+                 f"({trade.r_multiple:+.2f} R) · {trade.exit_reason}",
+                 {"trade_id": trade.id},
+             )
++
++    def _cancel_pending_at_session_close(self, bar: Bar) -> None:
++        rcfg = self.settings.risk
++        if not rcfg.close_at_session_end:
++            return
++        if et_hm(bar.ts, self.settings.orb.timezone) >= rcfg.session_close_time:
++            self.execution.cancel_all("Cierre de sesión")
+ 
+     def _session_guard(self, bar: Bar) -> None:
+         rcfg = self.settings.risk

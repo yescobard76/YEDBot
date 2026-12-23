@@ -6,7 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data/real/bars_mnq_nq_es_1m_2023_2026.csv"
 sys.path.insert(0, str(ROOT / "var/entrada_limite"))
 
 import measure_entrada_limite as m  # noqa: E402
@@ -66,6 +69,10 @@ def test_one_r_qty() -> None:
     assert abs(risk - 400.0) < 1e-9
 
 
+@pytest.mark.skipif(
+    not DATA.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 def test_integration_verifier() -> None:
     result = subprocess.run(
         [sys.executable, "var/entrada_limite/verify_entrada_limite.py"],

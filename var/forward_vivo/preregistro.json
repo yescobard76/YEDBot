@@ -1,0 +1,61 @@
+{
+  "schema": "forward-gate-orb-mnq-20261213",
+  "status": "SEALED_NOT_APPLIED",
+  "sealed_at_utc": "2026-12-14T02:15:00Z",
+  "cutoff_wall_utc": "2026-12-14T02:10:00Z",
+  "line": "YED ORB+SMT MNQ",
+  "mode": "paper",
+  "requires": {
+    "fill_patch": "var/arreglo_fill/next_open.patch",
+    "guard_patch": "var/arreglo_fill/pending_guard.patch",
+    "config_sha256_after_fill": "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c",
+    "legacy_rowid_max": 254,
+    "legacy_config_sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+    "note": "La compuerta solo se abre cuando el fill next_open y el guard estén aplicados y el 8765 se haya reiniciado."
+  },
+  "selection": {
+    "new_trade": "rowid > legacy_rowid_max AND meta.config_sha256 == bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c",
+    "exclude": [
+      "fila con meta.config_sha256 == 7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+      "fila con rowid <= 254"
+    ],
+    "entry_ts_filter": false,
+    "entry_ts_filter_reason": "El replay puede reutilizar fechas históricas; el corte es por inserción y config, no por entry_ts."
+  },
+  "sample": {
+    "minimum_new_ops": 40,
+    "rate_source": "244 operaciones paper del snapshot; 2023-01-11 a 2025-06-25; 29,43 meses",
+    "expected_ops_per_month": 8.29,
+    "expected_ops_per_month_rounded": 8.3,
+    "expected_ops_at_look": 49.8,
+    "single_look_at_utc": "2027-06-14T23:59:59Z",
+    "one_look_only": true,
+    "intermediate_looks": false
+  },
+  "score": {
+    "filters": "ninguno; sin hora, volatilidad, bloqueos ni selección de señales",
+    "pf": "PF neto USD = suma de pnl positivo / abs(suma de pnl negativo)",
+    "pf_zero_loss": "Si no hay pérdidas y el neto es >0, PF = infinito y cumple el umbral de PF; los costes dobles se evalúan igual.",
+    "pf_r": "PF neto R con r_multiple o pnl/risk_amount",
+    "double_costs": "pnl_double = pnl - fees; se restan otra vez todas las comisiones",
+    "metrics": [
+      "ops nuevas",
+      "neto USD",
+      "PF USD",
+      "neto R",
+      "PF R",
+      "DD R",
+      "R medio"
+    ]
+  },
+  "outcomes": {
+    "PASS": "n >= 40 AND PF USD >= 1.335 AND PF USD con costes dobles >= 1.10",
+    "CLOSE": "n >= 40 AND PF USD <= 1.00; cerrar sin parches",
+    "WATCH": "n >= 40 AND no PASS AND no CLOSE; no se aprueba, no se rescata",
+    "NO_CONCLUYENTE": "n < 40 en la única mirada; no hay PASS ni CLOSE, no se prorroga con la misma muestra"
+  },
+  "no_more_tests": {
+    "decision": "No se prueban más filtros sobre esta muestra.",
+    "reopen": "Solo con datos nuevos o una idea distinta, con preregistro nuevo. Nunca un rescate sobre esta muestra."
+  }
+}

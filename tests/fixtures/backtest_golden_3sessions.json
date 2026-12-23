@@ -7,7 +7,7 @@
   "dataset": {
     "path": "tests/fixtures/bars_mnq_nq_es_1m_3sessions.csv",
     "file_name": "bars_mnq_nq_es_1m_3sessions.csv",
-    "file_hash": "5346075eb64300fc198ea7acae50237cc0f86b339fd27856d973da1032d4001b",
+    "file_hash": "cd5823283e625648cbd34a743542ed8ed3705149facca952222e6155e206c084",
     "series_id": "b4b2a12a65e5687d5ae258bdd8f3a084ac4d9828e7707dca4f5ac2e7515aef94",
     "row_count": 3285,
     "common_bars": 1095,

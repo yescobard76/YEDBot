@@ -1,0 +1,11 @@
+--- a/profiles/live_8765/config.json
++++ b/profiles/live_8765/config.json
+@@ -67,7 +67,7 @@
+     "point_value": 2.0,
+     "slippage_ticks": 1,
+     "commission_per_contract_side": 0.62,
+-    "fill_model": "signal_price",
++    "fill_model": "next_open",
+     "simulate_partial_fills": false,
+     "partial_fill_ratio": 0.6,
+     "max_slippage_ticks": 4

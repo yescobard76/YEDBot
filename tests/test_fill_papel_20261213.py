@@ -7,6 +7,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "var/auditoria_fill/verify_fill_papel.py"
 
@@ -21,17 +23,26 @@ def load_verify():
 
 
 verify = load_verify()
+needs_data = pytest.mark.skipif(
+    not verify.DATA.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 
 
 def test_snapshot_sellado():
-    assert verify.sha256(verify.CONFIG) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
-    assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
+    assert verify.sha256(verify.CONFIG) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
     rows = verify.load_rows()
     assert len(rows) == 235
     assert all(row["mode"] == "paper" for row in rows)
-    assert all(row["meta_obj"]["config_sha256"] == verify.EXPECTED_CONFIG for row in rows)
+    assert all(row["meta_obj"]["config_sha256"] == verify.SNAPSHOT_CONFIG for row in rows)
 
 
+@needs_data
+def test_data_hash_matches():
+    assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
+
+
+@needs_data
 def test_emparejamiento_empirico():
     rows = verify.load_rows()
     got = verify.measure(rows, verify.load_bars())
@@ -45,6 +56,7 @@ def test_emparejamiento_empirico():
     assert got["trigger_before_entry"] == 235
 
 
+@needs_data
 def test_economia_del_fill():
     rows = verify.load_rows()
     got = verify.measure(rows, verify.load_bars())
@@ -67,6 +79,7 @@ def test_ruta_compartida_en_el_informe():
     assert "fill_model=signal_price" in text
 
 
+@needs_data
 def test_informe_y_verificador():
     payload = json.loads(verify.RESULT.read_text(encoding="utf-8"))
     rows = verify.load_rows()

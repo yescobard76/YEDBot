@@ -26,6 +26,11 @@ from var.live_feed.bridge import build_server  # noqa: E402
 from var.live_feed.feed_core import BarError, BarStore, normalize_bar  # noqa: E402
 
 DB = ROOT / "profiles" / "live_8765" / "yedbot.db"
+DATA_FILE = ROOT / "data" / "real" / "bars_mnq_nq_es_1m_2023_2026.csv"
+needs_data = pytest.mark.skipif(
+    not DATA_FILE.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 
 
 def bar(**overrides):
@@ -139,6 +144,7 @@ def test_store_reloads_journal_without_duplicating(tmp_path):
     assert len(journal.read_text(encoding="utf-8").splitlines()) == 1
 
 
+@needs_data
 def test_shadow_primes_last_session_and_does_not_repeat_signals(tmp_path):
     """Reiniciar la sombra recupera la sesión y no duplica la señal."""
     from var.live_feed.parity_check import load_day
@@ -193,6 +199,10 @@ def test_bridge_does_not_retry_poison_bars(tmp_path):
         server.server_close()
 
 
+@pytest.mark.skipif(
+    not (DATA_FILE.is_file() and DB.is_file()),
+    reason="needs local real market data and live DB (data/real, profiles/live_8765/yedbot.db)",
+)
 def test_shadow_parity_matches_replay_without_writing_db(tmp_path):
     before = os.stat(DB).st_mtime_ns
     report_path = tmp_path / "parity.json"

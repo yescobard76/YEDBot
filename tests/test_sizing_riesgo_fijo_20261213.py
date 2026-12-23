@@ -31,7 +31,7 @@ def load_module():
 
 def test_prereg_and_config_hashes():
     assert sha(PRE) == "8bd21514e5ec18c31d92729900a4db6e6bba8d27ddfad0822aff82cdf963cdeb"
-    assert sha(CONFIG) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+    assert sha(CONFIG) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
 
 
 def test_fixed_risk_formula_boundaries():
@@ -128,8 +128,31 @@ def test_fill_budget_is_1r_not_effective_signal_risk():
 
 
 def test_fill_zero_only_when_fill_exceeds_1r():
-    # Stop de 80 ticks (400 USD). El fill lo amplía a 81 ticks (405): no cabe.
+    # Con el flag apagado se conserva la cantidad de la señal aunque el fill
+    # amplíe el riesgo efectivo por encima de 1R.
     engine, _ = _fill_signal(qty=1, entry=20_000.0, stop=19_980.0, risk=400.0)
+    assert engine.position is not None
+    assert engine.position.qty == 1
+    assert engine.position.risk_amount == 405.0
+    assert engine.size_at_fill_zero == []
+
+    # Con size_at_fill el presupuesto es 1% de la equity (250 USD): 81 ticks
+    # x 5 USD = 405 USD no caben y la entrada se cancela.
+    settings = apply_settings(
+        Settings(),
+        {
+            "execution": {"tick_size": 0.25, "tick_value": 5.0, "slippage_ticks": 1},
+            "risk": {"size_at_fill": True},
+        },
+    )
+    sig = Signal(
+        id="sig-1", ts=0, direction="long", entry_price=20_000.0, stop=19_980.0,
+        target=20_040.0, qty=1, risk_amount=400.0, signal_type="ORB",
+        entry_reason="test", reference_level=20_000.0, breakout_level=20_000.0,
+    )
+    engine = ExecutionEngine(settings, mode="paper", equity_source=lambda: 25_000.0)
+    engine.arm(sig)
+    engine.on_bar(Bar(60, 20_000.0, 20_010.0, 19_990.0, 20_000.0))
     assert engine.position is None
     assert len(engine.size_at_fill_zero) == 1
     assert engine.size_at_fill_zero[0]["stop_ticks_fill"] == 81.0

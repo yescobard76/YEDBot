@@ -1,0 +1,47 @@
+{
+  "schema": "guard-pending-entry-sanity-20261213",
+  "snapshot": {
+    "path": "var/repuntuar_papel/trades_papel_20261213.csv",
+    "sha256": "82591a24b1469bd8c6e13176739fa67d3d9e0c0aa0d2cf09aa757cdc84aa0587",
+    "rows": 244
+  },
+  "timezone": "America/New_York",
+  "window": {
+    "trade_window": "09:00-15:45",
+    "rth": "09:30-16:00",
+    "session_close": "15:55"
+  },
+  "counts": {
+    "n": 244,
+    "cross_day": 0,
+    "entry_at_or_after_1555": 0,
+    "outside_trade_window": 0,
+    "outside_rth": 0,
+    "delayed_gt_5m": 51,
+    "delayed_gt_15m": 34
+  },
+  "percent": {
+    "delayed_gt_5m": 20.9,
+    "outside_trade_window": 0.0,
+    "outside_rth": 0.0
+  },
+  "delay_sec": {
+    "min": 120,
+    "median": 120,
+    "max": 11520
+  },
+  "entry_et": {
+    "first": "10:19",
+    "last": "15:42"
+  },
+  "missing_trigger_ts": 0,
+  "pending_entry_at_close": {
+    "observable_in_book": 0,
+    "method": "La DB no persiste pending_entry. De las 244 operaciones cerradas, 0 tienen entrada en otro día o a/después de las 15:55 ET; por eso ninguna pudo llenarse al open siguiente en este libro. Las señales armadas y nunca llenadas no están en el libro y no se pueden contar."
+  },
+  "touched_by_session_edge": {
+    "count": 0,
+    "pct": 0.0,
+    "note": "Cruce de día o entrada a/después del cierre de sesión."
+  }
+}

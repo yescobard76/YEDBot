@@ -41,6 +41,15 @@ SNAPSHOT = ARTIFACTS / "FASE0_RETR30_SNAPSHOT.json"
 ARMS = ("L", "R")
 DIFF_PATH = "strategy.or_retracement_pct"
 FEED_PATH = "data/forward/RETR30-2029-12-03-A/capture/bars_forward.csv"
+ARTIFACTS_READY = (
+    MANIFEST.exists()
+    and SNAPSHOT.exists()
+    and all((ARTIFACTS / "profiles" / arm / "config.json").exists() for arm in ARMS)
+)
+NEEDS_ARTIFACTS = pytest.mark.skipif(
+    not ARTIFACTS_READY,
+    reason="phase 0 artifacts are local only; run scripts/prepare_retr30_fase0.py",
+)
 
 
 def _sha(path: Path) -> str:
@@ -162,6 +171,7 @@ def _signal(*, ts: int = 1_000) -> Signal:
     )
 
 
+@NEEDS_ARTIFACTS
 def test_profiles_match_manifest_and_differ_in_one_key() -> None:
     manifest = _manifest()
     payloads = {arm: _profile_payload(arm) for arm in ARMS}
@@ -193,6 +203,7 @@ def test_profiles_match_manifest_and_differ_in_one_key() -> None:
         assert settings.strategy.tp_rr == 2.0
 
 
+@NEEDS_ARTIFACTS
 def test_snapshot_freezes_code_configs_and_guards() -> None:
     manifest = _manifest()
     snapshot = _snapshot()
@@ -235,6 +246,7 @@ def test_snapshot_freezes_code_configs_and_guards() -> None:
     assert not (ROOT / FEED_PATH).exists()
 
 
+@NEEDS_ARTIFACTS
 def test_next_open_fills_only_on_a_later_bar_open() -> None:
     settings = Settings.model_validate(_profile_payload("L"))
     assert settings.execution.fill_model == "next_open"
@@ -342,6 +354,7 @@ def test_no_fill_session_has_zero_net_and_keeps_its_signal_id() -> None:
     assert "L-2" not in {row.signal_id for row in trades["L"]}
 
 
+@NEEDS_ARTIFACTS
 @pytest.mark.parametrize("mutate, expected", SNAPSHOT_TAMPER_CASES)
 def test_verifier_rejects_tampered_snapshot(
     tmp_path: Path,
@@ -358,6 +371,7 @@ def test_verifier_rejects_tampered_snapshot(
     assert any(expected in error for error in report["errors"]), report["errors"]
 
 
+@NEEDS_ARTIFACTS
 def test_verifier_rejects_missing_or_extra_guard(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

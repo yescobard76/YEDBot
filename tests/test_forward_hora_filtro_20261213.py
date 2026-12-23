@@ -15,7 +15,7 @@ SEAL = ROOT / "var/forward_hora_filtro/PREREG_SHA256.txt"
 CONFIG = ROOT / "profiles/live_8765/config.json"
 ET = ZoneInfo("America/New_York")
 CHICAGO = ZoneInfo("America/Chicago")
-CONFIG_SHA = "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+CONFIG_SHA = "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
 
 
 def sha(path: Path) -> str:

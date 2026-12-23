@@ -1,0 +1,138 @@
+{
+  "schema": "fill-papel-vs-backtest-20261213",
+  "generated_at": "2026-12-14T01:10:02.548758+00:00",
+  "capture": {
+    "generated_at": "2026-12-14T00:10:39.297895+00:00",
+    "db_path": "profiles/live_8765/yedbot.db",
+    "db_snapshot_sha": "361f19b48cc9b656b5f8ab989bf3787fdcbfee65676a5e67d8337b275d4d5db8",
+    "db_snapshot_bytes": 884736,
+    "api": {
+      "url": "http://127.0.0.1:8765",
+      "reachable": true,
+      "status": "running",
+      "mode": "paper",
+      "instrument": "MNQ",
+      "fill_model": "signal_price",
+      "feed": "data/real/bars_mnq_nq_es_1m_2023_2026.csv",
+      "config_sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+      "session": "2025-03-28"
+    },
+    "config_sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+    "data_sha256": "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
+  },
+  "db_snapshot_sha": "361f19b48cc9b656b5f8ab989bf3787fdcbfee65676a5e67d8337b275d4d5db8",
+  "inputs": {
+    "config": {
+      "path": "profiles/live_8765/config.json",
+      "sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+    },
+    "data": {
+      "path": "data/real/bars_mnq_nq_es_1m_2023_2026.csv",
+      "sha256": "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
+    },
+    "snapshot": {
+      "path": "var/auditoria_fill/trades_papel_20261213.csv",
+      "sha256": "4b01b3c9d27cbb3df5abaee3f4275f76139bea004ea9dfed6af2154aea8603e7"
+    },
+    "prior": {
+      "path": "var/entrada_viva/resultados.json",
+      "sha256": "ba6b9af55a37530c8b2467b53407cfd79149ba2056f0c56860a47c93a2560c5a"
+    }
+  },
+  "api": {
+    "url": "http://127.0.0.1:8765",
+    "reachable": true,
+    "status": "running",
+    "mode": "paper",
+    "instrument": "MNQ",
+    "fill_model": "signal_price",
+    "feed": "data/real/bars_mnq_nq_es_1m_2023_2026.csv",
+    "config_sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514",
+    "session": "2025-06-10"
+  },
+  "result": {
+    "ops": 235,
+    "bars": 358155,
+    "missing_bars": 0,
+    "signal_only": 231,
+    "next_only": 0,
+    "both": 4,
+    "neither": 0,
+    "signal_matches": 235,
+    "next_matches": 4,
+    "trigger_before_entry": 235,
+    "paper_net": 14445.62,
+    "next_net": -284.88,
+    "delta": 14730.5,
+    "per_op": 62.68,
+    "paper_pf_usd": 1.2277,
+    "next_pf_usd": 0.9959,
+    "paper_pf_r": 1.2159,
+    "next_pf_r": 0.9866,
+    "entry_adv_mean": 62.68,
+    "entry_adv_median": 26.0,
+    "entry_adv_total": 14730.5,
+    "entry_adv_better": 159,
+    "entry_adv_worse": 72,
+    "entry_adv_equal": 4,
+    "ticks_mean": 19.88,
+    "ticks_median": 10.0,
+    "evidence": [
+      {
+        "signal_id": "2023-01-11-long-1673450100",
+        "direction": "long",
+        "qty": 3,
+        "entry_ts": 1673451480,
+        "actual": 15039.25,
+        "signal_fill": 15039.25,
+        "next_open_fill": 15028.25,
+        "raw_open": 15028.0,
+        "signal_entry": 15039.0
+      },
+      {
+        "signal_id": "2023-01-17-long-1673967600",
+        "direction": "long",
+        "qty": 4,
+        "entry_ts": 1673976720,
+        "actual": 15288.75,
+        "signal_fill": 15288.75,
+        "next_open_fill": 15301.5,
+        "raw_open": 15301.25,
+        "signal_entry": 15288.55
+      },
+      {
+        "signal_id": "2023-01-19-short-1674143100",
+        "direction": "short",
+        "qty": 2,
+        "entry_ts": 1674144720,
+        "actual": 15067.75,
+        "signal_fill": 15067.75,
+        "next_open_fill": 15060.0,
+        "raw_open": 15060.25,
+        "signal_entry": 15068.0
+      },
+      {
+        "signal_id": "2023-01-26-short-1674747900",
+        "direction": "short",
+        "qty": 4,
+        "entry_ts": 1674752640,
+        "actual": 15677.0,
+        "signal_fill": 15677.0,
+        "next_open_fill": 15676.25,
+        "raw_open": 15676.5,
+        "signal_entry": 15677.25
+      }
+    ]
+  },
+  "prior": {
+    "live_ops": 297,
+    "literal_ops": 298,
+    "live_pf_r": 0.9693,
+    "literal_pf_r": 1.1941,
+    "live_net": -881.44,
+    "literal_net": 12599.16,
+    "delta": 13480.6,
+    "delta_per_op": 45.24
+  },
+  "check": "Comando: python -m pytest tests/test_fill_papel_20261213.py -q · Resultado: 5 passed (detalle en var/auditoria_fill/pytest.log) · Verificador independiente: 235/235 signal_price; 4/235 next_open; 0 solo next_open; 0 sin coincidencia."
+}

@@ -1,0 +1,3 @@
+Comando: python -m pytest tests/test_repuntuar_papel_20261213.py -q
+Resultado: 5 passed (detalle en var/repuntuar_papel/pytest.log)
+Verificador independiente: 244 operaciones; 244 cierres contables; 0 barras ausentes; 0 cruces de día; 0 huecos de entrada.

@@ -17,6 +17,11 @@ from server.validation import REPORT_PATH, load_forward_validation
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER_PATH = ROOT / "reports" / "backtest" / "build_forward_validation.py"
+DATASET = ROOT / "data" / "real" / "bars_mnq_nq_es_1m.csv"
+needs_dataset = pytest.mark.skipif(
+    not DATASET.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m.csv)",
+)
 
 
 def _builder():
@@ -139,6 +144,7 @@ def test_manual_contract_limit_matches_the_current_config() -> None:
     )
 
 
+@needs_dataset
 def test_report_reads_contract_limit_from_effective_config(generated_report, tmp_path) -> None:
     config = json.loads((ROOT / "data" / "config.json").read_text(encoding="utf-8"))
     config["risk"]["max_contracts"] = 11
@@ -158,6 +164,7 @@ def test_report_reads_contract_limit_from_effective_config(generated_report, tmp
     assert _sha(ROOT / "data" / "config.json") == protected_before
 
 
+@needs_dataset
 def test_report_marks_contract_limit_as_not_recorded_without_config(generated_report) -> None:
     report, md = generated_report(ROOT / "missing-manual-config.json")
     contract = report["manual_8765"]["contract_limit"]
@@ -175,7 +182,6 @@ def test_sources_and_profiles_match_the_report_hashes() -> None:
     assert integrity["protocol_v1_2_lock"] == _sha(ROOT / "docs" / "protocolo_backtest.lock.json")
     assert integrity["profiles_p2_freq"] == _sha(ROOT / "profiles" / "p2_freq" / "config.json")
     assert integrity["profiles_backtest_real"] == _sha(ROOT / "profiles" / "backtest_real" / "config.json")
-    assert integrity["dataset_development"] == _sha(ROOT / "data" / "real" / "bars_mnq_nq_es_1m.csv")
     assert integrity["live_vs_original_source"] == _sha(
         ROOT / "reports" / "backtest" / "live_vs_original_mission.json"
     )
@@ -185,6 +191,12 @@ def test_sources_and_profiles_match_the_report_hashes() -> None:
     assert integrity["config_changed"] is False
     assert integrity["holdout_bars_read"] is False
     assert integrity["forward_csv_exists"] is False
+
+
+@needs_dataset
+def test_dataset_development_hash_matches_the_report() -> None:
+    report = load_forward_validation()
+    assert report["integrity"]["dataset_development"] == _sha(DATASET)
 
 
 def test_forward_preregistration_lock_matches_protocol_and_is_sealed() -> None:

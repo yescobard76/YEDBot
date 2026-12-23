@@ -511,6 +511,47 @@ class SnapshotChart(BaseModel):
     smt: SmtInfo | None
 
 
+class HistoricalSeriesRow(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    key: Literal["bruto", "neto", "neto_doble"]
+    label: str
+    trades: int
+    net_profit: float
+    profit_factor: float | None
+    win_rate: float
+    wins: int
+    losses: int
+
+
+class HistoricalSeriesBreakdown(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    bruto: float
+    commission: float
+    slippage: float
+    entry_price: float
+    neto: float
+    neto_doble: float
+
+
+class HistoricalSeries(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    commission_per_contract_side: float
+    slippage_ticks: int
+    series: list[HistoricalSeriesRow]
+    breakdown: HistoricalSeriesBreakdown
+
+
+class PaperCurrent(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    config_sha256: str | None
+    trades: int
+    stats: Stats
+
+
 class Snapshot(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -529,7 +570,7 @@ class Snapshot(BaseModel):
     orders: list[Order]
     risk: SnapshotRisk
     stats: Stats
-    historical_series: dict[str, Any]
+    historical_series: HistoricalSeries
     day_stats: Stats
     recent_trades: list[Trade]
     ambiguous_bars: SnapshotAmbiguous
@@ -537,6 +578,8 @@ class Snapshot(BaseModel):
     chart: SnapshotChart
     config: dict[str, Any]
     settings: dict[str, Any]
+    config_sha256: str | None
+    paper_current: PaperCurrent
 
 
 class TradesResponse(BaseModel):

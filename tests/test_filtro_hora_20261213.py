@@ -8,6 +8,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "var/filtro_hora/verify_filtro_hora.py"
 
@@ -22,6 +24,10 @@ def load_verify():
 
 
 verify = load_verify()
+needs_data = pytest.mark.skipif(
+    not (verify.DATA.is_file() and verify.BARS.is_file()),
+    reason="needs local real market data (data/real and var/tp2_vs_tp3/bars_usadas.csv)",
+)
 
 
 def test_preregistro_sellado():
@@ -30,10 +36,14 @@ def test_preregistro_sellado():
 
 def test_hashes_de_entrada():
     assert verify.sha256(verify.SOURCE) == "5edd272ad7f33bcb9f2cdbaf59714d626a5a43c2f9562362c343263c56b388d6"
-    assert verify.sha256(verify.BARS) == "4f38f52778999642f7ff1766be716da6674a2155f7f97fb1b5632406fc2db192"
     assert verify.sha256(verify.SCAN) == "9a6fad3ff20a4517df5fe126881fe4274c630bb30fa5cfc29ff2b1c750dda6ce"
+    assert verify.sha256(verify.LIVE) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
+
+
+@needs_data
+def test_bars_and_data_hashes():
+    assert verify.sha256(verify.BARS) == "4f38f52778999642f7ff1766be716da6674a2155f7f97fb1b5632406fc2db192"
     assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
-    assert verify.sha256(verify.LIVE) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
 
 
 def test_split_y_variantes():
@@ -70,5 +80,6 @@ def test_seleccion_y_puerta():
     assert payload["split"]["gap"]["ops"] == 2
 
 
+@needs_data
 def test_verificador_independiente_completo():
     assert verify.main() == 0

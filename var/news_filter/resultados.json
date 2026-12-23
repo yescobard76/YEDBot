@@ -1,0 +1,242 @@
+{
+  "schema": "news-filter-20261213-v1",
+  "generated_at": "2026-12-13T21:33:04.975149+00:00",
+  "seals": {
+    "prereg": {
+      "path": "var/news_filter/PREREGISTRO_NEWS_FILTER_20261213.md",
+      "sha256": "80daec37c1d1211a635cce1e65159fc5447f7602fc3e01a0ff739f883bc04d04"
+    },
+    "calendar": {
+      "path": "var/news_filter/news_calendar_2023_2026.csv",
+      "sha256": "816707280c1872fb4f060c3d3fa1dd76419928aa80a5b499799aa1041c8aa477"
+    },
+    "trades": {
+      "path": "var/tp2_vs_tp3/trades_por_brazo.csv",
+      "sha256": "5edd272ad7f33bcb9f2cdbaf59714d626a5a43c2f9562362c343263c56b388d6"
+    }
+  },
+  "range": {
+    "start": "2023-01-10",
+    "end": "2026-06-30"
+  },
+  "rules": {
+    "quarantine_before_min": 15,
+    "quarantine_after_min": 30,
+    "window_et": [
+      "09:30",
+      "15:55"
+    ],
+    "timestamp": "entry_ts",
+    "max_share_to_propose": 0.15,
+    "decision_rule": "mejores si PF USD y R medio son mayores; peores si ambos menores; si no, iguales"
+  },
+  "calendar_rows": 1201,
+  "weeks_total": 183,
+  "weeks_ok": 180,
+  "calendar_gaps": [
+    {
+      "week_start": "2024-12-29",
+      "status": "gap",
+      "months": "2024-12, 2025-01"
+    },
+    {
+      "week_start": "2025-03-02",
+      "status": "gap",
+      "months": "2025-03"
+    },
+    {
+      "week_start": "2026-01-04",
+      "status": "gap",
+      "months": "2026-01"
+    }
+  ],
+  "total_ops": 298,
+  "critical_days_in_calendar": 186,
+  "critical_days_with_trades": 72,
+  "groups": {
+    "baseline": {
+      "ops": 298,
+      "wins": 121,
+      "losses": 177,
+      "pf_usd": 1.0226,
+      "pf_r": 0.9694,
+      "net_usd": 1641.3,
+      "net_r": -5.1861,
+      "dd_r": 20.9885,
+      "avg_r": -0.0174,
+      "gross_profit_usd": 74263.98,
+      "gross_loss_usd": 72622.68
+    },
+    "critical_day": {
+      "ops": 72,
+      "wins": 27,
+      "losses": 45,
+      "pf_usd": 0.924,
+      "pf_r": 0.8972,
+      "net_usd": -1546.3,
+      "net_r": -4.7105,
+      "dd_r": 9.887,
+      "avg_r": -0.0654,
+      "gross_profit_usd": 18795.78,
+      "gross_loss_usd": 20342.08
+    },
+    "rest_day": {
+      "ops": 226,
+      "wins": 94,
+      "losses": 132,
+      "pf_usd": 1.061,
+      "pf_r": 0.9961,
+      "net_usd": 3187.6,
+      "net_r": -0.4757,
+      "dd_r": 16.213,
+      "avg_r": -0.0021,
+      "gross_profit_usd": 55468.2,
+      "gross_loss_usd": 52280.6
+    },
+    "quarantine": {
+      "ops": 9,
+      "wins": 5,
+      "losses": 4,
+      "pf_usd": 1.891,
+      "pf_r": 2.1415,
+      "net_usd": 1856.84,
+      "net_r": 4.681,
+      "dd_r": 3.0654,
+      "avg_r": 0.5201,
+      "gross_profit_usd": 3940.82,
+      "gross_loss_usd": 2083.98
+    },
+    "outside_quarantine": {
+      "ops": 289,
+      "wins": 116,
+      "losses": 173,
+      "pf_usd": 0.9969,
+      "pf_r": 0.9404,
+      "net_usd": -215.54,
+      "net_r": -9.8671,
+      "dd_r": 20.1323,
+      "avg_r": -0.0341,
+      "gross_profit_usd": 70323.16,
+      "gross_loss_usd": 70538.7
+    }
+  },
+  "lost": {
+    "block_day": {
+      "ops": 72,
+      "share": 0.2416
+    },
+    "quarantine": {
+      "ops": 9,
+      "share": 0.0302
+    },
+    "both": {
+      "ops": 75,
+      "share": 0.2517
+    },
+    "overlap": {
+      "ops": 6
+    }
+  },
+  "verdict": "peores",
+  "verdict_reason": "los dias con evento critico quedan por debajo del resto en PF neto y en R medio",
+  "recommendation": "no activar: los días macro son peores y el filtro solo cuesta muestra",
+  "checks": {
+    "fixed_time_ok": 290,
+    "fixed_time_total": 290,
+    "fomc_ok": 84,
+    "fomc_total": 84,
+    "timeless_rows": 3,
+    "timeless_detail": [
+      "2025-11-13 CPI m/m",
+      "2025-11-13 CPI y/y",
+      "2025-11-13 Core CPI m/m"
+    ],
+    "pce_10am_dates": [
+      "2024-11-27",
+      "2025-04-30",
+      "2025-12-05",
+      "2026-01-22"
+    ],
+    "cpi_utc": [
+      "12:30",
+      "13:30"
+    ],
+    "verdict": "OK"
+  },
+  "critical_by_year": {
+    "2023": {
+      "CPI": 12,
+      "NFP": 12,
+      "FOMC_DECISION": 8,
+      "FOMC_MINUTES": 8,
+      "PCE": 12,
+      "POWELL_TESTIMONY": 4
+    },
+    "2024": {
+      "CPI": 12,
+      "NFP": 12,
+      "FOMC_DECISION": 8,
+      "FOMC_MINUTES": 8,
+      "PCE": 12,
+      "POWELL_TESTIMONY": 4
+    },
+    "2025": {
+      "CPI": 12,
+      "NFP": 10,
+      "FOMC_DECISION": 8,
+      "FOMC_MINUTES": 9,
+      "PCE": 10,
+      "POWELL_TESTIMONY": 4
+    },
+    "2026": {
+      "CPI": 6,
+      "NFP": 5,
+      "FOMC_DECISION": 4,
+      "FOMC_MINUTES": 3,
+      "PCE": 7,
+      "POWELL_TESTIMONY": 0
+    }
+  },
+  "dst_table": [
+    {
+      "date": "2023-03-12",
+      "from": "EST",
+      "to": "EDT"
+    },
+    {
+      "date": "2023-11-05",
+      "from": "EDT",
+      "to": "EST"
+    },
+    {
+      "date": "2024-03-10",
+      "from": "EST",
+      "to": "EDT"
+    },
+    {
+      "date": "2024-11-03",
+      "from": "EDT",
+      "to": "EST"
+    },
+    {
+      "date": "2025-03-09",
+      "from": "EST",
+      "to": "EDT"
+    },
+    {
+      "date": "2025-11-02",
+      "from": "EDT",
+      "to": "EST"
+    },
+    {
+      "date": "2026-03-08",
+      "from": "EST",
+      "to": "EDT"
+    },
+    {
+      "date": "2026-11-01",
+      "from": "EDT",
+      "to": "EST"
+    }
+  ]
+}

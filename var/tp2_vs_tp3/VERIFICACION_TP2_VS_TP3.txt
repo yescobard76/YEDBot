@@ -1,0 +1,37 @@
+Verificación independiente — TP3 vs TP2 vs TP3,5
+
+Preregistro: b2da581abfbbf7242d0a39de858f3aa442d9f4779cb7848ee93ccb906d5d95be
+Datos: 871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87
+Config: 7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514
+Operaciones verificadas: 894 (298 por brazo)
+
+CHEQUEOS:
+pre-registro sellado b2da581abfbbf7242d0a39de858f3aa442d9f4779cb7848ee93ccb906d5d95be
+hash de datos
+hash de config
+barras=358155 filas=894 scan=298
+tres brazos presentes
+TP3 y scan con 298 operaciones
+cohorte idéntico en 298 señales
+reconstrucción exacta de 894 operaciones
+TP3 reproduce el scan en 298 operaciones
+tp3/full: métricas reconstruidas
+tp3/full_2x: métricas reconstruidas
+tp3/2023: métricas reconstruidas
+tp3/2024: métricas reconstruidas
+tp3/2025: métricas reconstruidas
+tp3/2026: métricas reconstruidas
+tp2/full: métricas reconstruidas
+tp2/full_2x: métricas reconstruidas
+tp2/2023: métricas reconstruidas
+tp2/2024: métricas reconstruidas
+tp2/2025: métricas reconstruidas
+tp2/2026: métricas reconstruidas
+tp35/full: métricas reconstruidas
+tp35/full_2x: métricas reconstruidas
+tp35/2023: métricas reconstruidas
+tp35/2024: métricas reconstruidas
+tp35/2025: métricas reconstruidas
+tp35/2026: métricas reconstruidas
+
+RESULTADO: OK

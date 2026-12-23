@@ -197,24 +197,6 @@ class ExecutionEngine:
                 self._cancel_size_at_fill_zero(sig, bar.ts, price, stop_ticks, equity)
                 return
             qty = qty_fill
-        else:
-            # El sizing de la señal usa el stop de la señal. Si el fill se
-            # aleja, el riesgo efectivo supera el %. Se recorta al presupuesto
-            # de la señal para respetar el riesgo por operación.
-            budget = float(sig.risk_amount) or (
-                sig.qty
-                * abs(sig.entry_price - sig.stop)
-                / self.tick
-                * self.settings.execution.tick_value
-            )
-            per_contract = stop_ticks * self.settings.execution.tick_value
-            max_qty = math.floor(budget / per_contract) if per_contract > 0 else 0
-            qty = min(sig.qty, max_qty)
-            if qty < 1:
-                self._cancel_size_at_fill_zero(
-                    sig, bar.ts, price, stop_ticks, self.current_equity()
-                )
-                return
         # El ratio modela el fill inicial, no cada tranche: el remanente se
         # llena entero para que la posición alcance el tamaño planificado.
         partial = (

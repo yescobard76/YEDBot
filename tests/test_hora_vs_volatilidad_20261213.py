@@ -42,7 +42,7 @@ def row(ts: int, net: float, hour: int, vol: float | None, sid: str | None = Non
 
 def test_prereg_inputs_hashes():
     assert sha(PRE) == "4298cdba0674ac4417bb039d6c627371d1361de9a41d7b531ed6b16df6d873ad"
-    assert sha(CONFIG) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+    assert sha(CONFIG) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
     assert sha(TRADES) == "996920258fc40493ebd368cd44c5dfd00535b2f3e983234d3ff44405e94ec440"
 
 

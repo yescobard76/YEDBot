@@ -8,6 +8,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "var/entrada_viva/verify_entrada_viva.py"
 
@@ -22,13 +24,21 @@ def load_verify():
 
 
 verify = load_verify()
+needs_data = pytest.mark.skipif(
+    not verify.DATA.is_file(),
+    reason="needs local real market data (data/real/bars_mnq_nq_es_1m_2023_2026.csv)",
+)
 
 
 def test_preregistro_y_entradas_selladas():
     assert verify.sha256(verify.PRE) == "4a3f93a65d799676e857b6f66990f6426b059d3c4f5c6a9e4e1f4273e65f557e"
-    assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
-    assert verify.sha256(verify.LIVE) == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+    assert verify.sha256(verify.LIVE) == "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
     assert verify.sha256(verify.REF) == "996920258fc40493ebd368cd44c5dfd00535b2f3e983234d3ff44405e94ec440"
+
+
+@needs_data
+def test_data_hash_matches():
+    assert verify.sha256(verify.DATA) == "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
 
 
 def test_baseline_viva_297():
@@ -68,6 +78,7 @@ def test_auditoria_no_inventa_herencia():
     assert audit["redo_config"] == 1
 
 
+@needs_data
 def test_informe_y_verificador():
     check = verify.check_report()
     assert not check["missing"]

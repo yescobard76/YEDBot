@@ -1,0 +1,6586 @@
+{
+  "schema": "tp2-vs-tp3-20261213-v1",
+  "generated_at": "2026-12-13T17:47:24.377148+00:00",
+  "prereg": {
+    "path": "var/tp2_vs_tp3/PREREGISTRO_TP2_VS_TP3_20261213.md",
+    "sha256": "b2da581abfbbf7242d0a39de858f3aa442d9f4779cb7848ee93ccb906d5d95be"
+  },
+  "inputs": {
+    "data": {
+      "path": "data/real/bars_mnq_nq_es_1m_2023_2026.csv",
+      "sha256": "871ca198d60f60f2a1bcde7e58a8a6d33d2cf95821887a681f609c6519b6ed87"
+    },
+    "config": {
+      "path": "profiles/live_8765/config.json",
+      "sha256": "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
+    },
+    "script": {
+      "path": "var/tp2_vs_tp3/measure_tp2_vs_tp3.py",
+      "sha256": "dc932155aef73d0a138b8475ce86dddc1bb1cdb4e1b69fcf245b31aa0cc803fb"
+    }
+  },
+  "block": {
+    "start": "2023-01-10",
+    "end": "2026-06-30",
+    "sessions": 856,
+    "evaluated_sessions": 856,
+    "rolls": 14,
+    "early_closes": 8,
+    "holdout": false,
+    "h1": false
+  },
+  "rules": {
+    "arms": {
+      "tp3": 3.0,
+      "tp2": 2.0,
+      "tp35": 3.5
+    },
+    "cohort": "entradas de la pasada TP3",
+    "same_entries": true,
+    "isolated_trades": true,
+    "entry": "next_open + 1 tick adverso",
+    "commission_per_contract_side": 0.94,
+    "slippage_ticks": 1,
+    "slippage_ticks_2x": 2,
+    "tick_size": 0.25,
+    "tick_value": 0.5,
+    "point_value": 2.0,
+    "session_close_time": "15:55",
+    "stop_first_ambiguous": true,
+    "pf_gate": 1.335
+  },
+  "summary": {
+    "tp3": {
+      "full": {
+        "ops": 298,
+        "wins": 115,
+        "losses": 183,
+        "win_rate": 38.59,
+        "gross_profit": 82463.92,
+        "gross_loss": 75897.4,
+        "gross_pf": 1.1581,
+        "net": 6566.52,
+        "profit_factor": 1.0865,
+        "avg_r": 0.0264,
+        "max_dd_r": 26.7896,
+        "take_profit": 48,
+        "stop_loss": 164,
+        "session_close": 86,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 132,
+        "reached_15r": 96,
+        "reached_2r": 60,
+        "giveback_1r_count": 132,
+        "giveback_1r_to_loss": 38,
+        "giveback_1r_total_r": 143.3789,
+        "giveback_1r_mean_r": 1.0862,
+        "ambiguous": 0
+      },
+      "full_2x": {
+        "ops": 298,
+        "wins": 115,
+        "losses": 183,
+        "win_rate": 38.59,
+        "gross_profit": 81806.92,
+        "gross_loss": 76960.4,
+        "gross_pf": 1.1581,
+        "net": 4846.52,
+        "profit_factor": 1.063,
+        "avg_r": 0.0127,
+        "max_dd_r": 27.901,
+        "take_profit": 48,
+        "stop_loss": 164,
+        "session_close": 86,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 132,
+        "reached_15r": 96,
+        "reached_2r": 60,
+        "giveback_1r_count": 132,
+        "giveback_1r_to_loss": 38,
+        "giveback_1r_total_r": 145.2316,
+        "giveback_1r_mean_r": 1.1002,
+        "ambiguous": 0
+      },
+      "gross": {
+        "net": 11520.12,
+        "gross_profit": 84396.58,
+        "gross_loss": 72876.46,
+        "profit_factor": 1.1581
+      },
+      "2023": {
+        "ops": 112,
+        "wins": 46,
+        "losses": 66,
+        "win_rate": 41.07,
+        "gross_profit": 31989.98,
+        "gross_loss": 25268.04,
+        "gross_pf": 1.3545,
+        "net": 6721.94,
+        "profit_factor": 1.266,
+        "avg_r": 0.1154,
+        "max_dd_r": 9.2159,
+        "take_profit": 19,
+        "stop_loss": 56,
+        "session_close": 37,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 50,
+        "reached_15r": 36,
+        "reached_2r": 24,
+        "giveback_1r_count": 50,
+        "giveback_1r_to_loss": 14,
+        "giveback_1r_total_r": 54.3381,
+        "giveback_1r_mean_r": 1.0868,
+        "ambiguous": 0
+      },
+      "2024": {
+        "ops": 101,
+        "wins": 35,
+        "losses": 66,
+        "win_rate": 34.65,
+        "gross_profit": 22598.38,
+        "gross_loss": 27845.12,
+        "gross_pf": 0.8693,
+        "net": -5246.74,
+        "profit_factor": 0.8116,
+        "avg_r": -0.1407,
+        "max_dd_r": 26.7896,
+        "take_profit": 13,
+        "stop_loss": 60,
+        "session_close": 28,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 39,
+        "reached_15r": 31,
+        "reached_2r": 17,
+        "giveback_1r_count": 39,
+        "giveback_1r_to_loss": 12,
+        "giveback_1r_total_r": 45.7525,
+        "giveback_1r_mean_r": 1.1731,
+        "ambiguous": 0
+      },
+      "2025": {
+        "ops": 65,
+        "wins": 27,
+        "losses": 38,
+        "win_rate": 41.54,
+        "gross_profit": 22007.58,
+        "gross_loss": 16552.02,
+        "gross_pf": 1.4021,
+        "net": 5455.56,
+        "profit_factor": 1.3296,
+        "avg_r": 0.1711,
+        "max_dd_r": 11.6246,
+        "take_profit": 11,
+        "stop_loss": 35,
+        "session_close": 19,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 35,
+        "reached_15r": 23,
+        "reached_2r": 15,
+        "giveback_1r_count": 35,
+        "giveback_1r_to_loss": 10,
+        "giveback_1r_total_r": 36.3173,
+        "giveback_1r_mean_r": 1.0376,
+        "ambiguous": 0
+      },
+      "2026": {
+        "ops": 20,
+        "wins": 7,
+        "losses": 13,
+        "win_rate": 35.0,
+        "gross_profit": 5867.98,
+        "gross_loss": 6232.22,
+        "gross_pf": 0.994,
+        "net": -364.24,
+        "profit_factor": 0.9416,
+        "avg_r": -0.0985,
+        "max_dd_r": 5.8878,
+        "take_profit": 5,
+        "stop_loss": 13,
+        "session_close": 2,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 8,
+        "reached_15r": 6,
+        "reached_2r": 4,
+        "giveback_1r_count": 8,
+        "giveback_1r_to_loss": 2,
+        "giveback_1r_total_r": 6.971,
+        "giveback_1r_mean_r": 0.8714,
+        "ambiguous": 0
+      }
+    },
+    "tp2": {
+      "full": {
+        "ops": 298,
+        "wins": 121,
+        "losses": 177,
+        "win_rate": 40.6,
+        "gross_profit": 74263.98,
+        "gross_loss": 72622.68,
+        "gross_pf": 1.0946,
+        "net": 1641.3,
+        "profit_factor": 1.0226,
+        "avg_r": -0.0174,
+        "max_dd_r": 20.9885,
+        "take_profit": 84,
+        "stop_loss": 158,
+        "session_close": 56,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 128,
+        "reached_15r": 84,
+        "reached_2r": 36,
+        "giveback_1r_count": 128,
+        "giveback_1r_to_loss": 31,
+        "giveback_1r_total_r": 104.5089,
+        "giveback_1r_mean_r": 0.8165,
+        "ambiguous": 0
+      },
+      "full_2x": {
+        "ops": 298,
+        "wins": 121,
+        "losses": 177,
+        "win_rate": 40.6,
+        "gross_profit": 73558.98,
+        "gross_loss": 73637.68,
+        "gross_pf": 1.0946,
+        "net": -78.7,
+        "profit_factor": 0.9989,
+        "avg_r": -0.0311,
+        "max_dd_r": 23.0085,
+        "take_profit": 84,
+        "stop_loss": 158,
+        "session_close": 56,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 128,
+        "reached_15r": 84,
+        "reached_2r": 36,
+        "giveback_1r_count": 128,
+        "giveback_1r_to_loss": 31,
+        "giveback_1r_total_r": 106.3143,
+        "giveback_1r_mean_r": 0.8306,
+        "ambiguous": 0
+      },
+      "gross": {
+        "net": 6594.9,
+        "gross_profit": 76334.88,
+        "gross_loss": 69739.98,
+        "profit_factor": 1.0946
+      },
+      "2023": {
+        "ops": 112,
+        "wins": 48,
+        "losses": 64,
+        "win_rate": 42.86,
+        "gross_profit": 27731.92,
+        "gross_loss": 24099.26,
+        "gross_pf": 1.2379,
+        "net": 3632.66,
+        "profit_factor": 1.1507,
+        "avg_r": 0.0476,
+        "max_dd_r": 8.9863,
+        "take_profit": 31,
+        "stop_loss": 54,
+        "session_close": 27,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 50,
+        "reached_15r": 31,
+        "reached_2r": 13,
+        "giveback_1r_count": 50,
+        "giveback_1r_to_loss": 11,
+        "giveback_1r_total_r": 42.6528,
+        "giveback_1r_mean_r": 0.8531,
+        "ambiguous": 0
+      },
+      "2024": {
+        "ops": 101,
+        "wins": 37,
+        "losses": 64,
+        "win_rate": 36.63,
+        "gross_profit": 22582.22,
+        "gross_loss": 26303.1,
+        "gross_pf": 0.9222,
+        "net": -3720.88,
+        "profit_factor": 0.8585,
+        "avg_r": -0.1207,
+        "max_dd_r": 18.9704,
+        "take_profit": 25,
+        "stop_loss": 57,
+        "session_close": 19,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 38,
+        "reached_15r": 29,
+        "reached_2r": 9,
+        "giveback_1r_count": 38,
+        "giveback_1r_to_loss": 9,
+        "giveback_1r_total_r": 29.279,
+        "giveback_1r_mean_r": 0.7705,
+        "ambiguous": 0
+      },
+      "2025": {
+        "ops": 65,
+        "wins": 29,
+        "losses": 36,
+        "win_rate": 44.62,
+        "gross_profit": 19731.2,
+        "gross_loss": 15988.1,
+        "gross_pf": 1.3053,
+        "net": 3743.1,
+        "profit_factor": 1.2341,
+        "avg_r": 0.106,
+        "max_dd_r": 11.8304,
+        "take_profit": 21,
+        "stop_loss": 34,
+        "session_close": 10,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 33,
+        "reached_15r": 20,
+        "reached_2r": 12,
+        "giveback_1r_count": 33,
+        "giveback_1r_to_loss": 9,
+        "giveback_1r_total_r": 26.7565,
+        "giveback_1r_mean_r": 0.8108,
+        "ambiguous": 0
+      },
+      "2026": {
+        "ops": 20,
+        "wins": 7,
+        "losses": 13,
+        "win_rate": 35.0,
+        "gross_profit": 4218.64,
+        "gross_loss": 6232.22,
+        "gross_pf": 0.7193,
+        "net": -2013.58,
+        "profit_factor": 0.6769,
+        "avg_r": -0.261,
+        "max_dd_r": 7.4374,
+        "take_profit": 7,
+        "stop_loss": 13,
+        "session_close": 0,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 7,
+        "reached_15r": 4,
+        "reached_2r": 2,
+        "giveback_1r_count": 7,
+        "giveback_1r_to_loss": 2,
+        "giveback_1r_total_r": 5.8207,
+        "giveback_1r_mean_r": 0.8315,
+        "ambiguous": 0
+      }
+    },
+    "tp35": {
+      "full": {
+        "ops": 298,
+        "wins": 114,
+        "losses": 184,
+        "win_rate": 38.26,
+        "gross_profit": 87158.18,
+        "gross_loss": 76341.2,
+        "gross_pf": 1.2152,
+        "net": 10816.98,
+        "profit_factor": 1.1417,
+        "avg_r": 0.0541,
+        "max_dd_r": 26.8195,
+        "take_profit": 41,
+        "stop_loss": 165,
+        "session_close": 92,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 133,
+        "reached_15r": 96,
+        "reached_2r": 63,
+        "giveback_1r_count": 133,
+        "giveback_1r_to_loss": 39,
+        "giveback_1r_total_r": 153.9536,
+        "giveback_1r_mean_r": 1.1575,
+        "ambiguous": 0
+      },
+      "full_2x": {
+        "ops": 298,
+        "wins": 114,
+        "losses": 184,
+        "win_rate": 38.26,
+        "gross_profit": 86511.18,
+        "gross_loss": 77414.2,
+        "gross_pf": 1.2152,
+        "net": 9096.98,
+        "profit_factor": 1.1175,
+        "avg_r": 0.0404,
+        "max_dd_r": 28.0012,
+        "take_profit": 41,
+        "stop_loss": 165,
+        "session_close": 92,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 133,
+        "reached_15r": 96,
+        "reached_2r": 63,
+        "giveback_1r_count": 133,
+        "giveback_1r_to_loss": 39,
+        "giveback_1r_total_r": 155.821,
+        "giveback_1r_mean_r": 1.1716,
+        "ambiguous": 0
+      },
+      "gross": {
+        "net": 15770.58,
+        "gross_profit": 89062.04,
+        "gross_loss": 73291.46,
+        "profit_factor": 1.2152
+      },
+      "2023": {
+        "ops": 112,
+        "wins": 46,
+        "losses": 66,
+        "win_rate": 41.07,
+        "gross_profit": 35162.6,
+        "gross_loss": 25268.04,
+        "gross_pf": 1.4853,
+        "net": 9894.56,
+        "profit_factor": 1.3916,
+        "avg_r": 0.178,
+        "max_dd_r": 9.2159,
+        "take_profit": 18,
+        "stop_loss": 56,
+        "session_close": 38,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 50,
+        "reached_15r": 36,
+        "reached_2r": 26,
+        "giveback_1r_count": 50,
+        "giveback_1r_to_loss": 14,
+        "giveback_1r_total_r": 54.951,
+        "giveback_1r_mean_r": 1.099,
+        "ambiguous": 0
+      },
+      "2024": {
+        "ops": 101,
+        "wins": 34,
+        "losses": 67,
+        "win_rate": 33.66,
+        "gross_profit": 22993.42,
+        "gross_loss": 28288.92,
+        "gross_pf": 0.8695,
+        "net": -5295.5,
+        "profit_factor": 0.8128,
+        "avg_r": -0.1449,
+        "max_dd_r": 26.8195,
+        "take_profit": 10,
+        "stop_loss": 61,
+        "session_close": 30,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 39,
+        "reached_15r": 31,
+        "reached_2r": 17,
+        "giveback_1r_count": 39,
+        "giveback_1r_to_loss": 13,
+        "giveback_1r_total_r": 51.7517,
+        "giveback_1r_mean_r": 1.327,
+        "ambiguous": 0
+      },
+      "2025": {
+        "ops": 65,
+        "wins": 27,
+        "losses": 38,
+        "win_rate": 41.54,
+        "gross_profit": 22655.78,
+        "gross_loss": 16552.02,
+        "gross_pf": 1.4426,
+        "net": 6103.76,
+        "profit_factor": 1.3688,
+        "avg_r": 0.1851,
+        "max_dd_r": 10.8629,
+        "take_profit": 9,
+        "stop_loss": 35,
+        "session_close": 21,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 36,
+        "reached_15r": 23,
+        "reached_2r": 16,
+        "giveback_1r_count": 36,
+        "giveback_1r_to_loss": 10,
+        "giveback_1r_total_r": 39.0351,
+        "giveback_1r_mean_r": 1.0843,
+        "ambiguous": 0
+      },
+      "2026": {
+        "ops": 20,
+        "wins": 7,
+        "losses": 13,
+        "win_rate": 35.0,
+        "gross_profit": 6346.38,
+        "gross_loss": 6232.22,
+        "gross_pf": 1.0737,
+        "net": 114.16,
+        "profit_factor": 1.0183,
+        "avg_r": -0.0604,
+        "max_dd_r": 5.5505,
+        "take_profit": 4,
+        "stop_loss": 13,
+        "session_close": 3,
+        "time": 0,
+        "other": 0,
+        "reached_1r": 8,
+        "reached_15r": 6,
+        "reached_2r": 4,
+        "giveback_1r_count": 8,
+        "giveback_1r_to_loss": 2,
+        "giveback_1r_total_r": 8.2157,
+        "giveback_1r_mean_r": 1.027,
+        "ambiguous": 0
+      }
+    }
+  },
+  "scan_metrics": {
+    "trades": 298,
+    "wins": 115,
+    "losses": 183,
+    "breakeven": 0,
+    "win_rate": 38.59,
+    "profit_factor": 1.09,
+    "expectancy": 22.07,
+    "net_profit": 6577.4,
+    "gross_profit": 82492.84,
+    "gross_loss": -75915.44,
+    "fees": 3233.6,
+    "avg_win": 717.33,
+    "avg_loss": -414.84,
+    "avg_trade": 22.07,
+    "avg_r": 0.05,
+    "avg_mfe_r": 1.18,
+    "avg_mae_r": -0.84,
+    "avg_open_drawdown": 675.6,
+    "max_open_drawdown": 1899.0,
+    "max_open_drawdown_pct": 7.596,
+    "open_drawdown": 1899.0,
+    "open_drawdown_pct": 7.596,
+    "avg_mfe": 1.18,
+    "avg_mae": -0.84,
+    "total_r": 15.72,
+    "best_trade": 1884.3,
+    "worst_trade": -619.04,
+    "max_drawdown": 11467.68,
+    "max_drawdown_pct": 32.759,
+    "equity_trough": 23538.04,
+    "sharpe": 0.33,
+    "sortino": 0.6,
+    "best_win_streak": 4,
+    "worst_loss_streak": 10,
+    "current_win_streak": 2,
+    "current_loss_streak": 0,
+    "avg_duration_sec": 6637,
+    "avg_win_r": 1.58,
+    "avg_loss_r": -0.95,
+    "equity_curve": [
+      {
+        "ts": 1673451480,
+        "equity": 25000.0
+      },
+      {
+        "ts": 1673470560,
+        "equity": 26074.48
+      },
+      {
+        "ts": 1673988960,
+        "equity": 26128.84
+      },
+      {
+        "ts": 1674156960,
+        "equity": 25812.08
+      },
+      {
+        "ts": 1674758700,
+        "equity": 25386.56
+      },
+      {
+        "ts": 1674852960,
+        "equity": 25412.18
+      },
+      {
+        "ts": 1675277940,
+        "equity": 24911.9
+      },
+      {
+        "ts": 1675700820,
+        "equity": 24587.14
+      },
+      {
+        "ts": 1675794720,
+        "equity": 24140.2
+      },
+      {
+        "ts": 1676062560,
+        "equity": 24106.82
+      },
+      {
+        "ts": 1676667360,
+        "equity": 23878.06
+      },
+      {
+        "ts": 1677092760,
+        "equity": 23461.16
+      },
+      {
+        "ts": 1677257400,
+        "equity": 23039.24
+      },
+      {
+        "ts": 1677512220,
+        "equity": 22674.84
+      },
+      {
+        "ts": 1677704160,
+        "equity": 22890.08
+      },
+      {
+        "ts": 1677782100,
+        "equity": 23947.4
+      },
+      {
+        "ts": 1677876960,
+        "equity": 24365.64
+      },
+      {
+        "ts": 1678132080,
+        "equity": 23928.74
+      },
+      {
+        "ts": 1679424960,
+        "equity": 23640.98
+      },
+      {
+        "ts": 1680033360,
+        "equity": 23461.94
+      },
+      {
+        "ts": 1680119760,
+        "equity": 23781.8
+      },
+      {
+        "ts": 1680197820,
+        "equity": 23467.16
+      },
+      {
+        "ts": 1681156560,
+        "equity": 23516.28
+      },
+      {
+        "ts": 1681329360,
+        "equity": 24338.64
+      },
+      {
+        "ts": 1681501440,
+        "equity": 23867.22
+      },
+      {
+        "ts": 1682018160,
+        "equity": 23507.58
+      },
+      {
+        "ts": 1682106960,
+        "equity": 23556.82
+      },
+      {
+        "ts": 1682533260,
+        "equity": 23093.3
+      },
+      {
+        "ts": 1682711760,
+        "equity": 23829.78
+      },
+      {
+        "ts": 1682958660,
+        "equity": 23419.5
+      },
+      {
+        "ts": 1683136800,
+        "equity": 23047.98
+      },
+      {
+        "ts": 1683212940,
+        "equity": 22706.46
+      },
+      {
+        "ts": 1683575760,
+        "equity": 23112.94
+      },
+      {
+        "ts": 1683662160,
+        "equity": 23305.66
+      },
+      {
+        "ts": 1683738660,
+        "equity": 23256.52
+      },
+      {
+        "ts": 1683834960,
+        "equity": 23430.88
+      },
+      {
+        "ts": 1684164060,
+        "equity": 23023.98
+      },
+      {
+        "ts": 1684510680,
+        "equity": 24205.18
+      },
+      {
+        "ts": 1685560260,
+        "equity": 25676.86
+      },
+      {
+        "ts": 1685642040,
+        "equity": 25730.98
+      },
+      {
+        "ts": 1685988720,
+        "equity": 25292.3
+      },
+      {
+        "ts": 1686081360,
+        "equity": 25793.64
+      },
+      {
+        "ts": 1686324660,
+        "equity": 25439.88
+      },
+      {
+        "ts": 1686686160,
+        "equity": 25313.12
+      },
+      {
+        "ts": 1687290960,
+        "equity": 25227.98
+      },
+      {
+        "ts": 1687550160,
+        "equity": 25312.34
+      },
+      {
+        "ts": 1687971240,
+        "equity": 24923.16
+      },
+      {
+        "ts": 1688068560,
+        "equity": 25215.64
+      },
+      {
+        "ts": 1688143080,
+        "equity": 26296.2
+      },
+      {
+        "ts": 1688403600,
+        "equity": 26089.3
+      },
+      {
+        "ts": 1688581260,
+        "equity": 25581.88
+      },
+      {
+        "ts": 1688661360,
+        "equity": 25196.74
+      },
+      {
+        "ts": 1689010200,
+        "equity": 24801.22
+      },
+      {
+        "ts": 1689091140,
+        "equity": 24407.08
+      },
+      {
+        "ts": 1689176340,
+        "equity": 24072.94
+      },
+      {
+        "ts": 1689359820,
+        "equity": 23653.18
+      },
+      {
+        "ts": 1689783900,
+        "equity": 23223.66
+      },
+      {
+        "ts": 1689963180,
+        "equity": 24057.24
+      },
+      {
+        "ts": 1690396680,
+        "equity": 23637.84
+      },
+      {
+        "ts": 1690481400,
+        "equity": 25050.32
+      },
+      {
+        "ts": 1690567500,
+        "equity": 25943.28
+      },
+      {
+        "ts": 1691430540,
+        "equity": 25452.0
+      },
+      {
+        "ts": 1691767980,
+        "equity": 24985.1
+      },
+      {
+        "ts": 1692115920,
+        "equity": 26001.78
+      },
+      {
+        "ts": 1692201000,
+        "equity": 25508.26
+      },
+      {
+        "ts": 1692294120,
+        "equity": 26779.46
+      },
+      {
+        "ts": 1692384000,
+        "equity": 28344.42
+      },
+      {
+        "ts": 1693242300,
+        "equity": 27852.9
+      },
+      {
+        "ts": 1693405560,
+        "equity": 27484.26
+      },
+      {
+        "ts": 1693498980,
+        "equity": 26935.6
+      },
+      {
+        "ts": 1694199600,
+        "equity": 26527.96
+      },
+      {
+        "ts": 1694453460,
+        "equity": 26150.32
+      },
+      {
+        "ts": 1694540820,
+        "equity": 27847.12
+      },
+      {
+        "ts": 1695065700,
+        "equity": 27398.92
+      },
+      {
+        "ts": 1695145200,
+        "equity": 27009.74
+      },
+      {
+        "ts": 1695237240,
+        "equity": 28072.22
+      },
+      {
+        "ts": 1695404280,
+        "equity": 27628.42
+      },
+      {
+        "ts": 1695671760,
+        "equity": 28967.86
+      },
+      {
+        "ts": 1695758160,
+        "equity": 29434.72
+      },
+      {
+        "ts": 1695831360,
+        "equity": 30557.82
+      },
+      {
+        "ts": 1695930960,
+        "equity": 31300.68
+      },
+      {
+        "ts": 1696262940,
+        "equity": 30721.88
+      },
+      {
+        "ts": 1696432680,
+        "equity": 30248.36
+      },
+      {
+        "ts": 1696528920,
+        "equity": 29661.18
+      },
+      {
+        "ts": 1697054160,
+        "equity": 29246.78
+      },
+      {
+        "ts": 1697130480,
+        "equity": 28739.88
+      },
+      {
+        "ts": 1697478060,
+        "equity": 29524.84
+      },
+      {
+        "ts": 1697658960,
+        "equity": 29987.08
+      },
+      {
+        "ts": 1697731320,
+        "equity": 29657.32
+      },
+      {
+        "ts": 1698164640,
+        "equity": 29219.8
+      },
+      {
+        "ts": 1698419520,
+        "equity": 28726.28
+      },
+      {
+        "ts": 1698936660,
+        "equity": 28160.12
+      },
+      {
+        "ts": 1699304160,
+        "equity": 28153.22
+      },
+      {
+        "ts": 1699548600,
+        "equity": 27713.7
+      },
+      {
+        "ts": 1699988760,
+        "equity": 27194.9
+      },
+      {
+        "ts": 1700081760,
+        "equity": 27517.38
+      },
+      {
+        "ts": 1700167620,
+        "equity": 27124.74
+      },
+      {
+        "ts": 1700254560,
+        "equity": 27221.1
+      },
+      {
+        "ts": 1700590920,
+        "equity": 28038.54
+      },
+      {
+        "ts": 1700849700,
+        "equity": 28034.74
+      },
+      {
+        "ts": 1701118560,
+        "equity": 27897.84
+      },
+      {
+        "ts": 1701204960,
+        "equity": 28253.44
+      },
+      {
+        "ts": 1701712620,
+        "equity": 27732.52
+      },
+      {
+        "ts": 1701796080,
+        "equity": 28861.34
+      },
+      {
+        "ts": 1702063140,
+        "equity": 29810.06
+      },
+      {
+        "ts": 1702315320,
+        "equity": 30656.26
+      },
+      {
+        "ts": 1702663140,
+        "equity": 30229.22
+      },
+      {
+        "ts": 1702932960,
+        "equity": 31066.94
+      },
+      {
+        "ts": 1703019360,
+        "equity": 31596.26
+      },
+      {
+        "ts": 1703191860,
+        "equity": 31118.74
+      },
+      {
+        "ts": 1703278560,
+        "equity": 31466.08
+      },
+      {
+        "ts": 1703700720,
+        "equity": 30895.66
+      },
+      {
+        "ts": 1703796960,
+        "equity": 31733.74
+      },
+      {
+        "ts": 1704218520,
+        "equity": 33618.04
+      },
+      {
+        "ts": 1704315360,
+        "equity": 34098.64
+      },
+      {
+        "ts": 1704393360,
+        "equity": 34814.84
+      },
+      {
+        "ts": 1704477780,
+        "equity": 34282.28
+      },
+      {
+        "ts": 1704920160,
+        "equity": 34758.76
+      },
+      {
+        "ts": 1705092960,
+        "equity": 34755.24
+      },
+      {
+        "ts": 1705438560,
+        "equity": 35005.72
+      },
+      {
+        "ts": 1705600800,
+        "equity": 34469.44
+      },
+      {
+        "ts": 1706203920,
+        "equity": 33915.16
+      },
+      {
+        "ts": 1706290560,
+        "equity": 33544.12
+      },
+      {
+        "ts": 1706635800,
+        "equity": 34991.94
+      },
+      {
+        "ts": 1706724420,
+        "equity": 34468.62
+      },
+      {
+        "ts": 1707154680,
+        "equity": 34080.42
+      },
+      {
+        "ts": 1707421020,
+        "equity": 33641.74
+      },
+      {
+        "ts": 1707762900,
+        "equity": 33149.3
+      },
+      {
+        "ts": 1707851040,
+        "equity": 32539.86
+      },
+      {
+        "ts": 1707926400,
+        "equity": 31928.58
+      },
+      {
+        "ts": 1708018020,
+        "equity": 31426.02
+      },
+      {
+        "ts": 1708548840,
+        "equity": 30982.5
+      },
+      {
+        "ts": 1708635360,
+        "equity": 32058.1
+      },
+      {
+        "ts": 1709062200,
+        "equity": 31551.82
+      },
+      {
+        "ts": 1709153760,
+        "equity": 31329.92
+      },
+      {
+        "ts": 1709239680,
+        "equity": 30772.4
+      },
+      {
+        "ts": 1709580960,
+        "equity": 30219.98
+      },
+      {
+        "ts": 1709744100,
+        "equity": 29722.46
+      },
+      {
+        "ts": 1709914080,
+        "equity": 29236.82
+      },
+      {
+        "ts": 1710359760,
+        "equity": 29333.06
+      },
+      {
+        "ts": 1710777180,
+        "equity": 28815.54
+      },
+      {
+        "ts": 1710960720,
+        "equity": 29918.02
+      },
+      {
+        "ts": 1711137360,
+        "equity": 30694.98
+      },
+      {
+        "ts": 1711482960,
+        "equity": 31433.46
+      },
+      {
+        "ts": 1711655760,
+        "equity": 31354.42
+      },
+      {
+        "ts": 1712072220,
+        "equity": 30868.48
+      },
+      {
+        "ts": 1712246520,
+        "equity": 30512.54
+      },
+      {
+        "ts": 1712346960,
+        "equity": 31015.78
+      },
+      {
+        "ts": 1712850060,
+        "equity": 30440.26
+      },
+      {
+        "ts": 1713288720,
+        "equity": 30028.12
+      },
+      {
+        "ts": 1713458820,
+        "equity": 29458.46
+      },
+      {
+        "ts": 1713806820,
+        "equity": 29034.94
+      },
+      {
+        "ts": 1714066740,
+        "equity": 30017.8
+      },
+      {
+        "ts": 1714586640,
+        "equity": 29514.28
+      },
+      {
+        "ts": 1714670880,
+        "equity": 29216.14
+      },
+      {
+        "ts": 1715012400,
+        "equity": 28795.2
+      },
+      {
+        "ts": 1715104260,
+        "equity": 28459.5
+      },
+      {
+        "ts": 1715198160,
+        "equity": 28700.22
+      },
+      {
+        "ts": 1715284560,
+        "equity": 28828.08
+      },
+      {
+        "ts": 1715716560,
+        "equity": 29826.56
+      },
+      {
+        "ts": 1715880960,
+        "equity": 29612.76
+      },
+      {
+        "ts": 1716234960,
+        "equity": 29743.1
+      },
+      {
+        "ts": 1716396480,
+        "equity": 29306.54
+      },
+      {
+        "ts": 1716926160,
+        "equity": 29115.78
+      },
+      {
+        "ts": 1717012260,
+        "equity": 28591.98
+      },
+      {
+        "ts": 1717092900,
+        "equity": 29790.66
+      },
+      {
+        "ts": 1717512060,
+        "equity": 29276.26
+      },
+      {
+        "ts": 1717790160,
+        "equity": 29447.98
+      },
+      {
+        "ts": 1718731320,
+        "equity": 28856.94
+      },
+      {
+        "ts": 1718901000,
+        "equity": 29312.18
+      },
+      {
+        "ts": 1718999760,
+        "equity": 29275.42
+      },
+      {
+        "ts": 1719240180,
+        "equity": 28842.28
+      },
+      {
+        "ts": 1719431760,
+        "equity": 29070.64
+      },
+      {
+        "ts": 1719502080,
+        "equity": 28580.5
+      },
+      {
+        "ts": 1719591360,
+        "equity": 28078.36
+      },
+      {
+        "ts": 1720468560,
+        "equity": 28250.84
+      },
+      {
+        "ts": 1720545900,
+        "equity": 29526.56
+      },
+      {
+        "ts": 1720623600,
+        "equity": 28984.66
+      },
+      {
+        "ts": 1721064780,
+        "equity": 28515.14
+      },
+      {
+        "ts": 1721159760,
+        "equity": 28411.26
+      },
+      {
+        "ts": 1722020400,
+        "equity": 27866.94
+      },
+      {
+        "ts": 1722447720,
+        "equity": 27323.14
+      },
+      {
+        "ts": 1722628560,
+        "equity": 27443.5
+      },
+      {
+        "ts": 1723838160,
+        "equity": 28414.1
+      },
+      {
+        "ts": 1724183760,
+        "equity": 28613.96
+      },
+      {
+        "ts": 1724251920,
+        "equity": 28122.06
+      },
+      {
+        "ts": 1724428800,
+        "equity": 27676.3
+      },
+      {
+        "ts": 1724955360,
+        "equity": 27165.26
+      },
+      {
+        "ts": 1725991260,
+        "equity": 26684.12
+      },
+      {
+        "ts": 1726680720,
+        "equity": 26264.72
+      },
+      {
+        "ts": 1726861140,
+        "equity": 25798.58
+      },
+      {
+        "ts": 1727108100,
+        "equity": 25319.3
+      },
+      {
+        "ts": 1727192700,
+        "equity": 24931.78
+      },
+      {
+        "ts": 1727280360,
+        "equity": 24540.26
+      },
+      {
+        "ts": 1728325800,
+        "equity": 24221.12
+      },
+      {
+        "ts": 1728590160,
+        "equity": 24404.36
+      },
+      {
+        "ts": 1729180680,
+        "equity": 23945.32
+      },
+      {
+        "ts": 1729267980,
+        "equity": 23538.04
+      },
+      {
+        "ts": 1729615920,
+        "equity": 24529.36
+      },
+      {
+        "ts": 1729700820,
+        "equity": 25413.22
+      },
+      {
+        "ts": 1729793580,
+        "equity": 25011.94
+      },
+      {
+        "ts": 1729876860,
+        "equity": 24568.28
+      },
+      {
+        "ts": 1731358560,
+        "equity": 24686.0
+      },
+      {
+        "ts": 1731517620,
+        "equity": 24542.48
+      },
+      {
+        "ts": 1731617760,
+        "equity": 25324.96
+      },
+      {
+        "ts": 1732127880,
+        "equity": 25378.2
+      },
+      {
+        "ts": 1732299060,
+        "equity": 25112.44
+      },
+      {
+        "ts": 1732654020,
+        "equity": 24637.4
+      },
+      {
+        "ts": 1733259360,
+        "equity": 25351.88
+      },
+      {
+        "ts": 1733847420,
+        "equity": 25304.36
+      },
+      {
+        "ts": 1734379500,
+        "equity": 26089.6
+      },
+      {
+        "ts": 1734453240,
+        "equity": 25644.46
+      },
+      {
+        "ts": 1734548400,
+        "equity": 25211.32
+      },
+      {
+        "ts": 1734628920,
+        "equity": 26486.92
+      },
+      {
+        "ts": 1736186520,
+        "equity": 26012.52
+      },
+      {
+        "ts": 1736354220,
+        "equity": 25600.38
+      },
+      {
+        "ts": 1736959920,
+        "equity": 25132.22
+      },
+      {
+        "ts": 1737665760,
+        "equity": 26207.82
+      },
+      {
+        "ts": 1737745800,
+        "equity": 26771.06
+      },
+      {
+        "ts": 1738173660,
+        "equity": 28374.14
+      },
+      {
+        "ts": 1738347960,
+        "equity": 27970.62
+      },
+      {
+        "ts": 1738788960,
+        "equity": 28986.48
+      },
+      {
+        "ts": 1738870380,
+        "equity": 28614.96
+      },
+      {
+        "ts": 1739298960,
+        "equity": 30219.64
+      },
+      {
+        "ts": 1739471160,
+        "equity": 30550.36
+      },
+      {
+        "ts": 1739566560,
+        "equity": 31475.08
+      },
+      {
+        "ts": 1739981460,
+        "equity": 30920.68
+      },
+      {
+        "ts": 1740080940,
+        "equity": 30344.02
+      },
+      {
+        "ts": 1740426780,
+        "equity": 31346.74
+      },
+      {
+        "ts": 1741107420,
+        "equity": 30839.22
+      },
+      {
+        "ts": 1741796040,
+        "equity": 30250.8
+      },
+      {
+        "ts": 1742232420,
+        "equity": 29792.16
+      },
+      {
+        "ts": 1742491620,
+        "equity": 29241.12
+      },
+      {
+        "ts": 1742573880,
+        "equity": 30849.84
+      },
+      {
+        "ts": 1742932560,
+        "equity": 31490.44
+      },
+      {
+        "ts": 1743094620,
+        "equity": 30897.76
+      },
+      {
+        "ts": 1747415760,
+        "equity": 30377.1
+      },
+      {
+        "ts": 1747765680,
+        "equity": 29922.96
+      },
+      {
+        "ts": 1747943760,
+        "equity": 29662.32
+      },
+      {
+        "ts": 1748458320,
+        "equity": 31121.76
+      },
+      {
+        "ts": 1749664740,
+        "equity": 30646.62
+      },
+      {
+        "ts": 1750179600,
+        "equity": 30111.1
+      },
+      {
+        "ts": 1750267800,
+        "equity": 29554.54
+      },
+      {
+        "ts": 1750794960,
+        "equity": 29977.9
+      },
+      {
+        "ts": 1750881360,
+        "equity": 30352.38
+      },
+      {
+        "ts": 1751918160,
+        "equity": 30670.86
+      },
+      {
+        "ts": 1751991960,
+        "equity": 30197.34
+      },
+      {
+        "ts": 1752263760,
+        "equity": 30451.2
+      },
+      {
+        "ts": 1752609360,
+        "equity": 31234.92
+      },
+      {
+        "ts": 1752685140,
+        "equity": 30665.64
+      },
+      {
+        "ts": 1753286040,
+        "equity": 30342.88
+      },
+      {
+        "ts": 1753377120,
+        "equity": 30100.6
+      },
+      {
+        "ts": 1753901700,
+        "equity": 29576.44
+      },
+      {
+        "ts": 1754935440,
+        "equity": 29108.92
+      },
+      {
+        "ts": 1755201360,
+        "equity": 29079.4
+      },
+      {
+        "ts": 1755793620,
+        "equity": 28687.64
+      },
+      {
+        "ts": 1756231800,
+        "equity": 29183.72
+      },
+      {
+        "ts": 1756324560,
+        "equity": 29674.58
+      },
+      {
+        "ts": 1756921500,
+        "equity": 29215.06
+      },
+      {
+        "ts": 1756999320,
+        "equity": 28770.66
+      },
+      {
+        "ts": 1757349180,
+        "equity": 28239.5
+      },
+      {
+        "ts": 1757434560,
+        "equity": 27796.94
+      },
+      {
+        "ts": 1758298980,
+        "equity": 27429.8
+      },
+      {
+        "ts": 1758907680,
+        "equity": 27108.04
+      },
+      {
+        "ts": 1759160160,
+        "equity": 26694.4
+      },
+      {
+        "ts": 1759262160,
+        "equity": 27110.64
+      },
+      {
+        "ts": 1759513860,
+        "equity": 28691.24
+      },
+      {
+        "ts": 1760543400,
+        "equity": 28304.48
+      },
+      {
+        "ts": 1760628600,
+        "equity": 27940.72
+      },
+      {
+        "ts": 1761076560,
+        "equity": 28196.08
+      },
+      {
+        "ts": 1761335760,
+        "equity": 28356.94
+      },
+      {
+        "ts": 1761763140,
+        "equity": 29437.3
+      },
+      {
+        "ts": 1762884060,
+        "equity": 28902.9
+      },
+      {
+        "ts": 1764353700,
+        "equity": 29843.5
+      },
+      {
+        "ts": 1764881760,
+        "equity": 29655.22
+      },
+      {
+        "ts": 1765915440,
+        "equity": 29331.46
+      },
+      {
+        "ts": 1766600100,
+        "equity": 30060.42
+      },
+      {
+        "ts": 1766782560,
+        "equity": 30348.52
+      },
+      {
+        "ts": 1767209640,
+        "equity": 31939.72
+      },
+      {
+        "ts": 1767636420,
+        "equity": 31506.54
+      },
+      {
+        "ts": 1768322940,
+        "equity": 30927.22
+      },
+      {
+        "ts": 1769018460,
+        "equity": 30612.18
+      },
+      {
+        "ts": 1769797200,
+        "equity": 31537.42
+      },
+      {
+        "ts": 1772219160,
+        "equity": 32338.38
+      },
+      {
+        "ts": 1773153540,
+        "equity": 31972.62
+      },
+      {
+        "ts": 1773940140,
+        "equity": 31552.98
+      },
+      {
+        "ts": 1775578980,
+        "equity": 30933.94
+      },
+      {
+        "ts": 1775748720,
+        "equity": 30470.8
+      },
+      {
+        "ts": 1776368460,
+        "equity": 31715.76
+      },
+      {
+        "ts": 1776455760,
+        "equity": 32289.48
+      },
+      {
+        "ts": 1776783600,
+        "equity": 31794.84
+      },
+      {
+        "ts": 1776963840,
+        "equity": 31327.32
+      },
+      {
+        "ts": 1777480200,
+        "equity": 30755.04
+      },
+      {
+        "ts": 1778170320,
+        "equity": 30351.9
+      },
+      {
+        "ts": 1778788560,
+        "equity": 30878.38
+      },
+      {
+        "ts": 1779208260,
+        "equity": 30287.34
+      },
+      {
+        "ts": 1779475080,
+        "equity": 29778.06
+      },
+      {
+        "ts": 1779819540,
+        "equity": 30016.92
+      },
+      {
+        "ts": 1781723460,
+        "equity": 31577.4
+      }
+    ],
+    "daily": [
+      {
+        "key": "2023-01-10",
+        "label": "01-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-11",
+        "label": "01-11",
+        "pnl": 1074.48
+      },
+      {
+        "key": "2023-01-12",
+        "label": "01-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-13",
+        "label": "01-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-17",
+        "label": "01-17",
+        "pnl": 54.36
+      },
+      {
+        "key": "2023-01-18",
+        "label": "01-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-19",
+        "label": "01-19",
+        "pnl": -316.76
+      },
+      {
+        "key": "2023-01-20",
+        "label": "01-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-23",
+        "label": "01-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-24",
+        "label": "01-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-25",
+        "label": "01-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-26",
+        "label": "01-26",
+        "pnl": -425.52
+      },
+      {
+        "key": "2023-01-27",
+        "label": "01-27",
+        "pnl": 25.62
+      },
+      {
+        "key": "2023-01-30",
+        "label": "01-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-01-31",
+        "label": "01-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-01",
+        "label": "02-01",
+        "pnl": -500.28
+      },
+      {
+        "key": "2023-02-02",
+        "label": "02-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-03",
+        "label": "02-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-06",
+        "label": "02-06",
+        "pnl": -324.76
+      },
+      {
+        "key": "2023-02-07",
+        "label": "02-07",
+        "pnl": -446.94
+      },
+      {
+        "key": "2023-02-08",
+        "label": "02-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-09",
+        "label": "02-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-10",
+        "label": "02-10",
+        "pnl": -33.38
+      },
+      {
+        "key": "2023-02-13",
+        "label": "02-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-14",
+        "label": "02-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-15",
+        "label": "02-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-16",
+        "label": "02-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-17",
+        "label": "02-17",
+        "pnl": -228.76
+      },
+      {
+        "key": "2023-02-21",
+        "label": "02-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-22",
+        "label": "02-22",
+        "pnl": -416.9
+      },
+      {
+        "key": "2023-02-23",
+        "label": "02-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-02-24",
+        "label": "02-24",
+        "pnl": -421.92
+      },
+      {
+        "key": "2023-02-27",
+        "label": "02-27",
+        "pnl": -364.4
+      },
+      {
+        "key": "2023-02-28",
+        "label": "02-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-01",
+        "label": "03-01",
+        "pnl": 215.24
+      },
+      {
+        "key": "2023-03-02",
+        "label": "03-02",
+        "pnl": 1057.32
+      },
+      {
+        "key": "2023-03-03",
+        "label": "03-03",
+        "pnl": 418.24
+      },
+      {
+        "key": "2023-03-06",
+        "label": "03-06",
+        "pnl": -436.9
+      },
+      {
+        "key": "2023-03-07",
+        "label": "03-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-08",
+        "label": "03-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-10",
+        "label": "03-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-13",
+        "label": "03-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-14",
+        "label": "03-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-15",
+        "label": "03-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-16",
+        "label": "03-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-17",
+        "label": "03-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-20",
+        "label": "03-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-21",
+        "label": "03-21",
+        "pnl": -287.76
+      },
+      {
+        "key": "2023-03-22",
+        "label": "03-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-23",
+        "label": "03-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-24",
+        "label": "03-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-27",
+        "label": "03-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-03-28",
+        "label": "03-28",
+        "pnl": -179.04
+      },
+      {
+        "key": "2023-03-29",
+        "label": "03-29",
+        "pnl": 319.86
+      },
+      {
+        "key": "2023-03-30",
+        "label": "03-30",
+        "pnl": -314.64
+      },
+      {
+        "key": "2023-03-31",
+        "label": "03-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-03",
+        "label": "04-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-04",
+        "label": "04-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-05",
+        "label": "04-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-06",
+        "label": "04-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-10",
+        "label": "04-10",
+        "pnl": 49.12
+      },
+      {
+        "key": "2023-04-11",
+        "label": "04-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-12",
+        "label": "04-12",
+        "pnl": 822.36
+      },
+      {
+        "key": "2023-04-13",
+        "label": "04-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-14",
+        "label": "04-14",
+        "pnl": -471.42
+      },
+      {
+        "key": "2023-04-17",
+        "label": "04-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-18",
+        "label": "04-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-19",
+        "label": "04-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-20",
+        "label": "04-20",
+        "pnl": -359.64
+      },
+      {
+        "key": "2023-04-21",
+        "label": "04-21",
+        "pnl": 49.24
+      },
+      {
+        "key": "2023-04-24",
+        "label": "04-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-25",
+        "label": "04-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-26",
+        "label": "04-26",
+        "pnl": -463.52
+      },
+      {
+        "key": "2023-04-27",
+        "label": "04-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-04-28",
+        "label": "04-28",
+        "pnl": 736.48
+      },
+      {
+        "key": "2023-05-01",
+        "label": "05-01",
+        "pnl": -410.28
+      },
+      {
+        "key": "2023-05-02",
+        "label": "05-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-03",
+        "label": "05-03",
+        "pnl": -371.52
+      },
+      {
+        "key": "2023-05-04",
+        "label": "05-04",
+        "pnl": -341.52
+      },
+      {
+        "key": "2023-05-05",
+        "label": "05-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-08",
+        "label": "05-08",
+        "pnl": 406.48
+      },
+      {
+        "key": "2023-05-09",
+        "label": "05-09",
+        "pnl": 192.72
+      },
+      {
+        "key": "2023-05-10",
+        "label": "05-10",
+        "pnl": -49.14
+      },
+      {
+        "key": "2023-05-11",
+        "label": "05-11",
+        "pnl": 174.36
+      },
+      {
+        "key": "2023-05-12",
+        "label": "05-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-15",
+        "label": "05-15",
+        "pnl": -406.9
+      },
+      {
+        "key": "2023-05-16",
+        "label": "05-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-17",
+        "label": "05-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-18",
+        "label": "05-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-19",
+        "label": "05-19",
+        "pnl": 1181.2
+      },
+      {
+        "key": "2023-05-22",
+        "label": "05-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-23",
+        "label": "05-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-24",
+        "label": "05-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-25",
+        "label": "05-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-26",
+        "label": "05-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-30",
+        "label": "05-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-05-31",
+        "label": "05-31",
+        "pnl": 1471.68
+      },
+      {
+        "key": "2023-06-01",
+        "label": "06-01",
+        "pnl": 54.12
+      },
+      {
+        "key": "2023-06-02",
+        "label": "06-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-05",
+        "label": "06-05",
+        "pnl": -438.68
+      },
+      {
+        "key": "2023-06-06",
+        "label": "06-06",
+        "pnl": 501.34
+      },
+      {
+        "key": "2023-06-07",
+        "label": "06-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-09",
+        "label": "06-09",
+        "pnl": -353.76
+      },
+      {
+        "key": "2023-06-12",
+        "label": "06-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-13",
+        "label": "06-13",
+        "pnl": -126.76
+      },
+      {
+        "key": "2023-06-14",
+        "label": "06-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-15",
+        "label": "06-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-16",
+        "label": "06-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-20",
+        "label": "06-20",
+        "pnl": -85.14
+      },
+      {
+        "key": "2023-06-21",
+        "label": "06-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-22",
+        "label": "06-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-23",
+        "label": "06-23",
+        "pnl": 84.36
+      },
+      {
+        "key": "2023-06-26",
+        "label": "06-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-27",
+        "label": "06-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-06-28",
+        "label": "06-28",
+        "pnl": -389.18
+      },
+      {
+        "key": "2023-06-29",
+        "label": "06-29",
+        "pnl": 292.48
+      },
+      {
+        "key": "2023-06-30",
+        "label": "06-30",
+        "pnl": 1080.56
+      },
+      {
+        "key": "2023-07-03",
+        "label": "07-03",
+        "pnl": -206.9
+      },
+      {
+        "key": "2023-07-05",
+        "label": "07-05",
+        "pnl": -507.42
+      },
+      {
+        "key": "2023-07-06",
+        "label": "07-06",
+        "pnl": -385.14
+      },
+      {
+        "key": "2023-07-07",
+        "label": "07-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-10",
+        "label": "07-10",
+        "pnl": -395.52
+      },
+      {
+        "key": "2023-07-11",
+        "label": "07-11",
+        "pnl": -394.14
+      },
+      {
+        "key": "2023-07-12",
+        "label": "07-12",
+        "pnl": -334.14
+      },
+      {
+        "key": "2023-07-13",
+        "label": "07-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-14",
+        "label": "07-14",
+        "pnl": -419.76
+      },
+      {
+        "key": "2023-07-17",
+        "label": "07-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-18",
+        "label": "07-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-19",
+        "label": "07-19",
+        "pnl": -429.52
+      },
+      {
+        "key": "2023-07-20",
+        "label": "07-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-21",
+        "label": "07-21",
+        "pnl": 833.58
+      },
+      {
+        "key": "2023-07-24",
+        "label": "07-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-25",
+        "label": "07-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-07-26",
+        "label": "07-26",
+        "pnl": -419.4
+      },
+      {
+        "key": "2023-07-27",
+        "label": "07-27",
+        "pnl": 1412.48
+      },
+      {
+        "key": "2023-07-28",
+        "label": "07-28",
+        "pnl": 892.96
+      },
+      {
+        "key": "2023-07-31",
+        "label": "07-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-01",
+        "label": "08-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-02",
+        "label": "08-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-03",
+        "label": "08-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-04",
+        "label": "08-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-07",
+        "label": "08-07",
+        "pnl": -491.28
+      },
+      {
+        "key": "2023-08-08",
+        "label": "08-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-09",
+        "label": "08-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-10",
+        "label": "08-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-11",
+        "label": "08-11",
+        "pnl": -466.9
+      },
+      {
+        "key": "2023-08-14",
+        "label": "08-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-15",
+        "label": "08-15",
+        "pnl": 1016.68
+      },
+      {
+        "key": "2023-08-16",
+        "label": "08-16",
+        "pnl": -493.52
+      },
+      {
+        "key": "2023-08-17",
+        "label": "08-17",
+        "pnl": 1271.2
+      },
+      {
+        "key": "2023-08-18",
+        "label": "08-18",
+        "pnl": 1564.96
+      },
+      {
+        "key": "2023-08-21",
+        "label": "08-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-22",
+        "label": "08-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-23",
+        "label": "08-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-24",
+        "label": "08-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-25",
+        "label": "08-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-28",
+        "label": "08-28",
+        "pnl": -491.52
+      },
+      {
+        "key": "2023-08-29",
+        "label": "08-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-08-30",
+        "label": "08-30",
+        "pnl": -368.64
+      },
+      {
+        "key": "2023-08-31",
+        "label": "08-31",
+        "pnl": -548.66
+      },
+      {
+        "key": "2023-09-01",
+        "label": "09-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-05",
+        "label": "09-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-06",
+        "label": "09-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-08",
+        "label": "09-08",
+        "pnl": -407.64
+      },
+      {
+        "key": "2023-09-11",
+        "label": "09-11",
+        "pnl": -377.64
+      },
+      {
+        "key": "2023-09-12",
+        "label": "09-12",
+        "pnl": 1696.8
+      },
+      {
+        "key": "2023-09-13",
+        "label": "09-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-14",
+        "label": "09-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-15",
+        "label": "09-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-18",
+        "label": "09-18",
+        "pnl": -448.2
+      },
+      {
+        "key": "2023-09-19",
+        "label": "09-19",
+        "pnl": -389.18
+      },
+      {
+        "key": "2023-09-20",
+        "label": "09-20",
+        "pnl": 1062.48
+      },
+      {
+        "key": "2023-09-21",
+        "label": "09-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-09-22",
+        "label": "09-22",
+        "pnl": -443.8
+      },
+      {
+        "key": "2023-09-25",
+        "label": "09-25",
+        "pnl": 1339.44
+      },
+      {
+        "key": "2023-09-26",
+        "label": "09-26",
+        "pnl": 466.86
+      },
+      {
+        "key": "2023-09-27",
+        "label": "09-27",
+        "pnl": 1123.1
+      },
+      {
+        "key": "2023-09-28",
+        "label": "09-28",
+        "pnl": 742.86
+      },
+      {
+        "key": "2023-09-29",
+        "label": "09-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-02",
+        "label": "10-02",
+        "pnl": -578.8
+      },
+      {
+        "key": "2023-10-03",
+        "label": "10-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-04",
+        "label": "10-04",
+        "pnl": -473.52
+      },
+      {
+        "key": "2023-10-05",
+        "label": "10-05",
+        "pnl": -587.18
+      },
+      {
+        "key": "2023-10-06",
+        "label": "10-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-09",
+        "label": "10-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-10",
+        "label": "10-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-11",
+        "label": "10-11",
+        "pnl": -414.4
+      },
+      {
+        "key": "2023-10-12",
+        "label": "10-12",
+        "pnl": -506.9
+      },
+      {
+        "key": "2023-10-13",
+        "label": "10-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-16",
+        "label": "10-16",
+        "pnl": 784.96
+      },
+      {
+        "key": "2023-10-17",
+        "label": "10-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-18",
+        "label": "10-18",
+        "pnl": 462.24
+      },
+      {
+        "key": "2023-10-19",
+        "label": "10-19",
+        "pnl": -329.76
+      },
+      {
+        "key": "2023-10-20",
+        "label": "10-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-23",
+        "label": "10-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-24",
+        "label": "10-24",
+        "pnl": -437.52
+      },
+      {
+        "key": "2023-10-25",
+        "label": "10-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-26",
+        "label": "10-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-27",
+        "label": "10-27",
+        "pnl": -493.52
+      },
+      {
+        "key": "2023-10-30",
+        "label": "10-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-10-31",
+        "label": "10-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-01",
+        "label": "11-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-02",
+        "label": "11-02",
+        "pnl": -566.16
+      },
+      {
+        "key": "2023-11-03",
+        "label": "11-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-06",
+        "label": "11-06",
+        "pnl": -6.9
+      },
+      {
+        "key": "2023-11-07",
+        "label": "11-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-08",
+        "label": "11-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-09",
+        "label": "11-09",
+        "pnl": -439.52
+      },
+      {
+        "key": "2023-11-10",
+        "label": "11-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-13",
+        "label": "11-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-14",
+        "label": "11-14",
+        "pnl": -518.8
+      },
+      {
+        "key": "2023-11-15",
+        "label": "11-15",
+        "pnl": 322.48
+      },
+      {
+        "key": "2023-11-16",
+        "label": "11-16",
+        "pnl": -392.64
+      },
+      {
+        "key": "2023-11-17",
+        "label": "11-17",
+        "pnl": 96.36
+      },
+      {
+        "key": "2023-11-20",
+        "label": "11-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-21",
+        "label": "11-21",
+        "pnl": 817.44
+      },
+      {
+        "key": "2023-11-22",
+        "label": "11-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-24",
+        "label": "11-24",
+        "pnl": -3.8
+      },
+      {
+        "key": "2023-11-27",
+        "label": "11-27",
+        "pnl": -136.9
+      },
+      {
+        "key": "2023-11-28",
+        "label": "11-28",
+        "pnl": 355.6
+      },
+      {
+        "key": "2023-11-29",
+        "label": "11-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-11-30",
+        "label": "11-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-01",
+        "label": "12-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-04",
+        "label": "12-04",
+        "pnl": -520.92
+      },
+      {
+        "key": "2023-12-05",
+        "label": "12-05",
+        "pnl": 1128.82
+      },
+      {
+        "key": "2023-12-06",
+        "label": "12-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-08",
+        "label": "12-08",
+        "pnl": 948.72
+      },
+      {
+        "key": "2023-12-11",
+        "label": "12-11",
+        "pnl": 846.2
+      },
+      {
+        "key": "2023-12-12",
+        "label": "12-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-13",
+        "label": "12-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-14",
+        "label": "12-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-15",
+        "label": "12-15",
+        "pnl": -427.04
+      },
+      {
+        "key": "2023-12-18",
+        "label": "12-18",
+        "pnl": 837.72
+      },
+      {
+        "key": "2023-12-19",
+        "label": "12-19",
+        "pnl": 529.32
+      },
+      {
+        "key": "2023-12-20",
+        "label": "12-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-21",
+        "label": "12-21",
+        "pnl": -477.52
+      },
+      {
+        "key": "2023-12-22",
+        "label": "12-22",
+        "pnl": 347.34
+      },
+      {
+        "key": "2023-12-26",
+        "label": "12-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2023-12-27",
+        "label": "12-27",
+        "pnl": -570.42
+      },
+      {
+        "key": "2023-12-28",
+        "label": "12-28",
+        "pnl": 838.08
+      },
+      {
+        "key": "2023-12-29",
+        "label": "12-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-02",
+        "label": "01-02",
+        "pnl": 1884.3
+      },
+      {
+        "key": "2024-01-03",
+        "label": "01-03",
+        "pnl": 480.6
+      },
+      {
+        "key": "2024-01-04",
+        "label": "01-04",
+        "pnl": 716.2
+      },
+      {
+        "key": "2024-01-05",
+        "label": "01-05",
+        "pnl": -532.56
+      },
+      {
+        "key": "2024-01-08",
+        "label": "01-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-09",
+        "label": "01-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-10",
+        "label": "01-10",
+        "pnl": 476.48
+      },
+      {
+        "key": "2024-01-11",
+        "label": "01-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-12",
+        "label": "01-12",
+        "pnl": -3.52
+      },
+      {
+        "key": "2024-01-16",
+        "label": "01-16",
+        "pnl": 250.48
+      },
+      {
+        "key": "2024-01-17",
+        "label": "01-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-18",
+        "label": "01-18",
+        "pnl": -536.28
+      },
+      {
+        "key": "2024-01-19",
+        "label": "01-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-22",
+        "label": "01-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-23",
+        "label": "01-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-24",
+        "label": "01-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-25",
+        "label": "01-25",
+        "pnl": -554.28
+      },
+      {
+        "key": "2024-01-26",
+        "label": "01-26",
+        "pnl": -371.04
+      },
+      {
+        "key": "2024-01-29",
+        "label": "01-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-01-30",
+        "label": "01-30",
+        "pnl": 1447.82
+      },
+      {
+        "key": "2024-01-31",
+        "label": "01-31",
+        "pnl": -523.32
+      },
+      {
+        "key": "2024-02-01",
+        "label": "02-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-02",
+        "label": "02-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-05",
+        "label": "02-05",
+        "pnl": -388.2
+      },
+      {
+        "key": "2024-02-06",
+        "label": "02-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-07",
+        "label": "02-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-08",
+        "label": "02-08",
+        "pnl": -438.68
+      },
+      {
+        "key": "2024-02-09",
+        "label": "02-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-12",
+        "label": "02-12",
+        "pnl": -492.44
+      },
+      {
+        "key": "2024-02-13",
+        "label": "02-13",
+        "pnl": -609.44
+      },
+      {
+        "key": "2024-02-14",
+        "label": "02-14",
+        "pnl": -611.28
+      },
+      {
+        "key": "2024-02-15",
+        "label": "02-15",
+        "pnl": -502.56
+      },
+      {
+        "key": "2024-02-16",
+        "label": "02-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-20",
+        "label": "02-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-21",
+        "label": "02-21",
+        "pnl": -443.52
+      },
+      {
+        "key": "2024-02-22",
+        "label": "02-22",
+        "pnl": 1075.6
+      },
+      {
+        "key": "2024-02-23",
+        "label": "02-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-26",
+        "label": "02-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-02-27",
+        "label": "02-27",
+        "pnl": -506.28
+      },
+      {
+        "key": "2024-02-28",
+        "label": "02-28",
+        "pnl": -221.9
+      },
+      {
+        "key": "2024-02-29",
+        "label": "02-29",
+        "pnl": -557.52
+      },
+      {
+        "key": "2024-03-01",
+        "label": "03-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-04",
+        "label": "03-04",
+        "pnl": -552.42
+      },
+      {
+        "key": "2024-03-05",
+        "label": "03-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-06",
+        "label": "03-06",
+        "pnl": -497.52
+      },
+      {
+        "key": "2024-03-08",
+        "label": "03-08",
+        "pnl": -485.64
+      },
+      {
+        "key": "2024-03-11",
+        "label": "03-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-12",
+        "label": "03-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-13",
+        "label": "03-13",
+        "pnl": 96.24
+      },
+      {
+        "key": "2024-03-14",
+        "label": "03-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-15",
+        "label": "03-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-18",
+        "label": "03-18",
+        "pnl": -517.52
+      },
+      {
+        "key": "2024-03-19",
+        "label": "03-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-20",
+        "label": "03-20",
+        "pnl": 1102.48
+      },
+      {
+        "key": "2024-03-21",
+        "label": "03-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-22",
+        "label": "03-22",
+        "pnl": 776.96
+      },
+      {
+        "key": "2024-03-25",
+        "label": "03-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-26",
+        "label": "03-26",
+        "pnl": 738.48
+      },
+      {
+        "key": "2024-03-27",
+        "label": "03-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-03-28",
+        "label": "03-28",
+        "pnl": -79.04
+      },
+      {
+        "key": "2024-04-01",
+        "label": "04-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-02",
+        "label": "04-02",
+        "pnl": -485.94
+      },
+      {
+        "key": "2024-04-03",
+        "label": "04-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-04",
+        "label": "04-04",
+        "pnl": -355.94
+      },
+      {
+        "key": "2024-04-05",
+        "label": "04-05",
+        "pnl": 503.24
+      },
+      {
+        "key": "2024-04-08",
+        "label": "04-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-09",
+        "label": "04-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-10",
+        "label": "04-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-11",
+        "label": "04-11",
+        "pnl": -575.52
+      },
+      {
+        "key": "2024-04-12",
+        "label": "04-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-15",
+        "label": "04-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-16",
+        "label": "04-16",
+        "pnl": -412.14
+      },
+      {
+        "key": "2024-04-17",
+        "label": "04-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-18",
+        "label": "04-18",
+        "pnl": -569.66
+      },
+      {
+        "key": "2024-04-19",
+        "label": "04-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-22",
+        "label": "04-22",
+        "pnl": -423.52
+      },
+      {
+        "key": "2024-04-23",
+        "label": "04-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-24",
+        "label": "04-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-25",
+        "label": "04-25",
+        "pnl": 982.86
+      },
+      {
+        "key": "2024-04-26",
+        "label": "04-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-29",
+        "label": "04-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-04-30",
+        "label": "04-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-01",
+        "label": "05-01",
+        "pnl": -503.52
+      },
+      {
+        "key": "2024-05-02",
+        "label": "05-02",
+        "pnl": -298.14
+      },
+      {
+        "key": "2024-05-03",
+        "label": "05-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-06",
+        "label": "05-06",
+        "pnl": -420.94
+      },
+      {
+        "key": "2024-05-07",
+        "label": "05-07",
+        "pnl": -335.7
+      },
+      {
+        "key": "2024-05-08",
+        "label": "05-08",
+        "pnl": 240.72
+      },
+      {
+        "key": "2024-05-09",
+        "label": "05-09",
+        "pnl": 127.86
+      },
+      {
+        "key": "2024-05-10",
+        "label": "05-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-13",
+        "label": "05-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-14",
+        "label": "05-14",
+        "pnl": 998.48
+      },
+      {
+        "key": "2024-05-15",
+        "label": "05-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-16",
+        "label": "05-16",
+        "pnl": -213.8
+      },
+      {
+        "key": "2024-05-17",
+        "label": "05-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-20",
+        "label": "05-20",
+        "pnl": 130.34
+      },
+      {
+        "key": "2024-05-21",
+        "label": "05-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-22",
+        "label": "05-22",
+        "pnl": -436.56
+      },
+      {
+        "key": "2024-05-23",
+        "label": "05-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-24",
+        "label": "05-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-05-28",
+        "label": "05-28",
+        "pnl": -190.76
+      },
+      {
+        "key": "2024-05-29",
+        "label": "05-29",
+        "pnl": -523.8
+      },
+      {
+        "key": "2024-05-30",
+        "label": "05-30",
+        "pnl": 1198.68
+      },
+      {
+        "key": "2024-05-31",
+        "label": "05-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-03",
+        "label": "06-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-04",
+        "label": "06-04",
+        "pnl": -514.4
+      },
+      {
+        "key": "2024-06-05",
+        "label": "06-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-06",
+        "label": "06-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-07",
+        "label": "06-07",
+        "pnl": 171.72
+      },
+      {
+        "key": "2024-06-10",
+        "label": "06-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-11",
+        "label": "06-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-12",
+        "label": "06-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-14",
+        "label": "06-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-17",
+        "label": "06-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-18",
+        "label": "06-18",
+        "pnl": -591.04
+      },
+      {
+        "key": "2024-06-20",
+        "label": "06-20",
+        "pnl": 455.24
+      },
+      {
+        "key": "2024-06-21",
+        "label": "06-21",
+        "pnl": -36.76
+      },
+      {
+        "key": "2024-06-24",
+        "label": "06-24",
+        "pnl": -433.14
+      },
+      {
+        "key": "2024-06-25",
+        "label": "06-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-06-26",
+        "label": "06-26",
+        "pnl": 228.36
+      },
+      {
+        "key": "2024-06-27",
+        "label": "06-27",
+        "pnl": -490.14
+      },
+      {
+        "key": "2024-06-28",
+        "label": "06-28",
+        "pnl": -502.14
+      },
+      {
+        "key": "2024-07-01",
+        "label": "07-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-02",
+        "label": "07-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-03",
+        "label": "07-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-05",
+        "label": "07-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-08",
+        "label": "07-08",
+        "pnl": 172.48
+      },
+      {
+        "key": "2024-07-09",
+        "label": "07-09",
+        "pnl": 1275.72
+      },
+      {
+        "key": "2024-07-10",
+        "label": "07-10",
+        "pnl": -541.9
+      },
+      {
+        "key": "2024-07-11",
+        "label": "07-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-12",
+        "label": "07-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-15",
+        "label": "07-15",
+        "pnl": -469.52
+      },
+      {
+        "key": "2024-07-16",
+        "label": "07-16",
+        "pnl": -103.88
+      },
+      {
+        "key": "2024-07-17",
+        "label": "07-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-18",
+        "label": "07-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-19",
+        "label": "07-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-22",
+        "label": "07-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-23",
+        "label": "07-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-24",
+        "label": "07-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-25",
+        "label": "07-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-26",
+        "label": "07-26",
+        "pnl": -544.32
+      },
+      {
+        "key": "2024-07-29",
+        "label": "07-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-30",
+        "label": "07-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-07-31",
+        "label": "07-31",
+        "pnl": -543.8
+      },
+      {
+        "key": "2024-08-01",
+        "label": "08-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-02",
+        "label": "08-02",
+        "pnl": 120.36
+      },
+      {
+        "key": "2024-08-05",
+        "label": "08-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-06",
+        "label": "08-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-07",
+        "label": "08-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-08",
+        "label": "08-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-09",
+        "label": "08-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-12",
+        "label": "08-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-13",
+        "label": "08-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-14",
+        "label": "08-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-15",
+        "label": "08-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-16",
+        "label": "08-16",
+        "pnl": 970.6
+      },
+      {
+        "key": "2024-08-19",
+        "label": "08-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-20",
+        "label": "08-20",
+        "pnl": 199.86
+      },
+      {
+        "key": "2024-08-21",
+        "label": "08-21",
+        "pnl": -491.9
+      },
+      {
+        "key": "2024-08-22",
+        "label": "08-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-23",
+        "label": "08-23",
+        "pnl": -445.76
+      },
+      {
+        "key": "2024-08-26",
+        "label": "08-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-27",
+        "label": "08-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-28",
+        "label": "08-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-08-29",
+        "label": "08-29",
+        "pnl": -511.04
+      },
+      {
+        "key": "2024-08-30",
+        "label": "08-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-03",
+        "label": "09-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-04",
+        "label": "09-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-05",
+        "label": "09-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-06",
+        "label": "09-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-09",
+        "label": "09-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-10",
+        "label": "09-10",
+        "pnl": -481.14
+      },
+      {
+        "key": "2024-09-11",
+        "label": "09-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-13",
+        "label": "09-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-16",
+        "label": "09-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-17",
+        "label": "09-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-18",
+        "label": "09-18",
+        "pnl": -419.4
+      },
+      {
+        "key": "2024-09-19",
+        "label": "09-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-20",
+        "label": "09-20",
+        "pnl": -466.14
+      },
+      {
+        "key": "2024-09-23",
+        "label": "09-23",
+        "pnl": -479.28
+      },
+      {
+        "key": "2024-09-24",
+        "label": "09-24",
+        "pnl": -387.52
+      },
+      {
+        "key": "2024-09-25",
+        "label": "09-25",
+        "pnl": -391.52
+      },
+      {
+        "key": "2024-09-26",
+        "label": "09-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-27",
+        "label": "09-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-09-30",
+        "label": "09-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-01",
+        "label": "10-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-02",
+        "label": "10-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-03",
+        "label": "10-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-04",
+        "label": "10-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-07",
+        "label": "10-07",
+        "pnl": -319.14
+      },
+      {
+        "key": "2024-10-08",
+        "label": "10-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-09",
+        "label": "10-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-10",
+        "label": "10-10",
+        "pnl": 183.24
+      },
+      {
+        "key": "2024-10-11",
+        "label": "10-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-14",
+        "label": "10-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-15",
+        "label": "10-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-16",
+        "label": "10-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-17",
+        "label": "10-17",
+        "pnl": -459.04
+      },
+      {
+        "key": "2024-10-18",
+        "label": "10-18",
+        "pnl": -407.28
+      },
+      {
+        "key": "2024-10-21",
+        "label": "10-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-22",
+        "label": "10-22",
+        "pnl": 991.32
+      },
+      {
+        "key": "2024-10-23",
+        "label": "10-23",
+        "pnl": 883.86
+      },
+      {
+        "key": "2024-10-24",
+        "label": "10-24",
+        "pnl": -401.28
+      },
+      {
+        "key": "2024-10-25",
+        "label": "10-25",
+        "pnl": -443.66
+      },
+      {
+        "key": "2024-10-28",
+        "label": "10-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-29",
+        "label": "10-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-30",
+        "label": "10-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-10-31",
+        "label": "10-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-01",
+        "label": "11-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-04",
+        "label": "11-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-05",
+        "label": "11-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-06",
+        "label": "11-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-07",
+        "label": "11-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-08",
+        "label": "11-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-11",
+        "label": "11-11",
+        "pnl": 117.72
+      },
+      {
+        "key": "2024-11-12",
+        "label": "11-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-13",
+        "label": "11-13",
+        "pnl": -143.52
+      },
+      {
+        "key": "2024-11-14",
+        "label": "11-14",
+        "pnl": 782.48
+      },
+      {
+        "key": "2024-11-15",
+        "label": "11-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-18",
+        "label": "11-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-19",
+        "label": "11-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-20",
+        "label": "11-20",
+        "pnl": 53.24
+      },
+      {
+        "key": "2024-11-21",
+        "label": "11-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-22",
+        "label": "11-22",
+        "pnl": -265.76
+      },
+      {
+        "key": "2024-11-25",
+        "label": "11-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-26",
+        "label": "11-26",
+        "pnl": -475.04
+      },
+      {
+        "key": "2024-11-27",
+        "label": "11-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-11-29",
+        "label": "11-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-02",
+        "label": "12-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-03",
+        "label": "12-03",
+        "pnl": 714.48
+      },
+      {
+        "key": "2024-12-04",
+        "label": "12-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-05",
+        "label": "12-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-06",
+        "label": "12-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-09",
+        "label": "12-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-10",
+        "label": "12-10",
+        "pnl": -47.52
+      },
+      {
+        "key": "2024-12-11",
+        "label": "12-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-13",
+        "label": "12-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-16",
+        "label": "12-16",
+        "pnl": 785.24
+      },
+      {
+        "key": "2024-12-17",
+        "label": "12-17",
+        "pnl": -445.14
+      },
+      {
+        "key": "2024-12-18",
+        "label": "12-18",
+        "pnl": -433.14
+      },
+      {
+        "key": "2024-12-19",
+        "label": "12-19",
+        "pnl": 1275.6
+      },
+      {
+        "key": "2024-12-20",
+        "label": "12-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-23",
+        "label": "12-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-24",
+        "label": "12-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-26",
+        "label": "12-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-27",
+        "label": "12-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-30",
+        "label": "12-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2024-12-31",
+        "label": "12-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-02",
+        "label": "01-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-03",
+        "label": "01-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-06",
+        "label": "01-06",
+        "pnl": -474.4
+      },
+      {
+        "key": "2025-01-07",
+        "label": "01-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-08",
+        "label": "01-08",
+        "pnl": -412.14
+      },
+      {
+        "key": "2025-01-10",
+        "label": "01-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-13",
+        "label": "01-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-14",
+        "label": "01-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-15",
+        "label": "01-15",
+        "pnl": -468.16
+      },
+      {
+        "key": "2025-01-16",
+        "label": "01-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-17",
+        "label": "01-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-21",
+        "label": "01-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-22",
+        "label": "01-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-23",
+        "label": "01-23",
+        "pnl": 1075.6
+      },
+      {
+        "key": "2025-01-24",
+        "label": "01-24",
+        "pnl": 563.24
+      },
+      {
+        "key": "2025-01-27",
+        "label": "01-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-28",
+        "label": "01-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-29",
+        "label": "01-29",
+        "pnl": 1603.08
+      },
+      {
+        "key": "2025-01-30",
+        "label": "01-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-01-31",
+        "label": "01-31",
+        "pnl": -403.52
+      },
+      {
+        "key": "2025-02-03",
+        "label": "02-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-04",
+        "label": "02-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-05",
+        "label": "02-05",
+        "pnl": 1015.86
+      },
+      {
+        "key": "2025-02-06",
+        "label": "02-06",
+        "pnl": -371.52
+      },
+      {
+        "key": "2025-02-07",
+        "label": "02-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-10",
+        "label": "02-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-11",
+        "label": "02-11",
+        "pnl": 1604.68
+      },
+      {
+        "key": "2025-02-12",
+        "label": "02-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-13",
+        "label": "02-13",
+        "pnl": 330.72
+      },
+      {
+        "key": "2025-02-14",
+        "label": "02-14",
+        "pnl": 924.72
+      },
+      {
+        "key": "2025-02-18",
+        "label": "02-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-19",
+        "label": "02-19",
+        "pnl": -554.4
+      },
+      {
+        "key": "2025-02-20",
+        "label": "02-20",
+        "pnl": -576.66
+      },
+      {
+        "key": "2025-02-21",
+        "label": "02-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-24",
+        "label": "02-24",
+        "pnl": 1002.72
+      },
+      {
+        "key": "2025-02-25",
+        "label": "02-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-26",
+        "label": "02-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-27",
+        "label": "02-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-02-28",
+        "label": "02-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-03",
+        "label": "03-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-04",
+        "label": "03-04",
+        "pnl": -507.52
+      },
+      {
+        "key": "2025-03-05",
+        "label": "03-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-06",
+        "label": "03-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-07",
+        "label": "03-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-10",
+        "label": "03-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-11",
+        "label": "03-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-12",
+        "label": "03-12",
+        "pnl": -588.42
+      },
+      {
+        "key": "2025-03-14",
+        "label": "03-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-17",
+        "label": "03-17",
+        "pnl": -458.64
+      },
+      {
+        "key": "2025-03-18",
+        "label": "03-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-19",
+        "label": "03-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-20",
+        "label": "03-20",
+        "pnl": -551.04
+      },
+      {
+        "key": "2025-03-21",
+        "label": "03-21",
+        "pnl": 1608.72
+      },
+      {
+        "key": "2025-03-24",
+        "label": "03-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-25",
+        "label": "03-25",
+        "pnl": 640.6
+      },
+      {
+        "key": "2025-03-26",
+        "label": "03-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-27",
+        "label": "03-27",
+        "pnl": -592.68
+      },
+      {
+        "key": "2025-03-28",
+        "label": "03-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-03-31",
+        "label": "03-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-01",
+        "label": "04-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-02",
+        "label": "04-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-03",
+        "label": "04-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-04",
+        "label": "04-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-07",
+        "label": "04-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-08",
+        "label": "04-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-09",
+        "label": "04-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-10",
+        "label": "04-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-11",
+        "label": "04-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-14",
+        "label": "04-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-15",
+        "label": "04-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-16",
+        "label": "04-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-17",
+        "label": "04-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-21",
+        "label": "04-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-22",
+        "label": "04-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-23",
+        "label": "04-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-24",
+        "label": "04-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-25",
+        "label": "04-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-28",
+        "label": "04-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-29",
+        "label": "04-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-04-30",
+        "label": "04-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-01",
+        "label": "05-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-02",
+        "label": "05-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-05",
+        "label": "05-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-06",
+        "label": "05-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-07",
+        "label": "05-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-08",
+        "label": "05-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-09",
+        "label": "05-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-12",
+        "label": "05-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-13",
+        "label": "05-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-14",
+        "label": "05-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-15",
+        "label": "05-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-16",
+        "label": "05-16",
+        "pnl": -520.66
+      },
+      {
+        "key": "2025-05-19",
+        "label": "05-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-20",
+        "label": "05-20",
+        "pnl": -454.14
+      },
+      {
+        "key": "2025-05-21",
+        "label": "05-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-22",
+        "label": "05-22",
+        "pnl": -260.64
+      },
+      {
+        "key": "2025-05-23",
+        "label": "05-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-27",
+        "label": "05-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-28",
+        "label": "05-28",
+        "pnl": 1459.44
+      },
+      {
+        "key": "2025-05-29",
+        "label": "05-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-05-30",
+        "label": "05-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-02",
+        "label": "06-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-03",
+        "label": "06-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-04",
+        "label": "06-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-05",
+        "label": "06-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-06",
+        "label": "06-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-09",
+        "label": "06-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-10",
+        "label": "06-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-11",
+        "label": "06-11",
+        "pnl": -475.14
+      },
+      {
+        "key": "2025-06-13",
+        "label": "06-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-16",
+        "label": "06-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-17",
+        "label": "06-17",
+        "pnl": -535.52
+      },
+      {
+        "key": "2025-06-18",
+        "label": "06-18",
+        "pnl": -556.56
+      },
+      {
+        "key": "2025-06-20",
+        "label": "06-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-23",
+        "label": "06-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-24",
+        "label": "06-24",
+        "pnl": 423.36
+      },
+      {
+        "key": "2025-06-25",
+        "label": "06-25",
+        "pnl": 374.48
+      },
+      {
+        "key": "2025-06-26",
+        "label": "06-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-27",
+        "label": "06-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-06-30",
+        "label": "06-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-01",
+        "label": "07-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-02",
+        "label": "07-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-03",
+        "label": "07-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-07",
+        "label": "07-07",
+        "pnl": 318.48
+      },
+      {
+        "key": "2025-07-08",
+        "label": "07-08",
+        "pnl": -473.52
+      },
+      {
+        "key": "2025-07-09",
+        "label": "07-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-10",
+        "label": "07-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-11",
+        "label": "07-11",
+        "pnl": 253.86
+      },
+      {
+        "key": "2025-07-14",
+        "label": "07-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-15",
+        "label": "07-15",
+        "pnl": 783.72
+      },
+      {
+        "key": "2025-07-16",
+        "label": "07-16",
+        "pnl": -569.28
+      },
+      {
+        "key": "2025-07-17",
+        "label": "07-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-18",
+        "label": "07-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-21",
+        "label": "07-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-22",
+        "label": "07-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-23",
+        "label": "07-23",
+        "pnl": -322.76
+      },
+      {
+        "key": "2025-07-24",
+        "label": "07-24",
+        "pnl": -242.28
+      },
+      {
+        "key": "2025-07-25",
+        "label": "07-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-28",
+        "label": "07-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-29",
+        "label": "07-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-07-30",
+        "label": "07-30",
+        "pnl": -524.16
+      },
+      {
+        "key": "2025-07-31",
+        "label": "07-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-01",
+        "label": "08-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-04",
+        "label": "08-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-05",
+        "label": "08-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-06",
+        "label": "08-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-07",
+        "label": "08-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-08",
+        "label": "08-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-11",
+        "label": "08-11",
+        "pnl": -467.52
+      },
+      {
+        "key": "2025-08-12",
+        "label": "08-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-13",
+        "label": "08-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-14",
+        "label": "08-14",
+        "pnl": -29.52
+      },
+      {
+        "key": "2025-08-15",
+        "label": "08-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-18",
+        "label": "08-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-19",
+        "label": "08-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-20",
+        "label": "08-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-21",
+        "label": "08-21",
+        "pnl": -391.76
+      },
+      {
+        "key": "2025-08-22",
+        "label": "08-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-25",
+        "label": "08-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-26",
+        "label": "08-26",
+        "pnl": 496.08
+      },
+      {
+        "key": "2025-08-27",
+        "label": "08-27",
+        "pnl": 490.86
+      },
+      {
+        "key": "2025-08-28",
+        "label": "08-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-08-29",
+        "label": "08-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-02",
+        "label": "09-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-03",
+        "label": "09-03",
+        "pnl": -459.52
+      },
+      {
+        "key": "2025-09-04",
+        "label": "09-04",
+        "pnl": -444.4
+      },
+      {
+        "key": "2025-09-05",
+        "label": "09-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-08",
+        "label": "09-08",
+        "pnl": -531.16
+      },
+      {
+        "key": "2025-09-09",
+        "label": "09-09",
+        "pnl": -442.56
+      },
+      {
+        "key": "2025-09-10",
+        "label": "09-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-12",
+        "label": "09-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-15",
+        "label": "09-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-16",
+        "label": "09-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-17",
+        "label": "09-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-18",
+        "label": "09-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-19",
+        "label": "09-19",
+        "pnl": -367.14
+      },
+      {
+        "key": "2025-09-22",
+        "label": "09-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-23",
+        "label": "09-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-24",
+        "label": "09-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-25",
+        "label": "09-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-09-26",
+        "label": "09-26",
+        "pnl": -321.76
+      },
+      {
+        "key": "2025-09-29",
+        "label": "09-29",
+        "pnl": -413.64
+      },
+      {
+        "key": "2025-09-30",
+        "label": "09-30",
+        "pnl": 416.24
+      },
+      {
+        "key": "2025-10-01",
+        "label": "10-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-02",
+        "label": "10-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-03",
+        "label": "10-03",
+        "pnl": 1580.6
+      },
+      {
+        "key": "2025-10-06",
+        "label": "10-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-07",
+        "label": "10-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-08",
+        "label": "10-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-09",
+        "label": "10-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-10",
+        "label": "10-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-13",
+        "label": "10-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-14",
+        "label": "10-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-15",
+        "label": "10-15",
+        "pnl": -386.76
+      },
+      {
+        "key": "2025-10-16",
+        "label": "10-16",
+        "pnl": -363.76
+      },
+      {
+        "key": "2025-10-17",
+        "label": "10-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-20",
+        "label": "10-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-21",
+        "label": "10-21",
+        "pnl": 255.36
+      },
+      {
+        "key": "2025-10-22",
+        "label": "10-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-23",
+        "label": "10-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-24",
+        "label": "10-24",
+        "pnl": 160.86
+      },
+      {
+        "key": "2025-10-27",
+        "label": "10-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-28",
+        "label": "10-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-29",
+        "label": "10-29",
+        "pnl": 1080.36
+      },
+      {
+        "key": "2025-10-30",
+        "label": "10-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-10-31",
+        "label": "10-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-03",
+        "label": "11-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-04",
+        "label": "11-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-05",
+        "label": "11-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-06",
+        "label": "11-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-07",
+        "label": "11-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-10",
+        "label": "11-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-11",
+        "label": "11-11",
+        "pnl": -534.4
+      },
+      {
+        "key": "2025-11-12",
+        "label": "11-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-13",
+        "label": "11-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-14",
+        "label": "11-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-17",
+        "label": "11-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-18",
+        "label": "11-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-19",
+        "label": "11-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-20",
+        "label": "11-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-21",
+        "label": "11-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-24",
+        "label": "11-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-25",
+        "label": "11-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-26",
+        "label": "11-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-11-28",
+        "label": "11-28",
+        "pnl": 940.6
+      },
+      {
+        "key": "2025-12-01",
+        "label": "12-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-02",
+        "label": "12-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-03",
+        "label": "12-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-04",
+        "label": "12-04",
+        "pnl": -188.28
+      },
+      {
+        "key": "2025-12-05",
+        "label": "12-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-08",
+        "label": "12-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-09",
+        "label": "12-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-10",
+        "label": "12-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-12",
+        "label": "12-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-15",
+        "label": "12-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-16",
+        "label": "12-16",
+        "pnl": -323.76
+      },
+      {
+        "key": "2025-12-17",
+        "label": "12-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-18",
+        "label": "12-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-19",
+        "label": "12-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-22",
+        "label": "12-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-23",
+        "label": "12-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-24",
+        "label": "12-24",
+        "pnl": 728.96
+      },
+      {
+        "key": "2025-12-26",
+        "label": "12-26",
+        "pnl": 288.1
+      },
+      {
+        "key": "2025-12-29",
+        "label": "12-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-30",
+        "label": "12-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2025-12-31",
+        "label": "12-31",
+        "pnl": 1591.2
+      },
+      {
+        "key": "2026-01-02",
+        "label": "01-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-05",
+        "label": "01-05",
+        "pnl": -433.18
+      },
+      {
+        "key": "2026-01-06",
+        "label": "01-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-07",
+        "label": "01-07",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-08",
+        "label": "01-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-09",
+        "label": "01-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-12",
+        "label": "01-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-13",
+        "label": "01-13",
+        "pnl": -579.32
+      },
+      {
+        "key": "2026-01-14",
+        "label": "01-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-15",
+        "label": "01-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-16",
+        "label": "01-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-20",
+        "label": "01-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-21",
+        "label": "01-21",
+        "pnl": -315.04
+      },
+      {
+        "key": "2026-01-22",
+        "label": "01-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-23",
+        "label": "01-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-26",
+        "label": "01-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-27",
+        "label": "01-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-28",
+        "label": "01-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-29",
+        "label": "01-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-01-30",
+        "label": "01-30",
+        "pnl": 925.24
+      },
+      {
+        "key": "2026-02-02",
+        "label": "02-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-03",
+        "label": "02-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-04",
+        "label": "02-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-05",
+        "label": "02-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-06",
+        "label": "02-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-09",
+        "label": "02-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-10",
+        "label": "02-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-11",
+        "label": "02-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-12",
+        "label": "02-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-13",
+        "label": "02-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-17",
+        "label": "02-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-18",
+        "label": "02-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-19",
+        "label": "02-19",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-20",
+        "label": "02-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-23",
+        "label": "02-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-24",
+        "label": "02-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-25",
+        "label": "02-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-26",
+        "label": "02-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-02-27",
+        "label": "02-27",
+        "pnl": 800.96
+      },
+      {
+        "key": "2026-03-02",
+        "label": "03-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-03",
+        "label": "03-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-04",
+        "label": "03-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-05",
+        "label": "03-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-06",
+        "label": "03-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-09",
+        "label": "03-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-10",
+        "label": "03-10",
+        "pnl": -365.76
+      },
+      {
+        "key": "2026-03-11",
+        "label": "03-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-13",
+        "label": "03-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-16",
+        "label": "03-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-17",
+        "label": "03-17",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-18",
+        "label": "03-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-19",
+        "label": "03-19",
+        "pnl": -419.64
+      },
+      {
+        "key": "2026-03-20",
+        "label": "03-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-23",
+        "label": "03-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-24",
+        "label": "03-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-25",
+        "label": "03-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-26",
+        "label": "03-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-27",
+        "label": "03-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-30",
+        "label": "03-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-03-31",
+        "label": "03-31",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-01",
+        "label": "04-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-02",
+        "label": "04-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-06",
+        "label": "04-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-07",
+        "label": "04-07",
+        "pnl": -619.04
+      },
+      {
+        "key": "2026-04-08",
+        "label": "04-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-09",
+        "label": "04-09",
+        "pnl": -463.14
+      },
+      {
+        "key": "2026-04-10",
+        "label": "04-10",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-13",
+        "label": "04-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-14",
+        "label": "04-14",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-15",
+        "label": "04-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-16",
+        "label": "04-16",
+        "pnl": 1244.96
+      },
+      {
+        "key": "2026-04-17",
+        "label": "04-17",
+        "pnl": 573.72
+      },
+      {
+        "key": "2026-04-20",
+        "label": "04-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-21",
+        "label": "04-21",
+        "pnl": -494.64
+      },
+      {
+        "key": "2026-04-22",
+        "label": "04-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-23",
+        "label": "04-23",
+        "pnl": -467.52
+      },
+      {
+        "key": "2026-04-24",
+        "label": "04-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-27",
+        "label": "04-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-28",
+        "label": "04-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-04-29",
+        "label": "04-29",
+        "pnl": -572.28
+      },
+      {
+        "key": "2026-04-30",
+        "label": "04-30",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-01",
+        "label": "05-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-04",
+        "label": "05-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-05",
+        "label": "05-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-06",
+        "label": "05-06",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-07",
+        "label": "05-07",
+        "pnl": -403.14
+      },
+      {
+        "key": "2026-05-08",
+        "label": "05-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-11",
+        "label": "05-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-12",
+        "label": "05-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-13",
+        "label": "05-13",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-14",
+        "label": "05-14",
+        "pnl": 526.48
+      },
+      {
+        "key": "2026-05-15",
+        "label": "05-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-18",
+        "label": "05-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-19",
+        "label": "05-19",
+        "pnl": -591.04
+      },
+      {
+        "key": "2026-05-20",
+        "label": "05-20",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-21",
+        "label": "05-21",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-22",
+        "label": "05-22",
+        "pnl": -509.28
+      },
+      {
+        "key": "2026-05-26",
+        "label": "05-26",
+        "pnl": 238.86
+      },
+      {
+        "key": "2026-05-27",
+        "label": "05-27",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-28",
+        "label": "05-28",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-05-29",
+        "label": "05-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-01",
+        "label": "06-01",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-02",
+        "label": "06-02",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-03",
+        "label": "06-03",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-04",
+        "label": "06-04",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-05",
+        "label": "06-05",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-08",
+        "label": "06-08",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-09",
+        "label": "06-09",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-11",
+        "label": "06-11",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-12",
+        "label": "06-12",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-15",
+        "label": "06-15",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-16",
+        "label": "06-16",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-17",
+        "label": "06-17",
+        "pnl": 1560.48
+      },
+      {
+        "key": "2026-06-18",
+        "label": "06-18",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-22",
+        "label": "06-22",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-23",
+        "label": "06-23",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-24",
+        "label": "06-24",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-25",
+        "label": "06-25",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-26",
+        "label": "06-26",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-29",
+        "label": "06-29",
+        "pnl": 0.0
+      },
+      {
+        "key": "2026-06-30",
+        "label": "06-30",
+        "pnl": 0.0
+      }
+    ],
+    "monthly": [
+      {
+        "key": "2023-01",
+        "label": "2023-01",
+        "trades": 5,
+        "pnl": 412.17999999999995,
+        "wins": 3,
+        "win_rate": 60.0
+      },
+      {
+        "key": "2023-02",
+        "label": "2023-02",
+        "trades": 8,
+        "pnl": -2737.34,
+        "wins": 0,
+        "win_rate": 0.0
+      },
+      {
+        "key": "2023-03",
+        "label": "2023-03",
+        "trades": 8,
+        "pnl": 792.32,
+        "wins": 4,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2023-04",
+        "label": "2023-04",
+        "trades": 7,
+        "pnl": 362.62000000000006,
+        "wins": 4,
+        "win_rate": 57.1
+      },
+      {
+        "key": "2023-05",
+        "label": "2023-05",
+        "trades": 10,
+        "pnl": 1847.0800000000004,
+        "wins": 5,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2023-06",
+        "label": "2023-06",
+        "trades": 10,
+        "pnl": 619.3399999999999,
+        "wins": 5,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2023-07",
+        "label": "2023-07",
+        "trades": 12,
+        "pnl": -352.9199999999996,
+        "wins": 3,
+        "win_rate": 25.0
+      },
+      {
+        "key": "2023-08",
+        "label": "2023-08",
+        "trades": 9,
+        "pnl": 992.3200000000005,
+        "wins": 3,
+        "win_rate": 33.3
+      },
+      {
+        "key": "2023-09",
+        "label": "2023-09",
+        "trades": 11,
+        "pnl": 4365.08,
+        "wins": 6,
+        "win_rate": 54.5
+      },
+      {
+        "key": "2023-10",
+        "label": "2023-10",
+        "trades": 10,
+        "pnl": -2574.4,
+        "wins": 2,
+        "win_rate": 20.0
+      },
+      {
+        "key": "2023-11",
+        "label": "2023-11",
+        "trades": 11,
+        "pnl": -472.8399999999999,
+        "wins": 4,
+        "win_rate": 36.4
+      },
+      {
+        "key": "2023-12",
+        "label": "2023-12",
+        "trades": 11,
+        "pnl": 3480.3,
+        "wins": 7,
+        "win_rate": 63.6
+      },
+      {
+        "key": "2024-01",
+        "label": "2024-01",
+        "trades": 12,
+        "pnl": 2734.8800000000006,
+        "wins": 6,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2024-02",
+        "label": "2024-02",
+        "trades": 11,
+        "pnl": -3696.2200000000003,
+        "wins": 1,
+        "win_rate": 9.1
+      },
+      {
+        "key": "2024-03",
+        "label": "2024-03",
+        "trades": 9,
+        "pnl": 582.0200000000002,
+        "wins": 4,
+        "win_rate": 44.4
+      },
+      {
+        "key": "2024-04",
+        "label": "2024-04",
+        "trades": 8,
+        "pnl": -1336.62,
+        "wins": 2,
+        "win_rate": 25.0
+      },
+      {
+        "key": "2024-05",
+        "label": "2024-05",
+        "trades": 13,
+        "pnl": -227.13999999999987,
+        "wins": 5,
+        "win_rate": 38.5
+      },
+      {
+        "key": "2024-06",
+        "label": "2024-06",
+        "trades": 9,
+        "pnl": -1712.2999999999997,
+        "wins": 3,
+        "win_rate": 33.3
+      },
+      {
+        "key": "2024-07",
+        "label": "2024-07",
+        "trades": 7,
+        "pnl": -755.2199999999999,
+        "wins": 2,
+        "win_rate": 28.6
+      },
+      {
+        "key": "2024-08",
+        "label": "2024-08",
+        "trades": 6,
+        "pnl": -157.87999999999982,
+        "wins": 3,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2024-09",
+        "label": "2024-09",
+        "trades": 6,
+        "pnl": -2624.9999999999995,
+        "wins": 0,
+        "win_rate": 0.0
+      },
+      {
+        "key": "2024-10",
+        "label": "2024-10",
+        "trades": 8,
+        "pnl": 28.02000000000004,
+        "wins": 3,
+        "win_rate": 37.5
+      },
+      {
+        "key": "2024-11",
+        "label": "2024-11",
+        "trades": 6,
+        "pnl": 69.12000000000006,
+        "wins": 3,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2024-12",
+        "label": "2024-12",
+        "trades": 6,
+        "pnl": 1849.52,
+        "wins": 3,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2025-01",
+        "label": "2025-01",
+        "trades": 7,
+        "pnl": 1483.6999999999998,
+        "wins": 3,
+        "win_rate": 42.9
+      },
+      {
+        "key": "2025-02",
+        "label": "2025-02",
+        "trades": 8,
+        "pnl": 3376.12,
+        "wins": 5,
+        "win_rate": 62.5
+      },
+      {
+        "key": "2025-03",
+        "label": "2025-03",
+        "trades": 7,
+        "pnl": -448.9799999999998,
+        "wins": 2,
+        "win_rate": 28.6
+      },
+      {
+        "key": "2025-05",
+        "label": "2025-05",
+        "trades": 4,
+        "pnl": 224.0,
+        "wins": 1,
+        "win_rate": 25.0
+      },
+      {
+        "key": "2025-06",
+        "label": "2025-06",
+        "trades": 5,
+        "pnl": -769.3799999999997,
+        "wins": 2,
+        "win_rate": 40.0
+      },
+      {
+        "key": "2025-07",
+        "label": "2025-07",
+        "trades": 8,
+        "pnl": -775.9399999999998,
+        "wins": 3,
+        "win_rate": 37.5
+      },
+      {
+        "key": "2025-08",
+        "label": "2025-08",
+        "trades": 5,
+        "pnl": 98.14000000000004,
+        "wins": 2,
+        "win_rate": 40.0
+      },
+      {
+        "key": "2025-09",
+        "label": "2025-09",
+        "trades": 8,
+        "pnl": -2563.9399999999996,
+        "wins": 1,
+        "win_rate": 12.5
+      },
+      {
+        "key": "2025-10",
+        "label": "2025-10",
+        "trades": 6,
+        "pnl": 2326.66,
+        "wins": 4,
+        "win_rate": 66.7
+      },
+      {
+        "key": "2025-11",
+        "label": "2025-11",
+        "trades": 2,
+        "pnl": 406.20000000000005,
+        "wins": 1,
+        "win_rate": 50.0
+      },
+      {
+        "key": "2025-12",
+        "label": "2025-12",
+        "trades": 5,
+        "pnl": 2096.2200000000003,
+        "wins": 3,
+        "win_rate": 60.0
+      },
+      {
+        "key": "2026-01",
+        "label": "2026-01",
+        "trades": 4,
+        "pnl": -402.29999999999995,
+        "wins": 1,
+        "win_rate": 25.0
+      },
+      {
+        "key": "2026-02",
+        "label": "2026-02",
+        "trades": 1,
+        "pnl": 800.96,
+        "wins": 1,
+        "win_rate": 100.0
+      },
+      {
+        "key": "2026-03",
+        "label": "2026-03",
+        "trades": 2,
+        "pnl": -785.4,
+        "wins": 0,
+        "win_rate": 0.0
+      },
+      {
+        "key": "2026-04",
+        "label": "2026-04",
+        "trades": 7,
+        "pnl": -797.9399999999997,
+        "wins": 2,
+        "win_rate": 28.6
+      },
+      {
+        "key": "2026-05",
+        "label": "2026-05",
+        "trades": 5,
+        "pnl": -738.1199999999999,
+        "wins": 2,
+        "win_rate": 40.0
+      },
+      {
+        "key": "2026-06",
+        "label": "2026-06",
+        "trades": 1,
+        "pnl": 1560.48,
+        "wins": 1,
+        "win_rate": 100.0
+      }
+    ],
+    "by_hour": [
+      {
+        "key": 10,
+        "trades": 7,
+        "pnl": -3104.3999999999996,
+        "wins": 0,
+        "losses": 7,
+        "label": "10:00",
+        "win_rate": 0.0
+      },
+      {
+        "key": 11,
+        "trades": 37,
+        "pnl": -14718.239999999996,
+        "wins": 1,
+        "losses": 36,
+        "label": "11:00",
+        "win_rate": 2.7
+      },
+      {
+        "key": 12,
+        "trades": 47,
+        "pnl": -4709.599999999999,
+        "wins": 11,
+        "losses": 36,
+        "label": "12:00",
+        "win_rate": 23.4
+      },
+      {
+        "key": 13,
+        "trades": 64,
+        "pnl": -975.3399999999991,
+        "wins": 18,
+        "losses": 46,
+        "label": "13:00",
+        "win_rate": 28.1
+      },
+      {
+        "key": 14,
+        "trades": 43,
+        "pnl": 2342.7600000000007,
+        "wins": 15,
+        "losses": 28,
+        "label": "14:00",
+        "win_rate": 34.9
+      },
+      {
+        "key": 15,
+        "trades": 100,
+        "pnl": 27742.22,
+        "wins": 70,
+        "losses": 30,
+        "label": "15:00",
+        "win_rate": 70.0
+      }
+    ],
+    "by_direction": [
+      {
+        "key": "long",
+        "trades": 159,
+        "pnl": 3272.6400000000026,
+        "wins": 68,
+        "losses": 91,
+        "label": "Larga",
+        "win_rate": 42.8
+      },
+      {
+        "key": "short",
+        "trades": 139,
+        "pnl": 3304.7599999999984,
+        "wins": 47,
+        "losses": 92,
+        "label": "Corta",
+        "win_rate": 33.8
+      }
+    ],
+    "by_signal": [
+      {
+        "key": "ORB+SMT+Retest",
+        "trades": 298,
+        "pnl": 6577.399999999998,
+        "wins": 115,
+        "losses": 183,
+        "label": "ORB+SMT+Retest",
+        "win_rate": 38.6
+      }
+    ],
+    "by_weekday": [
+      {
+        "key": 0,
+        "trades": 44,
+        "pnl": -6520.259999999999,
+        "wins": 12,
+        "losses": 32,
+        "label": "Lun"
+      },
+      {
+        "key": 1,
+        "trades": 62,
+        "pnl": 5747.34,
+        "wins": 27,
+        "losses": 35,
+        "label": "Mar"
+      },
+      {
+        "key": 2,
+        "trades": 69,
+        "pnl": 1207.8800000000017,
+        "wins": 26,
+        "losses": 43,
+        "label": "Mié"
+      },
+      {
+        "key": 3,
+        "trades": 65,
+        "pnl": -2482.039999999999,
+        "wins": 21,
+        "losses": 44,
+        "label": "Jue"
+      },
+      {
+        "key": 4,
+        "trades": 58,
+        "pnl": 8624.479999999998,
+        "wins": 29,
+        "losses": 29,
+        "label": "Vie"
+      }
+    ],
+    "distribution": {
+      "wins": 115,
+      "losses": 183,
+      "breakeven": 0
+    },
+    "exit_reasons": {
+      "session_close": 86,
+      "stop_loss": 164,
+      "take_profit": 48
+    },
+    "stop_losses": 164,
+    "take_profits": 48,
+    "session_closes": 86,
+    "stop_loss_rate": 55.03,
+    "take_profit_rate": 16.11,
+    "avg_stop_ticks": 201.9,
+    "signals": 298,
+    "retests": 381,
+    "breakouts": 787,
+    "event_metrics": {
+      "events": 787,
+      "signals": 298,
+      "traded": 298,
+      "retest_distance_ticks": {
+        "count": 757,
+        "median": 252.0,
+        "p90": 450.74,
+        "max": 1341.4
+      },
+      "direct_stop_ticks": {
+        "count": 757,
+        "median": 492.0,
+        "p90": 991.3,
+        "max": 2872.0
+      },
+      "entry_delay_min": {
+        "count": 298,
+        "median": 42.0,
+        "p90": 161.3,
+        "max": 209.0
+      },
+      "direct_stop_cap_binding": 572,
+      "stop_cap_binding": 6
+    },
+    "stop_cap_sessions": 65,
+    "no_stop_sessions": 0,
+    "qty_zero_sessions": 0,
+    "ambiguous_bars": 0,
+    "days_traded": 856,
+    "winning_days": 115,
+    "losing_days": 183
+  },
+  "live_status": {
+    "ops": 88,
+    "net": 740.32,
+    "profit_factor": 1.0348,
+    "raw_trades": 88,
+    "skipped": 0,
+    "reconstructed": 1,
+    "note": "1 cierre de sesión reconstruido por la última vela"
+  }
+}
