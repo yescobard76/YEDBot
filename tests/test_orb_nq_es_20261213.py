@@ -78,7 +78,7 @@ def test_costs_and_specs() -> None:
 
 
 def test_only_filter_b() -> None:
-    assert M.FILTER_HOURS == {13, 14, 15}
+    assert {13, 14, 15} == M.FILTER_HOURS
     rows = [make_row(hour=12), make_row(hour=13), make_row(hour=14), make_row(hour=15), make_row(hour=16)]
     kept = [row["signal_hour"] for row in M.filter_rows(rows)]
     assert kept == [13, 14, 15]

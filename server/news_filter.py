@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import csv
 import sqlite3
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Iterable, Sequence

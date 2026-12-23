@@ -308,11 +308,7 @@ def summarize_window(root: Path) -> dict[str, Any]:
             initial = float(snapshot["initial_capital"])
         arms[arm] = _arm_summary(root.parent, root.name, arm, initial, snapshot)
     statuses = [item["status"] for item in arms.values()]
-    if window_problems:
-        status = "NO_VALIDA"
-    elif capture.get("present") and not capture.get("ok"):
-        status = "NO_VALIDA"
-    elif "NO_VALIDA" in statuses:
+    if window_problems or (capture.get("present") and not capture.get("ok")) or "NO_VALIDA" in statuses:
         status = "NO_VALIDA"
     elif "DETENIDA" in statuses:
         status = "DETENIDA"

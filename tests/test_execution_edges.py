@@ -31,8 +31,8 @@ def _signal(**overrides) -> Signal:
     return Signal(**payload)
 
 
-def _bar(ts: int, o: float, h: float, l: float, c: float) -> Bar:
-    return Bar(ts, o, h, l, c, 0.0)
+def _bar(ts: int, o: float, h: float, lo: float, c: float) -> Bar:
+    return Bar(ts, o, h, lo, c, 0.0)
 
 
 def test_current_equity_requires_a_real_source_outside_backtest() -> None:

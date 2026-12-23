@@ -9,8 +9,8 @@ from server.models import Bar, Signal
 from server.stats import compute_stats
 
 
-def bar(ts: int, o: float, h: float, l: float, c: float, v: float = 100) -> Bar:
-    return Bar(ts, o, h, l, c, v)
+def bar(ts: int, o: float, h: float, lo: float, c: float, v: float = 100) -> Bar:
+    return Bar(ts, o, h, lo, c, v)
 
 
 def signal(direction: str = "long", *, stop: float = 19_990, target: float = 20_030) -> Signal:

@@ -20,6 +20,5 @@ if str(ROOT) not in sys.path:
 
 from server.market.massive_fetch import main  # noqa: E402
 
-
 if __name__ == "__main__":
     raise SystemExit(main())

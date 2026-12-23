@@ -293,11 +293,10 @@ class FunnelRecorder:
             }
             record["stage"] = _max_stage(record["stage"], "senal")
 
-        if assess.reject:
-            if record["reject_code"] not in ("news_blocked", "news_window"):
-                record["reject_detail"] = assess.reject
-                record["reject_code"] = assess.reject_code
-                record["reject_ts"] = assess.reject_ts
+        if assess.reject and record["reject_code"] not in ("news_blocked", "news_window"):
+            record["reject_detail"] = assess.reject
+            record["reject_code"] = assess.reject_code
+            record["reject_ts"] = assess.reject_ts
 
     # ------------------------------------------------------------- risk / fills
     def reject_risk(self, day: date, decision: Any) -> None:

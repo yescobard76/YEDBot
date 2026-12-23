@@ -714,7 +714,7 @@ def _simulate(
         seen: set[str] = set()
 
         for i, nq_bar in enumerate(nq_all):
-            mnq_bar, es_bar = mnq_all[i], es_all[i]
+            mnq_bar = mnq_all[i]
             before = len(execution.closed_trades)
             execution.on_bar(mnq_bar)
             collect(day_pnl, day_trades)

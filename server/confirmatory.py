@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .config import BASE_DIR, Settings, load_settings
-from .market.csv_data import CsvDataset, REQUIRED_SYMBOLS
+from .market.csv_data import REQUIRED_SYMBOLS, CsvDataset
 
 CONFIRMATORY_SCHEMA = "confirmatory-v1"
 DATASET_MANIFEST_SCHEMA = "dataset-manifest-v1"
@@ -1413,7 +1413,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # consola puede usar cp1252 y romper un pipeline UTF-8.
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
         except (AttributeError, OSError):
             pass
     parser = _parser()
