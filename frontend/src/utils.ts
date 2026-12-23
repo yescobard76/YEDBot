@@ -222,6 +222,8 @@ export function exitReasonLabel(reason: string): string {
     session_close: 'Cierre de sesión',
     manual: 'Cierre manual',
     emergency: 'Emergencia',
+    daily_loss_limit: 'Límite de pérdida diaria',
+    prop_max_loss: 'Límite de prop firm',
   };
   return map[reason] || reason;
 }

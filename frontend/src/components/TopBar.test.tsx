@@ -2,6 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot } from '../test/fixtures';
+import { ALERTS_STORAGE_KEY } from '../alertLogic';
+import { AlertsProvider } from '../alerts';
 import TopBar from './TopBar';
 
 const mocks = vi.hoisted(() => ({
@@ -34,6 +36,7 @@ vi.mock('../api', () => ({
 
 describe('TopBar', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     mocks.state.snap = makeSnapshot();
     mocks.state.wsState = 'open';
     mocks.state.act.mockClear();
@@ -91,6 +94,26 @@ describe('TopBar', () => {
     expect(mocks.bot).toHaveBeenCalledWith('stop');
     fireEvent.click(screen.getByTitle('Actualizar estado'));
     expect(mocks.state.refresh).toHaveBeenCalled();
+  });
+
+  it('toggles trade alerts from the top bar and persists the preference', () => {
+    render(
+      <AlertsProvider>
+        <TopBar />
+      </AlertsProvider>,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Alertas' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBe('true');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem(ALERTS_STORAGE_KEY)).toBe('false');
   });
 
   it('warns about simulated, stale and live data', () => {

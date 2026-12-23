@@ -128,6 +128,12 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M12 17.2v.2" />
     </>
   ),
+  bell: (
+    <>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10.3 21a2 2 0 0 0 3.4 0" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof paths;
