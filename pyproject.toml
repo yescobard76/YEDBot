@@ -73,9 +73,12 @@ combine-as-imports = true
 python_version = "3.11"
 files = ["server"]
 ignore_missing_imports = true
-check_untyped_defs = false
-warn_unused_ignores = false
-warn_redundant_casts = false
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+strict_equality = true
+enable_error_code = ["truthy-bool", "possibly-undefined"]
 
 [[tool.mypy.overrides]]
 # Congelado por el lock E-ATR-1 (docs/experimento_stop_atr.lock.json): no se toca.
