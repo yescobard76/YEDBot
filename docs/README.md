@@ -4,7 +4,7 @@
 
 ## Empieza aquí
 
-- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos (pantallas, alertas, calendario, Monte Carlo, calculadora, atajos y copia de seguridad).
+- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos (pantallas, alertas, calendario, Monte Carlo, calculadora, buscador, atajos y copia de seguridad).
 - [GLOSARIO.md](GLOSARIO.md) — términos de trading en palabras simples.
 - [ARQUITECTURA.md](ARQUITECTURA.md) — cómo está armado el sistema y flujo de datos.
 - [ESTRATEGIA.md](ESTRATEGIA.md) — reglas y fórmulas de la estrategia.

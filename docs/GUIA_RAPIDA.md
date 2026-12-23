@@ -246,6 +246,10 @@ El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle e
   mano; el bot calcula su propio tamaño.
 - **Paleta de comandos:** `Ctrl+K` (o `⌘K` en Mac) o el botón **Buscar** de la barra
   superior para ir a una página o ejecutar una acción.
+- **Buscador en Configuración:** en **Configuración** (modo Avanzado) hay un campo
+  **Buscar ajuste…** arriba que filtra por sección, campo o ayuda mientras escribes.
+  Busca en todas las pestañas; si no hay resultados muestra **Sin resultados** con botón
+  **Limpiar**. Al guardar se envía toda la configuración.
 - **Exportar:** en **Historial** (modo Avanzado) están **Exportar CSV** y **Exportar
   informe**.
 - **Diario:** cada operación cerrada tiene notas, etiquetas y captura.

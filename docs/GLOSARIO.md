@@ -142,3 +142,7 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
 - **Mensajes del servidor:** textos dinámicos del motor y de la API (eventos, avisos,
   errores, fases y motivos). En **EN** se traducen al inglés; si falta una traducción, se
   muestran en español.
+- **Buscador de configuración:** campo **Buscar ajuste…** arriba de Configuración (modo
+  Avanzado) que filtra por sección, campo o ayuda mientras escribes. Busca en todas las
+  pestañas; si no hay resultados muestra **Sin resultados** con botón **Limpiar**. Al
+  guardar se envía toda la configuración.
