@@ -32,6 +32,7 @@ vi.mock('./components/Sidebar', () => ({
     <div>
       <span data-testid="page">{page}</span>
       <button onClick={() => onNavigate('grafico')}>go-grafico</button>
+      <button onClick={() => onNavigate('ayuda')}>go-ayuda</button>
     </div>
   ),
 }));
@@ -47,6 +48,7 @@ vi.mock('./pages/HistoryPage', () => ({ default: () => <div>history-page</div> }
 vi.mock('./pages/StatsPage', () => ({ default: () => <div>stats-page</div> }));
 vi.mock('./pages/ConfigPage', () => ({ default: () => <div>config-page</div> }));
 vi.mock('./pages/ConsolePage', () => ({ default: () => <div>console-page</div> }));
+vi.mock('./pages/HelpPage', () => ({ default: () => <div>help-page</div> }));
 
 describe('App', () => {
   beforeEach(() => {
@@ -57,6 +59,7 @@ describe('App', () => {
     mocks.state.refresh.mockClear();
     mocks.state.authRequired = false;
     mocks.mode.mode = 'basico';
+    mocks.mode.setMode.mockClear();
   });
 
   it('shows the login screen when auth is required', () => {
@@ -137,6 +140,25 @@ describe('App', () => {
 
     expect(await screen.findByText(/CONFIGURACIÓN INVÁLIDA/)).toBeInTheDocument();
     expect(screen.getByText(/data\/config\.json\.broken/)).toBeInTheDocument();
+  });
+
+  it('opens the help page from the sidebar and from basic mode', async () => {
+    mocks.mode.mode = 'avanzado';
+    const { rerender } = render(<App />);
+
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'go-ayuda' }));
+    expect(await screen.findByText('help-page')).toBeInTheDocument();
+
+    mocks.mode.mode = 'basico';
+    rerender(<App />);
+    expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('yed:navigate', { detail: { page: 'ayuda' } }));
+    });
+    expect(await screen.findByText('help-page')).toBeInTheDocument();
+    expect(mocks.mode.setMode).not.toHaveBeenCalled();
   });
 
   it('returns to the basic home page when switching to basic mode', async () => {

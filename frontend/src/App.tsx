@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import ShortcutsHelp, { shortcutsForMode } from './components/ShortcutsHelp';
@@ -22,8 +22,9 @@ const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const ConfigPage = lazy(() => import('./pages/ConfigPage'));
 const ConsolePage = lazy(() => import('./pages/ConsolePage'));
+const HelpPage = lazy(() => import('./pages/HelpPage'));
 
-export type PageKey = 'inicio' | 'grafico' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola';
+export type PageKey = 'inicio' | 'grafico' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola' | 'ayuda';
 
 function PageLoading() {
   const { t } = useI18n();
@@ -57,6 +58,7 @@ const PAGES: Record<PageKey, React.ComponentType> = {
   estadisticas: StatsPage,
   configuracion: ConfigPage,
   consola: ConsolePage,
+  ayuda: HelpPage,
 };
 
 // En modo Básico estas tres páginas tienen una versión simplificada propia.
@@ -75,8 +77,17 @@ export default function App() {
   const { t } = useI18n();
 
   // Al pasar a Básico, si la página actual es solo de avanzado, volvemos al inicio.
+  // La ayuda sigue disponible en Básico desde el enlace del pie, pero cambiar a
+  // Básico desde Avanzado estando en Ayuda también vuelve al inicio.
+  const prevMode = useRef(mode);
   useEffect(() => {
-    if (mode === 'basico' && !(BASIC_PAGES as readonly string[]).includes(page)) {
+    const switchedToBasic = mode === 'basico' && prevMode.current !== 'basico';
+    prevMode.current = mode;
+    if (
+      mode === 'basico' &&
+      (switchedToBasic || page !== 'ayuda') &&
+      !(BASIC_PAGES as readonly string[]).includes(page)
+    ) {
       setPage('inicio');
     }
   }, [mode, page]);
@@ -84,6 +95,11 @@ export default function App() {
   useEffect(() => {
     setDrawerOpen(false);
   }, [page, mode]);
+
+  useEffect(() => {
+    const content = document.querySelector<HTMLElement>('.content');
+    if (content) content.scrollTop = 0;
+  }, [page]);
 
   useEffect(() => {
     const onNavigate = (event: Event) => {
@@ -139,7 +155,7 @@ export default function App() {
       </div>
     );
   }
-  const Page = mode === 'basico' ? BASIC_PAGES_UI[page] ?? InicioBasico : PAGES[page];
+  const Page = mode === 'basico' && page !== 'ayuda' ? BASIC_PAGES_UI[page] ?? InicioBasico : PAGES[page];
   const emergency = snap.risk.emergency;
 
   return (

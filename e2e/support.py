@@ -17,6 +17,7 @@ NAV_AVANZADO = [
     "Estadísticas",
     "Configuración",
     "Consola",
+    "Ayuda",
 ]
 
 BASIC_PAGES = [
@@ -33,6 +34,7 @@ ADVANCED_PAGES = [
     ("Estadísticas", "Estadísticas y rendimiento"),
     ("Configuración", "Configuración"),
     ("Consola", "Consola y eventos"),
+    ("Ayuda", "Ayuda"),
 ]
 
 

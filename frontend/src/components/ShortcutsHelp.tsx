@@ -18,6 +18,7 @@ export const ADVANCED_SHORTCUTS: ShortcutItem[] = [
   { key: '5', page: 'estadisticas', label: 'Estadísticas' },
   { key: '6', page: 'configuracion', label: 'Configuración' },
   { key: '7', page: 'consola', label: 'Consola' },
+  { key: '8', page: 'ayuda', label: 'Ayuda' },
 ];
 
 export const BASIC_SHORTCUTS: ShortcutItem[] = [
@@ -38,6 +39,59 @@ export function shortcutsForMode(mode: UIMode): ShortcutItem[] {
   return mode === 'basico' ? BASIC_SHORTCUTS : ADVANCED_SHORTCUTS;
 }
 
+export function ShortcutsContent({ mode, headings = false }: { mode: UIMode; headings?: boolean }) {
+  const { t } = useI18n();
+  const items = shortcutsForMode(mode);
+  const SectionTitle = headings ? 'h3' : 'div';
+  return (
+    <>
+      <p className="shortcuts-intro">
+        {t('Muévete por la terminal sin soltar el teclado. Los atajos no se activan mientras escribes en un campo.')}
+      </p>
+      <div className="shortcuts-section">
+        <SectionTitle className="section-title">{t('Ir a una página')}</SectionTitle>
+        <div className="shortcuts-list">
+          {items.map((item) => (
+            <div className="shortcut-row" key={item.key}>
+              <span>{t(item.label)}</span>
+              <kbd className="kbd">{item.key}</kbd>
+            </div>
+          ))}
+        </div>
+        {mode === 'basico' && (
+          <p className="shortcuts-note">{t('En modo avanzado hay 8 páginas: teclas 1 a 8.')}</p>
+        )}
+      </div>
+      {mode === 'avanzado' && (
+        <div className="shortcuts-section">
+          <SectionTitle className="section-title">{t('En el gráfico')}</SectionTitle>
+          <div className="shortcuts-list">
+            {CHART_SHORTCUTS.map((item) => (
+              <div className="shortcut-row" key={item.keys}>
+                <span>{t(item.label)}</span>
+                <kbd className="kbd">{item.keys}</kbd>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="shortcuts-section">
+        <SectionTitle className="section-title">{t('General')}</SectionTitle>
+        <div className="shortcuts-list">
+          <div className="shortcut-row">
+            <span>{t('Abrir o cerrar esta ayuda')}</span>
+            <kbd className="kbd">?</kbd>
+          </div>
+          <div className="shortcut-row">
+            <span>{t('Cerrar ventanas y esta ayuda')}</span>
+            <kbd className="kbd">Esc</kbd>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function ShortcutsHelp({
   open,
   mode,
@@ -48,7 +102,6 @@ export default function ShortcutsHelp({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const items = shortcutsForMode(mode);
   return (
     <Modal
       open={open}
@@ -61,49 +114,7 @@ export default function ShortcutsHelp({
         </button>
       }
     >
-      <p className="shortcuts-intro">
-        {t('Muévete por la terminal sin soltar el teclado. Los atajos no se activan mientras escribes en un campo.')}
-      </p>
-      <div className="shortcuts-section">
-        <div className="section-title">{t('Ir a una página')}</div>
-        <div className="shortcuts-list">
-          {items.map((item) => (
-            <div className="shortcut-row" key={item.key}>
-              <span>{t(item.label)}</span>
-              <kbd className="kbd">{item.key}</kbd>
-            </div>
-          ))}
-        </div>
-        {mode === 'basico' && (
-          <p className="shortcuts-note">{t('En modo avanzado hay 7 páginas: teclas 1 a 7.')}</p>
-        )}
-      </div>
-      {mode === 'avanzado' && (
-        <div className="shortcuts-section">
-          <div className="section-title">{t('En el gráfico')}</div>
-          <div className="shortcuts-list">
-            {CHART_SHORTCUTS.map((item) => (
-              <div className="shortcut-row" key={item.keys}>
-                <span>{t(item.label)}</span>
-                <kbd className="kbd">{item.keys}</kbd>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="shortcuts-section">
-        <div className="section-title">{t('General')}</div>
-        <div className="shortcuts-list">
-          <div className="shortcut-row">
-            <span>{t('Abrir o cerrar esta ayuda')}</span>
-            <kbd className="kbd">?</kbd>
-          </div>
-          <div className="shortcut-row">
-            <span>{t('Cerrar ventanas y esta ayuda')}</span>
-            <kbd className="kbd">Esc</kbd>
-          </div>
-        </div>
-      </div>
+      <ShortcutsContent mode={mode} />
     </Modal>
   );
 }
