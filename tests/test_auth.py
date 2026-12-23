@@ -15,7 +15,7 @@ from server.engine import TradingEngine
 
 
 def _basic(user: str, password: str) -> str:
-    raw = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+    raw = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
     return f"Basic {raw}"
 
 
@@ -100,9 +100,8 @@ def test_health_requires_auth_when_enabled(client, monkeypatch) -> None:
 def test_websocket_requires_auth(client, monkeypatch) -> None:
     monkeypatch.setenv("YED_AUTH_TOKEN", "secret-token")
 
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/api/ws"):
-            pass
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect("/api/ws"):
+        pass
 
     with client.websocket_connect("/api/ws?token=secret-token") as ws:
         message = ws.receive_json()

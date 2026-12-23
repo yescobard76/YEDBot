@@ -38,8 +38,6 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 from zoneinfo import ZoneInfo
 
-ET = ZoneInfo("America/New_York")
-
 import httpx
 
 from ..config import BASE_DIR, CONFIG_PATH
@@ -57,6 +55,8 @@ from .databento_fetch import (
     write_fills,
     write_summary,
 )
+
+ET = ZoneInfo("America/New_York")
 
 BASE_URL = "https://api.massive.com"
 DEFAULT_START = date(2025, 1, 10)
@@ -128,8 +128,11 @@ def _as_epoch(value: Any) -> int:
 
 
 def _as_float(record: dict[str, Any], field: str, ticker: str) -> float:
+    raw = record.get(field)
+    if raw is None:
+        raise MassiveError(f"{ticker}: {field} no numérico")
     try:
-        value = float(record.get(field))
+        value = float(raw)
     except (TypeError, ValueError):
         raise MassiveError(f"{ticker}: {field} no numérico") from None
     if not math.isfinite(value):

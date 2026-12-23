@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from datetime import date
 
-import pytest
-
 from server.config import Settings
 from server.stats import (
     compute_stats,

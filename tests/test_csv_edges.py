@@ -77,7 +77,7 @@ def test_parse_timestamp_reports_line_and_reason(raw: str, message: str) -> None
             f"{HEADER},contract,expiry",
             [
                 f"{TS},MNQ,10,11,9,10,1,MNQZ26,2026-12-18",
-                f"2026-12-01T10:01:00-05:00,MNQ,10,11,9,10,1,MNQZ26,2026-12-17",
+                "2026-12-01T10:01:00-05:00,MNQ,10,11,9,10,1,MNQZ26,2026-12-17",
             ],
             "dos vencimientos distintos",
         ),

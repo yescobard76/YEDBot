@@ -11,7 +11,7 @@ import math
 import time
 import uuid
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Protocol
 
 from .config import BASE_DIR, Settings
 from .models import Order, Position, Signal, TradeRecord
@@ -24,11 +24,15 @@ def pos_label(direction: str) -> str:
     return "larga" if direction == "long" else "corta"
 
 
+class EmitFn(Protocol):
+    def __call__(self, level: str, category: str, message: str, data: dict | None = None, /) -> None: ...
+
+
 class ExecutionEngine:
     def __init__(
         self,
         settings: Settings,
-        emit: Callable[[str, str, str, dict | None], None] | None = None,
+        emit: EmitFn | None = None,
         mode: str = "paper",
         equity_source: Callable[[], float] | None = None,
     ) -> None:

@@ -202,7 +202,7 @@ def test_migration_creates_pre_migration_backup(tmp_path: Path) -> None:
 
     store = Store(db_path)
     try:
-        assert V2_TABLES <= _tables(store._conn)
+        assert _tables(store._conn) >= V2_TABLES
     finally:
         store.close()
 
@@ -224,7 +224,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
     tracked = (*BASE_TABLES, *sorted(V2_TABLES))
 
     with closing(sqlite3.connect(db_path)) as conn:
-        assert V2_TABLES <= _tables(conn)
+        assert _tables(conn) >= V2_TABLES
         assert _columns(conn, "backtest_runs").isdisjoint(V3_COLUMNS)
         assert "idx_backtest_runs_idempotency" not in {
             row[1] for row in conn.execute("PRAGMA index_list(backtest_runs)")
@@ -240,7 +240,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
     store = Store(db_path)
     try:
         run_columns = _columns(store._conn, "backtest_runs")
-        assert V3_COLUMNS <= run_columns
+        assert run_columns >= V3_COLUMNS
         column_types = {
             row[1]: row[2]
             for row in store._conn.execute("PRAGMA table_info(backtest_runs)")
@@ -322,7 +322,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
     backups = sorted((tmp_path / "backups").glob("pre-migration-v6-*.db"))
     assert len(backups) == 1, backups
     with closing(sqlite3.connect(backups[0])) as backup:
-        assert V2_TABLES <= _tables(backup)
+        assert _tables(backup) >= V2_TABLES
         assert "backtest_ledger_outbox" not in _tables(backup)
         assert _columns(backup, "backtest_runs").isdisjoint(V3_COLUMNS)
         assert "idx_backtest_runs_idempotency" not in {

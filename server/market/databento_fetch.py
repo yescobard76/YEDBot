@@ -59,7 +59,7 @@ from typing import Any, Iterable, Sequence
 from ..config import BASE_DIR, CONFIG_PATH, load_settings, save_settings
 from ..timeutil import et_date, et_minutes, hm_to_minutes, local_dt, timestamp_for
 from .contracts import CODE_MONTHS, MONTH_CODES
-from .csv_data import HOLDOUT_END, HOLDOUT_START, REQUIRED_SYMBOLS, inspect_csv
+from .csv_data import HOLDOUT_START, REQUIRED_SYMBOLS, inspect_csv
 from .sessions import early_close_time, is_trading_day
 from .windows import (
     FORWARD_END,
@@ -1095,7 +1095,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             message = explain_databento_error(exc, args.api_key_env)
             if message is None:
                 raise
-            raise SystemExit(message)
+            raise SystemExit(message) from None
         source = f"databento:{args.dataset}"
 
     result = convert(

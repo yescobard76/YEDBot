@@ -109,9 +109,8 @@ class RiskManager:
         rcfg = self.settings.risk
         ecfg = self.settings.execution
         scale = 1.0
-        if rcfg.vol_sizing_enabled:
-            if math.isfinite(vol_scale):
-                scale = max(rcfg.vol_min_scale, min(rcfg.vol_max_scale, vol_scale))
+        if rcfg.vol_sizing_enabled and math.isfinite(vol_scale):
+            scale = max(rcfg.vol_min_scale, min(rcfg.vol_max_scale, vol_scale))
         risk_budget = max(equity, 0.0) * rcfg.risk_per_trade_pct / 100 * scale
         per_contract = max(stop_ticks, 1.0) * ecfg.tick_value
         if per_contract <= 0:

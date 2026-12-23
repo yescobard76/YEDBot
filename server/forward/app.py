@@ -61,6 +61,7 @@ def build_app(
 
     from fastapi import FastAPI, Request
     from fastapi.responses import JSONResponse
+
     from server.api import router
     from server.db import Store
     from server.engine import TradingEngine

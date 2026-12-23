@@ -7,28 +7,27 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from server.config import SMTConfig, Settings
+from server.config import Settings, SMTConfig
 from server.execution import ExecutionEngine
 from server.market.synthetic import build_session
 from server.models import Bar, Signal
 from server.risk import RiskManager
-from server.strategy.indicators import aggregate
 from server.strategy.orb import OpeningRange, build_opening_range
 from server.strategy.smt import detect_divergence, find_pivots
 from server.strategy.strategy import ORBStrategy
 from server.timeutil import timestamp_for
 
 
-def bar(ts: int, o: float, h: float, l: float, c: float, v: float = 100) -> Bar:
-    return Bar(ts, o, h, l, c, v)
+def bar(ts: int, o: float, h: float, lo: float, c: float, v: float = 100) -> Bar:
+    return Bar(ts, o, h, lo, c, v)
 
 
 def session_bars(day: date, spec: dict[int, tuple[float, float, float, float]]) -> list[Bar]:
     bars = []
     for i in range(0, 200):
         ts = timestamp_for(day, "09:00") + i * 60
-        o, h, l, c = spec.get(i, (100, 100.5, 99.5, 100))
-        bars.append(bar(ts, o, h, l, c))
+        o, h, lo, c = spec.get(i, (100, 100.5, 99.5, 100))
+        bars.append(bar(ts, o, h, lo, c))
     return bars
 
 
@@ -107,7 +106,7 @@ def test_smt_bearish_detection():
 def test_position_sizing_uses_tick_value_and_caps():
     settings = Settings()
     risk = RiskManager(settings)
-    sig = Signal(
+    Signal(
         id="x", ts=0, direction="long", entry_price=20_000, stop=19_975, target=20_100,
         qty=0, risk_amount=0, signal_type="ORB", entry_reason="", reference_level=0, breakout_level=0,
     )

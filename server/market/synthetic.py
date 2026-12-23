@@ -22,10 +22,10 @@ OR_START = 9 * 60
 OR_END = 10 * 60
 
 
-def _bar(o: float, h: float, l: float, c: float, ts: int, vol: float, tick: float) -> Bar:
+def _bar(o: float, h: float, lo: float, c: float, ts: int, vol: float, tick: float) -> Bar:
     q = lambda v: round(round(v / tick) * tick, 2)  # noqa: E731
     o, c = q(o), q(c)
-    return Bar(ts, o, q(max(h, o, c)), q(min(l, o, c)), c, float(round(vol)))
+    return Bar(ts, o, q(max(h, o, c)), q(min(lo, o, c)), c, float(round(vol)))
 
 
 def _walk(

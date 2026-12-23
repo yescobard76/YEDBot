@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from server.api import router
-from server.config import Settings
 from server.validation import REPORT_PATH, load_forward_validation
 
 ROOT = Path(__file__).resolve().parents[1]

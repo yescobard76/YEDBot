@@ -8,8 +8,8 @@ from server.models import Bar
 from server.strategy.indicators import aggregate, atr, find_swing, true_range, vwap_series
 
 
-def _bar(ts: int, o: float, h: float, l: float, c: float, v: float = 0.0) -> Bar:
-    return Bar(ts, o, h, l, c, v)
+def _bar(ts: int, o: float, h: float, lo: float, c: float, v: float = 0.0) -> Bar:
+    return Bar(ts, o, h, lo, c, v)
 
 
 def test_aggregate_returns_empty_and_passthrough_for_one_minute() -> None:

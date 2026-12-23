@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import statistics
-from datetime import date, datetime
+from datetime import date
 from typing import Any, Iterable
 
 from .timeutil import local_dt

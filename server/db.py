@@ -466,7 +466,7 @@ class Store:
             else []
         )
         with self._lock:
-            counts = self.history_counts()
+            counts: dict[str, Any] = self.history_counts()
             self._conn.execute("BEGIN IMMEDIATE")
             try:
                 for table in [*tables, *history_tables]:

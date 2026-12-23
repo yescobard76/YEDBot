@@ -807,7 +807,7 @@ class ExperimentLedger:
                 }
             elif event == "experiment.completed":
                 runs[key] = runs.get(key, 0) + 1
-        for key, count in runs.items():
+        for key in runs:
             if key not in registered:
                 registered[key] = {
                     "hypothesis_id": key,

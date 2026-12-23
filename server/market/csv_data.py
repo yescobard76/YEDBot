@@ -253,14 +253,14 @@ def _read_csv(path: Path) -> CsvRows:
                     ts_cache[raw_ts] = ts
             o = _number(raw[i_open].strip(), "open", line)
             h = _number(raw[i_high].strip(), "high", line)
-            l = _number(raw[i_low].strip(), "low", line)
+            lo = _number(raw[i_low].strip(), "low", line)
             c = _number(raw[i_close].strip(), "close", line)
             volume = _number(raw[i_volume].strip() or "0", "volume", line)
             if volume < 0:
                 raise ValueError(f"Línea {line}: volumen negativo")
-            if o <= 0 or h <= 0 or l <= 0 or c <= 0:
+            if o <= 0 or h <= 0 or lo <= 0 or c <= 0:
                 raise ValueError(f"Línea {line}: precios deben ser positivos")
-            if h < o or h < c or l > o or l > c:
+            if h < o or h < c or lo > o or lo > c:
                 raise ValueError(f"Línea {line}: OHLC incoherente para {symbol} en {local_dt(ts):%Y-%m-%d %H:%M}")
             duplicate_key = (symbol, contract, ts)
             if duplicate_key in seen:
@@ -269,7 +269,7 @@ def _read_csv(path: Path) -> CsvRows:
                     f"Línea {line}: timestamp duplicado para {symbol}{suffix} en {local_dt(ts):%Y-%m-%d %H:%M}"
                 )
             seen.add(duplicate_key)
-            bar = Bar(ts, o, h, l, c, volume)
+            bar = Bar(ts, o, h, lo, c, volume)
             bars = out.get(symbol)
             if bars is None:
                 bars = out[symbol] = []
@@ -604,7 +604,7 @@ def _select_contract_rows(
 ) -> ContractSelection:
     """Selecciona una fila por símbolo/minuto y calcula el plan de rolls."""
     if not data.contract_specs:
-        rows = {symbol: list(data.bars.get(symbol, [])) for symbol in wanted}
+        rows: dict[str, list[Bar]] = {symbol: list(data.bars.get(symbol, [])) for symbol in wanted}
         return ContractSelection(
             rows=rows,
             contracts_by_session={},
@@ -632,7 +632,7 @@ def _select_contract_rows(
             for day in symbol_days
         }
     )
-    rows: dict[str, list[Bar]] = {symbol: [] for symbol in wanted}
+    rows = {symbol: [] for symbol in wanted}
     contracts_by_session: dict[str, dict[str, str]] = {}
     expiry_by_session: dict[str, dict[str, str]] = {}
     errors: list[str] = []
@@ -704,7 +704,7 @@ def _select_contract_rows(
             ),
             None,
         )
-        basis_offset = offsets.get(basis_symbol, 0.0) if basis_symbol else None
+        basis_offset = offsets.get(basis_symbol, 0.0) if basis_symbol else 0.0
         applied_offsets = {
             symbol: (
                 basis_offset

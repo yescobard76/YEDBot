@@ -16,7 +16,6 @@ from .ledger import Ledger
 from .loader import ForwardIntegrityError, load_strict
 from .paths import (
     ARM_PORTS,
-    arm_dir,
     ledger_path,
     profile_dir,
     validate_arm,

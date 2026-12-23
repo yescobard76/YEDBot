@@ -11,12 +11,10 @@ from pathlib import Path
 
 from server import news_filter
 from server.news_filter import (
-    DayDecision,
-    NewsEvent,
     STATE_BLOCKED,
     STATE_OPERABLE,
     STATE_QUARANTINE,
-    build_decisions,
+    NewsEvent,
     evaluate_day,
     in_quarantine,
     write_audit,

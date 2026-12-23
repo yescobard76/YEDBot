@@ -15,8 +15,7 @@ from fastapi.testclient import TestClient
 
 from server.config import Settings
 from server.experiments import config_sha256
-from server.forward import app as app_module
-from server.forward import autorun, identity, init_window, paths, runner, supervisor
+from server.forward import app as app_module, autorun, identity, init_window, paths, runner, supervisor
 from server.forward.identity import (
     GENESIS,
     SNAPSHOT_SCHEMA,

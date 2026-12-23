@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT / "var/entrada_limite"))
 import measure_entrada_limite as m  # noqa: E402
 
 
-def bar(ts: int, o: float, h: float, l: float, c: float) -> m.BarRow:
-    return m.BarRow(ts, o, h, l, c, 0.0)
+def bar(ts: int, o: float, h: float, lo: float, c: float) -> m.BarRow:
+    return m.BarRow(ts, o, h, lo, c, 0.0)
 
 
 def test_limit_fills_only_after_signal_and_at_level() -> None:

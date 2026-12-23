@@ -43,7 +43,8 @@ class OHLC(BaseModel):
     t: int
     o: float
     h: float
-    l: float
+    # Campo del contrato OHLC (se llama "l" en el CSV y la API).
+    l: float  # noqa: E741
     c: float
     v: float
 
