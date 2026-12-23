@@ -33,8 +33,9 @@ CSV histórico en `data/bars.csv` que **no viene en el repo**. Tienes dos opcion
   `$env:YED_ALLOW_SIMULATED="1"; python run.py`), ve a **Configuración → Avanzado**,
   elige `Replay simulado (demo)` y guarda. Luego pulsa **Empezar** (si aparece
   **Reanudar**, pulsa una vez y vuelve a pulsar **Empezar**).
-- **Historia real:** consigue un CSV de MNQ, NQ y ES, valídalo y cárgalo. Formato y
-  reglas en [docs/PROVEEDORES.md](docs/PROVEEDORES.md).
+- **Historia real:** consigue un CSV de MNQ, NQ y ES, valídalo
+  (`python -m server.market.csv_data ruta.csv` o **Configuración → Avanzado → Validar CSV**)
+  y cárgalo. Formato y reglas en [docs/PROVEEDORES.md](docs/PROVEEDORES.md).
 
 Sin CSV ni `YED_ALLOW_SIMULATED=1`, el motor rechaza el arranque. No se inventan datos.
 
@@ -78,7 +79,10 @@ error del motor:
 La preferencia se guarda en el navegador. Funciona igual en modo Básico y en modo
 Avanzado. Solo avisa de cambios nuevos: al abrir la página no repite alertas viejas.
 
-## Informe en HTML
+También hay alertas externas por Telegram o ntfy desde el servidor. Se activan con
+`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` o `NTFY_URL` (ver [docs/OPS.md](docs/OPS.md)).
+
+## Informe en HTML, CSV y diario
 
 En **Estadísticas** e **Historial** (modo Avanzado) el botón **Exportar informe** descarga
 un archivo `.html` con el rango de fechas, la configuración, las métricas, la curva de
@@ -86,13 +90,22 @@ equity y la lista de operaciones. El archivo es autocontenido (CSS y gráfico in
 se puede imprimir o guardar como PDF desde el navegador. Más detalle en
 [docs/INFORME.md](docs/INFORME.md).
 
+En **Historial** (modo Avanzado) el botón **Exportar CSV** descarga las operaciones
+filtradas en un CSV separado por `;` y con BOM para Excel. Incluye las notas, etiquetas y
+captura del diario.
+
+Cada operación cerrada tiene un **Diario**: notas, etiquetas y una captura (ruta o URL).
+Se abre desde la columna **Diario** de la tabla y se guarda en la base local. Arriba de la
+tabla, **Historial** muestra un **Resumen semanal** con expectativa, win rate, profit
+factor, drawdown e histograma de R.
+
 ## Modos
 
 | Modo | Estado | Qué hace |
 |---|---|---|
 | **Backtest** | Disponible | Simula la estrategia sobre datos simulados o un CSV validado. Incluye comisiones y slippage. |
 | **Paper trading** | Disponible | Ejecución simulada sobre CSV histórico validado. Rechaza el generador sintético salvo `YED_ALLOW_SIMULATED=1`. |
-| **Live trading** | **Bloqueado** | Pide broker, `live_enabled`, confirmación `HABILITAR LIVE` y un adaptador que no existe. El motor rechaza el arranque. |
+| **Live trading** | **Bloqueado** | Pide broker, `live_enabled`, confirmación `HABILITAR LIVE` y un adaptador real. Solo hay un esqueleto en `server/broker.py`. El motor rechaza el arranque. |
 
 El motor nunca activa LIVE solo ni envía órdenes a un broker.
 
@@ -107,6 +120,13 @@ También está en **Configuración → Avanzado → Apariencia**.
 
 El cambio se guarda en el navegador y se aplica al instante en todas las pantallas,
 incluido el modo Básico. Si tu sistema pide menos movimiento, las animaciones se apagan.
+
+## Aviso legal en pantalla
+
+Todas las pantallas (modo Básico y Avanzado) muestran abajo un aviso legal corto en
+español. El enlace **Aviso legal completo** abre [docs/LEGAL.md](docs/LEGAL.md) en
+GitHub. El texto dice que YEDBot es software, no un asesor financiero, que operar futuros
+puede hacerte perder mucho dinero y que los resultados simulados no son reales.
 
 ## Cómo se para
 
@@ -143,6 +163,14 @@ python -m pytest -q
 cd frontend && npm ci && npm test && npm run build
 ```
 
+Lint (lo mismo que corre CI):
+
+```bash
+pip install ruff==0.17.6 mypy==2.5.0
+ruff check server tests
+mypy
+```
+
 ### Tests e2e del dashboard
 
 Prueban la interfaz real en Chromium sin ventana. Arrancan la app con el replay
@@ -162,9 +190,14 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 
 - Sin credenciales en el código. `.env` está ignorado.
 - El servidor escucha en `127.0.0.1` por defecto.
-- Login opcional con token o usuario/clave para abrirlo desde el teléfono. Ver
+- Login opcional con token o usuario/clave para abrirlo desde el teléfono. Si está
+  activo, la app muestra una pantalla de entrada y un botón **Salir**. Ver
   [docs/SEGURIDAD.md](docs/SEGURIDAD.md) y [docs/REMOTE.md](docs/REMOTE.md).
-- LIVE bloqueado hasta implementar el adaptador del broker.
+- El dashboard se puede instalar como app en el teléfono (PWA) cuando se abre por HTTPS
+  (Tailscale Serve o Cloudflare Tunnel).
+- LIVE bloqueado hasta implementar el adaptador del broker. `server/broker.py` tiene la
+  interfaz `Broker`, un `SimulatedBroker` en memoria y un esqueleto `TopstepXBroker` sin
+  conexión real.
 - El backtest no modela libro de órdenes ni latencia variable. Usa slippage acotado y, si
   una vela toca SL y TP, asume SL primero.
 - La variante bajista de SMT está implementada pero no validada con datos reales.
@@ -180,7 +213,7 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/ESTRATEGIA.md](docs/ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [docs/PROVEEDORES.md](docs/PROVEEDORES.md) — datos, CSV y broker.
 - [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial y ledger.
-- [docs/INFORME.md](docs/INFORME.md) — informe en HTML para descargar o imprimir.
+- [docs/INFORME.md](docs/INFORME.md) — informe en HTML y exportación CSV.
 - [docs/DATOS_Y_REINICIO.md](docs/DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [docs/OPS.md](docs/OPS.md) — health check, watchdog, backups y alertas.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — login, acceso remoto seguro y modelo de amenaza.
@@ -193,14 +226,17 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 ## Estructura
 
 ```
-server/            FastAPI, motor, estrategia, riesgo, ejecución, SQLite, backtest
+server/            FastAPI, motor, estrategia, riesgo, ejecución, broker, SQLite, backtest
 server/update.py   auto-update: consulta GitHub y aplica git pull --ff-only
+server/broker.py   interfaz Broker, SimulatedBroker y esqueleto TopstepX (sin conexión real)
 server/market/     feeds (simulado, CSV, live bloqueado) y validación
 server/strategy/   ORB, SMT, fases e indicadores
 server/forward/    arnés de forward (histórico)
 frontend/src/      React + TypeScript + Lightweight Charts
+frontend/public/   manifest PWA e iconos
 frontend/dist/     build servida por FastAPI (versionada)
 tests/             pytest
+e2e/               pruebas de navegador (Playwright, headless)
 docs/              documentación
 scripts/           scripts de operación y auditoría
 research/          estudios y scripts de investigación

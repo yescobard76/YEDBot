@@ -20,3 +20,10 @@ periodo elegido.
 
 El informe se arma en el navegador con los datos que ya muestra el panel. No hay un
 endpoint nuevo en el servidor.
+
+## Exportar CSV
+
+En **Historial** (modo Avanzado) el botón **Exportar CSV** descarga las operaciones
+filtradas en un archivo `.csv` separado por `;` y con BOM para Excel. Incluye las notas,
+etiquetas y captura del diario. Respeta los filtros de periodo, dirección, resultado y
+tipo de señal.
