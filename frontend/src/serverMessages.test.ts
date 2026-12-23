@@ -232,6 +232,11 @@ describe('translateServerMessage · exact messages', () => {
     expect(en('Proveedor no válido. Usa off, telegram o ntfy.')).toBe(
       'Invalid provider. Use off, telegram or ntfy.',
     );
+    expect(
+      en('Evento de notificación no válido: foo. Usa: entry, exit, stop, emergency, daily_loss, error.'),
+    ).toBe(
+      'Invalid notification event: foo. Use: entry, exit, stop, emergency, daily_loss, error.',
+    );
     expect(en('Falta el token del bot de Telegram.')).toBe('Missing Telegram bot token.');
     expect(en('Falta el chat ID de Telegram.')).toBe('Missing Telegram chat ID.');
     expect(en('Falta la URL de ntfy.')).toBe('Missing ntfy URL.');

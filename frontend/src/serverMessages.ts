@@ -537,6 +537,10 @@ const PATTERNS: PatternRule[] = [
     replace: (m) => `Could not load signal deduplication: ${m[1]}`,
   },
   {
+    pattern: /^Evento de notificación no válido: (.+)\. Usa: (.+)\.$/,
+    replace: (m) => `Invalid notification event: ${m[1]}. Use: ${m[2]}.`,
+  },
+  {
     pattern: /^Motor pausado: (.+)$/,
     replace: (m) => `Engine paused: ${en(m[1])}`,
   },
