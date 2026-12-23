@@ -6,6 +6,7 @@ import { useApp } from '../store';
 import { Trade } from '../types';
 import { dateTimeET, duration, elapsed, exitReasonLabel, moneySigned, num, pct } from '../utils';
 import { Lang, TFunction, useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import { sameEquityCurve, useStableValue } from '../hooks';
 
 const ClosedTradesTable = React.memo(function ClosedTradesTable({
@@ -178,14 +179,14 @@ export default function TradesPage() {
             <div className="kv-row"><span className="kv-label">{t('Operaciones hoy')}</span><span className="kv-value">{risk.trades_today} / {risk.max_trades_per_day}</span></div>
             <div className="kv-row"><span className="kv-label">{t('Ventana permitida')}</span><span className="kv-value mono">{snap.session.trade_window_start}–{snap.session.trade_window_end} ET</span></div>
             <div className="kv-row"><span className="kv-label">{t('Cierre de sesión')}</span><span className="kv-value mono">{snap.session.close_time} ET</span></div>
-            <div className="kv-row"><span className="kv-label">{t('Estado')}</span><span className={`kv-value ${risk.blocked_reason ? 'amber' : 'pos'}`}>{risk.blocked_reason || t('Operativo')}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Estado')}</span><span className={`kv-value ${risk.blocked_reason ? 'amber' : 'pos'}`}>{translateServerMessage(risk.blocked_reason, lang) || t('Operativo')}</span></div>
           </div>
         </Card>
         <Card title={t('Controles')} actions={<Icon name="config" size={14} />}>
           <div className="vstack" style={{ gap: 8 }}>
             {risk.emergency ? (
               <>
-                <div className="banner danger" role="alert"><Icon name="shield" size={14} /><div>{t('Emergencia activa: {reason}', { reason: risk.emergency_reason ?? '' })}</div></div>
+                <div className="banner danger" role="alert"><Icon name="shield" size={14} /><div>{t('Emergencia activa: {reason}', { reason: translateServerMessage(risk.emergency_reason, lang) })}</div></div>
                 <button type="button" className="btn success block" onClick={() => act(() => api.clearEmergency())}>{t('Desactivar parada de emergencia')}</button>
               </>
             ) : (

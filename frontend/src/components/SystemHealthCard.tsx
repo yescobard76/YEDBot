@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useI18n, type TFunction } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import type { SystemStatus } from '../types';
 import { Card, Pill } from './ui';
 import styles from './SystemHealthCard.module.css';
@@ -94,7 +95,7 @@ function Row({
 }
 
 export default function SystemHealthCard() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +114,8 @@ export default function SystemHealthCard() {
     load();
   }, [load]);
 
-  const errorText = error !== null ? error || t('No se pudo cargar la salud del sistema.') : null;
+  const errorText =
+    error !== null ? translateServerMessage(error, lang) || t('No se pudo cargar la salud del sistema.') : null;
 
   const pill = status ? (
     status.status === 'ok' ? (

@@ -149,6 +149,22 @@ describe('MarketSessionCard', () => {
     expect(mocks.marketStatus).toHaveBeenCalledTimes(2);
   });
 
+  it('translates the server error in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.marketStatus.mockRejectedValueOnce(
+      new Error('No se pudo conectar con el servidor. Revisa la URL y tu conexión.'),
+    );
+    render(
+      <I18nProvider>
+        <MarketSessionCard />
+      </I18nProvider>,
+    );
+
+    expect(
+      await screen.findByText('Could not connect to the server. Check the URL and your connection.'),
+    ).toBeInTheDocument();
+  });
+
   it('translates the card to English', async () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
     mocks.marketStatus.mockResolvedValue(

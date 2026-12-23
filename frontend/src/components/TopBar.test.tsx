@@ -5,6 +5,7 @@ import { makeSnapshot } from '../test/fixtures';
 import { ALERTS_STORAGE_KEY } from '../alertLogic';
 import { AlertsProvider } from '../alerts';
 import { THEME_STORAGE_KEY, ThemeProvider } from '../theme';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import TopBar from './TopBar';
 
 const mocks = vi.hoisted(() => ({
@@ -62,6 +63,29 @@ describe('TopBar', () => {
     expect(screen.getByText('00:30:00')).toBeInTheDocument();
     expect(screen.getByText('17/11/2023 ET')).toBeInTheDocument();
     expect(screen.getByText(/^Hora real \d{2}:\d{2}:\d{2} ET$/)).toBeInTheDocument();
+  });
+
+  it('translates the feed detail tooltip in English', () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.state.snap = makeSnapshot({
+      data: {
+        ...makeSnapshot().data,
+        label: 'CSV HISTÓRICO REAL',
+        detail:
+          'MNQ_1m.csv · 1200 velas 1m sincronizadas (MNQ/NQ/ES) · id abc123def456 · serie ajustada · sin contrato declarado',
+      },
+    });
+    render(
+      <I18nProvider>
+        <TopBar />
+      </I18nProvider>,
+    );
+
+    const badge = screen.getByText('REAL HISTORY · CSV');
+    expect(badge).toHaveAttribute(
+      'title',
+      'MNQ_1m.csv · 1200 1m candles synchronized (MNQ/NQ/ES) · id abc123def456 · series adjusted · no declared contract',
+    );
   });
 
   it('shows real New York time when the feed is live', () => {

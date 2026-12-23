@@ -251,6 +251,25 @@ describe('MonteCarloCard', () => {
     expect(screen.getByLabelText('Objetivo de ganancia ($)')).toHaveValue(3000);
   });
 
+  it('translates the server error in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.monteCarlo.mockRejectedValueOnce(
+      new Error('Se necesitan al menos 3 sesiones con operaciones cerradas para simular. Hay 1.'),
+    );
+    render(
+      <I18nProvider>
+        <MonteCarloCard snap={makeSnap()} />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Simulate/ }));
+    expect(
+      await screen.findByText(
+        'At least 3 sessions with closed trades are needed to simulate. There are 1.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('renders the card in English', async () => {
     window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
     render(

@@ -4,8 +4,10 @@ import { Snapshot } from '../types';
 import { dateTimeET, moneySigned, num, pct } from '../utils';
 import { Card, Empty, Pill } from './ui';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 export function PhaseList({ phases }: { phases: Snapshot['assessment']['phases'] }) {
+  const { lang } = useI18n();
   return (
     <div className="phases" role="list">
       {phases.map((phase) => (
@@ -25,10 +27,10 @@ export function PhaseList({ phases }: { phases: Snapshot['assessment']['phases']
           </span>
           <div className="phase-main">
             <div className="phase-top">
-              <span className="phase-label">{phase.label}</span>
+              <span className="phase-label">{translateServerMessage(phase.label, lang)}</span>
               <span className="phase-time">{phase.ts ? dateTimeET(phase.ts) : ''}</span>
             </div>
-            <div className="phase-detail">{phase.detail}</div>
+            <div className="phase-detail">{translateServerMessage(phase.detail, lang)}</div>
           </div>
         </div>
       ))}
@@ -37,7 +39,7 @@ export function PhaseList({ phases }: { phases: Snapshot['assessment']['phases']
 }
 
 export function StrategyPanel({ snap }: { snap: Snapshot }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const a = snap.assessment;
   const reject = a.reject;
   return (
@@ -55,7 +57,7 @@ export function StrategyPanel({ snap }: { snap: Snapshot }) {
         <div style={{ padding: '10px 12px' }}>
           <div className="banner warn">
             <Icon name="alert" size={14} />
-            <div>{reject}</div>
+            <div>{translateServerMessage(reject, lang)}</div>
           </div>
         </div>
       )}
@@ -70,7 +72,7 @@ export function StrategyPanel({ snap }: { snap: Snapshot }) {
             <div className="kv-row"><span className="kv-label">Stop Loss</span><span className="kv-value mono neg">{num(a.signal.stop)}</span></div>
             <div className="kv-row"><span className="kv-label">Take Profit</span><span className="kv-value mono pos">{num(a.signal.target)}</span></div>
           </div>
-          <div className="phase-detail" style={{ marginTop: 8 }}>{a.signal.entry_reason}</div>
+          <div className="phase-detail" style={{ marginTop: 8 }}>{translateServerMessage(a.signal.entry_reason, lang)}</div>
         </div>
       )}
     </Card>
@@ -78,7 +80,7 @@ export function StrategyPanel({ snap }: { snap: Snapshot }) {
 }
 
 export function PositionPanel({ snap }: { snap: Snapshot }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const pos = snap.position;
   return (
     <Card
@@ -112,7 +114,7 @@ export function PositionPanel({ snap }: { snap: Snapshot }) {
             <div className="kv-row"><span className="kv-label">{t('Riesgo monetario')}</span><span className="kv-value mono">{num(pos.risk_amount)} USD</span></div>
             <div className="kv-row"><span className="kv-label">{t('Tipo de señal')}</span><span className="kv-value">{pos.signal_type}</span></div>
           </div>
-          <div className="phase-detail" style={{ marginTop: 8 }}>{pos.entry_reason}</div>
+          <div className="phase-detail" style={{ marginTop: 8 }}>{translateServerMessage(pos.entry_reason, lang)}</div>
         </>
       )}
     </Card>

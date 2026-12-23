@@ -4,7 +4,8 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import type { EventItem } from '../types';
 import { dateTimeET, timeET } from '../utils';
-import { TFunction, useI18n } from '../i18n';
+import { Lang, TFunction, useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 type Filter = 'all' | 'alerts' | 'errors';
 
@@ -33,11 +34,13 @@ const EventsTable = React.memo(function EventsTable({
   hasFilters,
   onClearFilters,
   t,
+  lang,
 }: {
   filtered: EventItem[];
   hasFilters: boolean;
   onClearFilters: () => void;
   t: TFunction;
+  lang: Lang;
 }) {
   return (
     <div className="console-feed">
@@ -50,12 +53,13 @@ const EventsTable = React.memo(function EventsTable({
             <tbody>
               {filtered.map((e) => {
                 const level = displayLevel(e);
+                const message = translateServerMessage(e.message, lang);
                 return (
                   <tr key={e.id}>
                     <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
                     <td><span className={`event-level ${level}`}>● {level}</span></td>
                     <td className="muted">{t(CATEGORY_LABEL[e.category] || e.category)}</td>
-                    <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
+                    <td className="event-message" title={message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{message}</td>
                   </tr>
                 );
               })}
@@ -86,7 +90,7 @@ const EventsTable = React.memo(function EventsTable({
 
 export default function ConsolePage() {
   const { snap, events, wsState } = useApp();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyCategory, setOnlyCategory] = useState('all');
   const [query, setQuery] = useState('');
@@ -100,12 +104,13 @@ export default function ConsolePage() {
       if (onlyCategory !== 'all' && e.category !== onlyCategory) return false;
       if (needle) {
         const category = CATEGORY_LABEL[e.category] || e.category;
-        const text = `${e.message} ${category} ${t(category)}`.toLowerCase();
+        const message = translateServerMessage(e.message, lang);
+        const text = `${e.message} ${message} ${category} ${t(category)}`.toLowerCase();
         if (!text.includes(needle)) return false;
       }
       return true;
     });
-  }, [events, filter, onlyCategory, query, t]);
+  }, [events, filter, onlyCategory, query, t, lang]);
   const counts = useMemo(
     () => ({
       all: events.length,
@@ -176,7 +181,7 @@ export default function ConsolePage() {
               </select>
             </div>
           </div>
-          <EventsTable filtered={filtered} hasFilters={hasFilters} onClearFilters={clearFilters} t={t} />
+          <EventsTable filtered={filtered} hasFilters={hasFilters} onClearFilters={clearFilters} t={t} lang={lang} />
         </Card>
 
         <div className="vstack" style={{ gap: 12 }}>
@@ -192,7 +197,7 @@ export default function ConsolePage() {
                 label={t('Datos de mercado')}
                 status={dataConnected ? t('Conectado') : snap.data?.stale ? t('Retrasados') : t('Desconectado')}
                 tone={dataConnected ? 'green' : 'red'}
-                detail={t('{label} · {detail}', { label: snap.data?.label ? t(snap.data.label) : t('Sin proveedor'), detail: snap.data?.detail || '' })}
+                detail={t('{label} · {detail}', { label: snap.data?.label ? t(snap.data.label) : t('Sin proveedor'), detail: translateServerMessage(snap.data?.detail, lang) })}
               />
               <StatusRow
                 label={t('Broker / ejecución')}
@@ -210,7 +215,7 @@ export default function ConsolePage() {
                 label={t('Gestión de riesgo')}
                 status={snap.risk.emergency ? t('Emergencia') : snap.risk.blocked_reason ? t('Bloqueada') : t('Normal')}
                 tone={snap.risk.emergency ? 'red' : snap.risk.blocked_reason ? 'amber' : 'green'}
-                detail={snap.risk.emergency ? snap.risk.emergency_reason || '' : t('Riesgo {pct}% · {trades}/{max} operaciones', { pct: snap.risk.risk_per_trade_pct, trades: snap.risk.trades_today, max: snap.risk.max_trades_per_day })}
+                detail={snap.risk.emergency ? translateServerMessage(snap.risk.emergency_reason, lang) : t('Riesgo {pct}% · {trades}/{max} operaciones', { pct: snap.risk.risk_per_trade_pct, trades: snap.risk.trades_today, max: snap.risk.max_trades_per_day })}
               />
               <StatusRow
                 label={t('Base de datos')}

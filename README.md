@@ -185,8 +185,7 @@ dentro del menú lateral en el teléfono.
 - **EN** traduce las 8 pantallas (incluida Ayuda), el modo Básico, los títulos de los
   avisos y el informe HTML.
 
-El cambio se guarda en el navegador (`yed.ui.lang`) y se aplica al instante. Los mensajes
-que envía el motor siguen llegando en español.
+El cambio se guarda en el navegador (`yed.ui.lang`) y se aplica al instante. En **EN**, los mensajes dinámicos del motor y del servidor (eventos, avisos, errores, fases y motivos) se traducen al inglés; si falta una traducción, se muestra el texto original en español.
 
 ## Atajos de teclado
 

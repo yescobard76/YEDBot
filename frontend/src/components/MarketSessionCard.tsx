@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useI18n, type TFunction } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import type { MarketStatus } from '../types';
 import { Card, Pill } from './ui';
 import styles from './MarketSessionCard.module.css';
@@ -58,7 +59,7 @@ function pillFor(status: MarketStatus, t: TFunction): { tone: PillTone; label: s
 }
 
 export default function MarketSessionCard() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [status, setStatus] = useState<MarketStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +90,7 @@ export default function MarketSessionCard() {
       <Card title={title} className={styles.card}>
         {error !== null ? (
           <div className={styles.error} role="alert">
-            <span>{error || t('No se pudo cargar la sesión.')}</span>
+            <span>{translateServerMessage(error, lang) || t('No se pudo cargar la sesión.')}</span>
             <button type="button" className="btn sm" onClick={load}>
               {t('Reintentar')}
             </button>

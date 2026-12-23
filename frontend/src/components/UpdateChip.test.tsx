@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UpdateStatus } from '../types';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import UpdateChip from './UpdateChip';
 
 const mocks = vi.hoisted(() => ({
@@ -112,6 +113,45 @@ describe('UpdateChip', () => {
 
     expect(await screen.findByText('Hay una posición abierta. Ciérrala antes de actualizar.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Actualizar/ })).toBeEnabled();
+  });
+
+  it('translates the blocked reason and applied message in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.updateStatus.mockResolvedValue(
+      makeStatus({
+        can_apply: false,
+        engine_busy: true,
+        blocked_reason: 'El motor está activo. Detén el motor antes de actualizar.',
+      }),
+    );
+    const { unmount } = render(
+      <I18nProvider>
+        <UpdateChip />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /New version available/ }));
+    expect(
+      await screen.findByText('The engine is running. Stop the engine before updating.'),
+    ).toBeInTheDocument();
+    unmount();
+
+    mocks.updateStatus.mockResolvedValue(makeStatus());
+    mocks.applyUpdate.mockResolvedValue({
+      ok: true,
+      updated: true,
+      message: 'Actualización aplicada. Reinicia la app para usar la nueva versión.',
+    });
+    render(
+      <I18nProvider>
+        <UpdateChip />
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /New version available/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Update' }));
+    expect(
+      await screen.findByText('Update applied. Restart the app to use the new version.'),
+    ).toBeInTheDocument();
   });
 
   it('refreshes the status when the popover opens', async () => {

@@ -8,6 +8,7 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { dateTimeET, mergeBars, num, pct } from '../utils';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import {
   sameBars,
   sameMarkers,
@@ -21,7 +22,7 @@ const TFS = [1, 5, 15, 30];
 
 export default function ChartPage() {
   const { snap, chartHistory } = useApp();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [tf, setTf] = useState(15);
   const [showVwap, setShowVwap] = useState(false);
   const [showAtr, setShowAtr] = useState(false);
@@ -73,7 +74,7 @@ export default function ChartPage() {
           <div>
             <strong>{t('Histórico real cargado desde CSV.')}</strong>{' '}
             {t('{detail}. Es una reproducción de datos históricos, no una cotización en vivo (replay a {speed} velas/s).', {
-              detail: snap.data.detail,
+              detail: translateServerMessage(snap.data.detail, lang),
               speed: num(Number(snap.config.replay_speed) || 0, 1),
             })}
           </div>
@@ -211,7 +212,7 @@ export default function ChartPage() {
                   <div className="kv-row"><span className="kv-label">Stop / Target</span><span className="kv-value mono">{num(snap.assessment.signal.stop)} / {num(snap.assessment.signal.target)}</span></div>
                   <div className="kv-row"><span className="kv-label">{t('Referencia')}</span><span className="kv-value mono">{num(snap.assessment.reference_level)}</span></div>
                 </div>
-                <p className="phase-detail" style={{ marginTop: 8 }}>{snap.assessment.signal.entry_reason}</p>
+                <p className="phase-detail" style={{ marginTop: 8 }}>{translateServerMessage(snap.assessment.signal.entry_reason, lang)}</p>
               </>
             ) : (
               <Empty title={t('Esperando confirmación')} text={t('Revisa el panel de fases para ver qué condición falta.')} icon="clock" />

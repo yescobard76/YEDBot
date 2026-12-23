@@ -11,6 +11,7 @@ import { Loading } from './components/ui';
 import LoginScreen from './components/LoginScreen';
 import LegalFooter from './components/LegalFooter';
 import { useI18n } from './i18n';
+import { translateServerMessage } from './serverMessages';
 import InicioBasico from './pages/InicioBasico';
 import OperacionesBasico from './pages/OperacionesBasico';
 import HistorialBasico from './pages/HistorialBasico';
@@ -75,7 +76,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
   const { mode, setMode } = useUIMode();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   // Al pasar a Básico, si la página actual es solo de avanzado, volvemos al inicio.
   // La ayuda sigue disponible en Básico desde el enlace del pie, pero cambiar a
@@ -148,7 +149,7 @@ export default function App() {
       <div className="error-screen" role="alert">
         <span className="error-icon"><Icon name="alert" size={24} /></span>
         <strong>{t('No se pudo conectar con el motor')}</strong>
-        <span>{error}</span>
+        <span>{translateServerMessage(error, lang)}</span>
         <span className="muted">{t('Revisa que el motor esté encendido y vuelve a intentar.')}</span>
         <button type="button" className="btn primary" onClick={() => refresh()}>
           <Icon name="refresh" size={14} /> {t('Reintentar')}
@@ -192,7 +193,7 @@ export default function App() {
             <div>
               <strong>{t('PARADA DE EMERGENCIA ACTIVA.')}</strong>{' '}
               {t('{reason} — nuevas entradas bloqueadas. Desactívala explícitamente desde Operaciones.', {
-                reason: snap.risk.emergency_reason || t('Intervención manual'),
+                reason: translateServerMessage(snap.risk.emergency_reason, lang) || t('Intervención manual'),
               })}
             </div>
           </div>
@@ -215,7 +216,7 @@ export default function App() {
             <div className="banner warn" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={15} />
               <div style={{ flex: 1 }}>
-                <strong>{t('Sin conexión con el motor.')}</strong> {error}
+                <strong>{t('Sin conexión con el motor.')}</strong> {translateServerMessage(error, lang)}
               </div>
               <button type="button" className="btn sm" onClick={() => refresh()}>
                 {t('Reintentar')}
@@ -235,7 +236,7 @@ export default function App() {
       {toast && (
         <div key={toast.id} className={`toast ${toast.kind}`} role="status" aria-live="polite" onClick={dismissToast}>
           <Icon name={toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'alert'} size={15} />
-          <div>{toast.text}</div>
+          <div>{translateServerMessage(toast.text, lang)}</div>
           <button
             type="button"
             className="btn ghost icon toast-close"

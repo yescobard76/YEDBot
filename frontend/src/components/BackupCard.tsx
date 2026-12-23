@@ -2,13 +2,14 @@ import React, { useRef, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { Icon } from '../icons';
 import { useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 import { Card, Modal } from './ui';
 import styles from './BackupCard.module.css';
 
 type Busy = 'download' | 'restore' | null;
 
 export default function BackupCard() {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -108,7 +109,7 @@ export default function BackupCard() {
             style={{ marginTop: 10 }}
           >
             <Icon name={feedback.ok ? 'check' : 'alert'} size={15} />
-            <div>{feedback.text}</div>
+            <div>{translateServerMessage(feedback.text, lang)}</div>
           </div>
         )}
       </Card>

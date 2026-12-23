@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot, makeSystemStatus } from '../test/fixtures';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import { navigateTo } from '../navigation';
 import ConfigPage from './ConfigPage';
 
@@ -164,6 +165,43 @@ describe('ConfigPage', () => {
 
     expect(await screen.findByRole('button', { name: 'Estrategia' })).toBeInTheDocument();
     expect(screen.getByText('Sin cambios')).toBeInTheDocument();
+  });
+
+  it('translates server errors and keeps the forced-save check in English mode', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.config.mockRejectedValueOnce(
+      new Error('Configuración inválida: Formato de hora inválido, use HH:MM'),
+    );
+    const { unmount } = render(
+      <I18nProvider>
+        <ConfigPage />
+      </I18nProvider>,
+    );
+    expect(
+      await screen.findByText('Invalid configuration: Invalid time format, use HH:MM'),
+    ).toBeInTheDocument();
+    unmount();
+
+    mocks.api.config.mockResolvedValue({ settings: makeSettings() });
+    mocks.api.saveConfig.mockRejectedValueOnce(
+      new Error('Hay una posición abierta. Ciérrala antes de actualizar.'),
+    );
+    render(
+      <I18nProvider>
+        <ConfigPage />
+      </I18nProvider>,
+    );
+    await screen.findByRole('button', { name: 'Strategy' });
+    fireEvent.click(screen.getByRole('button', { name: 'Risk' }));
+    fireEvent.change(screen.getByLabelText('Max contracts'), { target: { value: '5' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0]);
+
+    expect(
+      await screen.findByText('There is an open position. Close it before updating.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Force save/ }),
+    ).toBeInTheDocument();
   });
 
   it('edits a field and saves the configuration', async () => {

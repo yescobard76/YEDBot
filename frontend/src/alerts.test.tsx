@@ -5,6 +5,7 @@ import type { EventItem, Snapshot } from './types';
 import { makeEvent, makeSnapshot } from './test/fixtures';
 import { ALERTS_STORAGE_KEY } from './alertLogic';
 import { AlertToasts, AlertsProvider, AlertsToggle } from './alerts';
+import { I18nProvider, LANG_STORAGE_KEY } from './i18n';
 
 const mocks = vi.hoisted(() => ({
   state: { snap: null as Snapshot | null, events: [] as EventItem[] },
@@ -192,6 +193,32 @@ describe('alertas de operaciones', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Alertas' }));
     expect(screen.queryByText('Entrada ejecutada')).not.toBeInTheDocument();
+  });
+
+  it('shows translated alerts when the UI language is English', async () => {
+    installNotification('granted');
+    window.localStorage.setItem(ALERTS_STORAGE_KEY, 'true');
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.state = { snap: makeSnapshot(), events: [] };
+    const { rerender } = render(
+      <I18nProvider>
+        <Harness />
+      </I18nProvider>,
+    );
+
+    const event = entryEvent(1);
+    mocks.state = { snap: makeSnapshot(), events: [event] };
+    rerender(
+      <I18nProvider>
+        <Harness />
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByText('Entry filled')).toBeInTheDocument();
+    expect(
+      screen.getByText('Entry filled long 2 @ 20000.00 · SL 19950.00 · TP 20150.00'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close alert: Entry filled' })).toBeInTheDocument();
   });
 
   it('auto-dismisses alerts after a few seconds', () => {

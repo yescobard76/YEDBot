@@ -10,6 +10,7 @@ import { takePendingSection } from '../navigation';
 import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
 import { LanguageSwitch, useI18n } from '../i18n';
+import { translateServerMessage } from '../serverMessages';
 
 type Tab = 'estrategia' | 'riesgo' | 'horarios' | 'instrumentos' | 'avanzado';
 
@@ -111,7 +112,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
   mode: 'paper' | 'live' | undefined;
   act: ConfigAction;
 }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [settings, setSettings] = useState<any>(null);
   const [tab, setTab] = useState<Tab>(() => (takePendingSection() === 'avanzado' ? 'avanzado' : 'estrategia'));
   const [dirty, setDirty] = useState(false);
@@ -174,7 +175,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
           <div className="banner danger" role="alert">
             <Icon name="alert" size={15} />
             <div>
-              {error}
+              {translateServerMessage(error, lang)}
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn sm" onClick={loadConfig}>
                   {t('Reintentar')}
@@ -282,7 +283,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         archive: archiveBackup,
       });
       const suffix = res.archive_path ? t(' · copia previa en {path}', { path: res.archive_path }) : '';
-      setMessage((res.message || t('Estadísticas reiniciadas')) + suffix);
+      setMessage((translateServerMessage(res.message, lang) || t('Estadísticas reiniciadas')) + suffix);
       await act(async () => res, res.message);
     } catch (e: any) {
       setError(e?.message || t('No se pudieron reiniciar las estadísticas'));
@@ -327,12 +328,12 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         </div>
       </div>
 
-      {message && <div className="banner success" role="status" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{message}</div></div>}
+      {message && <div className="banner success" role="status" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{translateServerMessage(message, lang)}</div></div>}
       {error && (
         <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
           <Icon name="alert" size={15} />
           <div>
-            {error}
+            {translateServerMessage(error, lang)}
             {forceNeeded && (
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn danger sm" onClick={() => save(true)}>{t('Forzar guardado (aplica a la operación en curso)')}</button>
@@ -590,7 +591,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 {csvError && (
                   <div className="banner danger" style={{ marginTop: 10 }}>
                     <Icon name="alert" size={15} />
-                    <div>{csvError}</div>
+                    <div>{translateServerMessage(csvError, lang)}</div>
                   </div>
                 )}
                 {csvReport && (
@@ -634,10 +635,10 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                         )}
                       </div>
                       {csvReport.errors?.length > 0 && (
-                        <div style={{ marginTop: 6 }} className="neg">{csvReport.errors.join(' · ')}</div>
+                        <div style={{ marginTop: 6 }} className="neg">{csvReport.errors.map((err: string) => translateServerMessage(err, lang)).join(' · ')}</div>
                       )}
                       {csvReport.warnings?.length > 0 && (
-                        <div style={{ marginTop: 6 }} className="muted">{csvReport.warnings.join(' · ')}</div>
+                        <div style={{ marginTop: 6 }} className="muted">{csvReport.warnings.map((warn: string) => translateServerMessage(warn, lang)).join(' · ')}</div>
                       )}
                     </div>
                   </div>
@@ -807,7 +808,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
           ) : statsPreviewError ? (
             <div className="banner danger" style={{ margin: 0 }}>
               <Icon name="alert" size={15} />
-              <div>{statsPreviewError}</div>
+              <div>{translateServerMessage(statsPreviewError, lang)}</div>
             </div>
           ) : (
             <span>{t('Calculando conteos…')}</span>
