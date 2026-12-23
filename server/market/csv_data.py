@@ -300,6 +300,7 @@ def _read_csv(path: Path) -> CsvRows:
     spec_cache: dict[tuple[str, str, str], tuple[ContractSpec, str]] = {}
     ts_cache: dict[str, int] = {}
     last_seen: dict[tuple[str, str], tuple[int, int]] = {}
+    expiry_column = False
 
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as fh:
