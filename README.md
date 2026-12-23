@@ -60,9 +60,9 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   el cursor, `Home`/`End` van a la primera o última vela, `+`/`−` hacen zoom y `Esc` quita
   el cursor. El botón **Ir a la última vela** vuelve a la vela más reciente.
 - **Estadísticas:** win rate, profit factor, expectativa, drawdown, Sharpe, Sortino,
-  rachas, curvas y backtesting. En la pestaña **Por mes** hay un **Calendario de resultados**
-  con el P&L de cada día, el resumen del mes (total, operaciones, win rate, mejor y peor día)
-  y botones para cambiar de mes o volver a hoy.
+  rachas, curvas, backtesting y **Monte Carlo**. En la pestaña **Por mes** hay un
+  **Calendario de resultados** con el P&L de cada día, el resumen del mes (total,
+  operaciones, win rate, mejor y peor día) y botones para cambiar de mes o volver a hoy.
 - **Configuración:** estrategia, riesgo, horarios, instrumentos, proveedor de datos y LIVE.
 - **Consola:** eventos en tiempo real.
 
@@ -105,6 +105,22 @@ Cada operación cerrada tiene un **Diario**: notas, etiquetas y una captura (rut
 Se abre desde la columna **Diario** de la tabla y se guarda en la base local. Arriba de la
 tabla, **Historial** muestra un **Resumen semanal** con expectativa, win rate, profit
 factor, drawdown e histograma de R.
+
+## Monte Carlo
+
+En **Estadísticas** (modo Avanzado) la tarjeta **Monte Carlo** mezcla tus operaciones
+cerradas al azar en bloques de 20 sesiones y simula muchos caminos posibles.
+
+- Ajusta el riesgo por operación, la pérdida máxima, el objetivo de ganancia, las sesiones
+  del horizonte y el número de simulaciones (máximo 20 000).
+- Pulsa **Simular** para ver la probabilidad de tocar la pérdida máxima, la de llegar al
+  objetivo, la de quedarse en medio, el drawdown máximo esperado (y su P95), el PnL final
+  esperado y las operaciones medias.
+- Necesita al menos 5 sesiones con operaciones cerradas. Si hay menos, avisa con un mensaje
+  claro.
+- Es una estimación, no una promesa: mezcla tus resultados reales, no predice el mercado.
+
+La API es `POST /api/stats/montecarlo`. Detalle en [docs/BACKTEST.md](docs/BACKTEST.md#6-monte-carlo).
 
 ## Modos
 

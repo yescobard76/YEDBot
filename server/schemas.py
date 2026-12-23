@@ -244,6 +244,28 @@ class WeeklyReview(BaseModel):
     r_histogram: list[RHistogramBucket]
 
 
+class MonteCarloResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    simulations: int
+    horizon_sessions: int
+    block_sessions: int
+    risk_per_trade: float
+    max_loss: float
+    profit_target: float
+    p_max_loss: float
+    p_target: float
+    p_neither: float
+    expected_max_drawdown: float
+    expected_max_drawdown_r: float
+    p95_max_drawdown: float
+    worst_max_drawdown: float
+    expected_final_pnl: float
+    mean_trades: float
+    sessions: int
+    trades: int
+
+
 class EquityPoint(BaseModel):
     model_config = ConfigDict(extra="allow")
 

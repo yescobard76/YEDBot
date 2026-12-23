@@ -125,3 +125,23 @@ El documento y su hash están en [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) 
 `docs/protocolo_backtest.lock.json`. Las fuentes concretas para obtener 1m con contratos y
 rolls, con costes y limitaciones, están en
 [PROVEEDORES.md](PROVEEDORES.md#41-opciones-concretas-para-1m-con-contratos-y-rolls).
+
+## 6. Monte Carlo
+
+En **Estadísticas** (modo Avanzado), la tarjeta **Monte Carlo** usa las operaciones
+cerradas del periodo seleccionado. Mezcla tus operaciones al azar en bloques de 20
+sesiones y simula muchos caminos posibles con el riesgo, la pérdida máxima y el objetivo
+que elijas.
+
+- Entradas: riesgo por operación ($), pérdida máxima ($), objetivo de ganancia ($),
+  sesiones del horizonte y número de simulaciones (máximo 20 000).
+- Resultados: probabilidad de tocar la pérdida máxima, de llegar al objetivo y de quedarse
+  en medio; drawdown máximo esperado y su P95; PnL final esperado y operaciones medias.
+- Hacen falta al menos 5 sesiones con operaciones cerradas. Si hay menos, la API responde
+  con un error 400 claro.
+- Es una estimación, no una promesa: usa tus resultados reales, no predice el mercado.
+
+API: `POST /api/stats/montecarlo` con `risk_per_trade`, `max_loss`, `profit_target`,
+`horizon_sessions`, `simulations` y, opcionalmente, `block_sessions`, `trailing` y
+`period`. La respuesta incluye el resultado de `simulate(...)` más `sessions` y `trades`
+usados. El módulo es `server/montecarlo.py`.

@@ -360,7 +360,7 @@ describe('StatsPage · comparación de presets', () => {
 
     expect(screen.getByText(/La configuración activa no cambia/i)).toBeInTheDocument();
 
-    const sessions = screen.getAllByRole('spinbutton');
+    const sessions = screen.getAllByLabelText('Sesiones');
     expect(sessions).toHaveLength(2);
     fireEvent.change(sessions[1], { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
@@ -583,7 +583,7 @@ describe('StatsPage · comparación de presets', () => {
 
     expect(screen.queryByText(/Resultado obsoleto/i)).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getAllByRole('spinbutton')[1], { target: { value: '5' } });
+    fireEvent.change(screen.getAllByLabelText('Sesiones')[1], { target: { value: '5' } });
     expect(screen.getByText(/Resultado obsoleto/i)).toBeInTheDocument();
     expect(document.querySelector('.table-wrap')).toHaveStyle({ opacity: '0.55' });
 
