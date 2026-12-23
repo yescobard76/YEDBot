@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeSnapshot, makeTrade } from '../test/fixtures';
+import { makeSnapshot, makeStats, makeTrade } from '../test/fixtures';
 import HistorialBasico from './HistorialBasico';
 
 const mocks = vi.hoisted(() => ({
@@ -28,6 +28,7 @@ describe('HistorialBasico', () => {
   beforeEach(() => {
     mocks.trades.mockReset();
     mocks.setMode.mockClear();
+    mocks.snap = makeSnapshot();
   });
 
   it('groups trades by month and shows the on-screen summary', async () => {
@@ -95,6 +96,34 @@ describe('HistorialBasico', () => {
     expect(await screen.findByText('Sin operaciones todavía')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ver historial detallado' }));
     expect(mocks.setMode).toHaveBeenCalledWith('avanzado');
+  });
+
+  it('refreshes the list when a new trade closes', async () => {
+    mocks.snap = makeSnapshot({ stats: makeStats({ trades: 1 }) });
+    mocks.trades
+      .mockResolvedValueOnce({ items: [makeTrade({ id: 'a' })], total: 1, limit: 50, offset: 0 })
+      .mockResolvedValueOnce({
+        items: [makeTrade({ id: 'b', pnl: 300 }), makeTrade({ id: 'a' })],
+        total: 2,
+        limit: 50,
+        offset: 0,
+      });
+    const { rerender } = render(<HistorialBasico />);
+
+    expect(await screen.findByText('1 de 1')).toBeInTheDocument();
+    expect(mocks.trades).toHaveBeenCalledTimes(1);
+
+    mocks.snap = makeSnapshot({ stats: makeStats({ trades: 1 }), server_time: 1_700_300_000 });
+    rerender(<HistorialBasico />);
+    expect(mocks.trades).toHaveBeenCalledTimes(1);
+
+    mocks.snap = makeSnapshot({ stats: makeStats({ trades: 2 }) });
+    rerender(<HistorialBasico />);
+
+    expect(await screen.findByText('2 de 2')).toBeInTheDocument();
+    expect(mocks.trades).toHaveBeenCalledTimes(2);
+    expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 50, offset: 0 });
+    expect(screen.getByText('+$300.00')).toBeInTheDocument();
   });
 
   it('shows skeleton rows while loading', async () => {

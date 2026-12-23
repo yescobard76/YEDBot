@@ -98,4 +98,49 @@ describe('InicioBasico', () => {
     expect(screen.getByText('Todavía no hay operaciones')).toBeInTheDocument();
     expect(screen.getByText('Aún sin curva')).toBeInTheDocument();
   });
+
+  it('shows the opening range and target from the snapshot settings', () => {
+    render(<InicioBasico />);
+
+    expect(
+      screen.getByText('Guarda el máximo y el mínimo de 09:00 a 10:00 de Nueva York. Ese es su rango de referencia.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Coloca stop y objetivo (3 veces el riesgo) y cierra la posición al final de la sesión.'),
+    ).toBeInTheDocument();
+  });
+
+  it('uses the configured opening range and take profit', () => {
+    const base = makeSnapshot();
+    mocks.state.snap = makeSnapshot({
+      settings: {
+        ...base.settings,
+        strategy: { ...base.settings.strategy, tp_rr: 2.5 },
+        orb: { start: '08:30', end: '09:30', timezone: 'America/New_York' },
+      },
+    });
+    render(<InicioBasico />);
+
+    expect(
+      screen.getByText('Guarda el máximo y el mínimo de 08:30 a 09:30 de Nueva York. Ese es su rango de referencia.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Coloca stop y objetivo (2.5 veces el riesgo) y cierra la posición al final de la sesión.'),
+    ).toBeInTheDocument();
+  });
+
+  it('uses singular when the target is one time the risk', () => {
+    const base = makeSnapshot();
+    mocks.state.snap = makeSnapshot({
+      settings: {
+        ...base.settings,
+        strategy: { ...base.settings.strategy, tp_rr: 1 },
+      },
+    });
+    render(<InicioBasico />);
+
+    expect(
+      screen.getByText('Coloca stop y objetivo (1 vez el riesgo) y cierra la posición al final de la sesión.'),
+    ).toBeInTheDocument();
+  });
 });

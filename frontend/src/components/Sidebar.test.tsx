@@ -7,6 +7,11 @@ import Sidebar from './Sidebar';
 
 const mocks = vi.hoisted(() => ({
   state: { snap: null as ReturnType<typeof makeSnapshot> | null, wsState: 'open' as 'open' | 'closed' | 'connecting' },
+  health: vi.fn(),
+}));
+
+vi.mock('../api', () => ({
+  api: { health: mocks.health },
 }));
 
 vi.mock('../store', () => ({
@@ -27,6 +32,8 @@ describe('Sidebar', () => {
     window.localStorage.clear();
     mocks.state.snap = makeSnapshot();
     mocks.state.wsState = 'open';
+    mocks.health.mockReset();
+    mocks.health.mockReturnValue(new Promise(() => {}));
   });
 
   it('shows only basic pages in basic mode', () => {
@@ -74,5 +81,22 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: 'Inicio' })).toHaveAttribute('aria-keyshortcuts', '1');
     expect(screen.getByRole('button', { name: 'Operaciones' })).toHaveAttribute('aria-keyshortcuts', '2');
     expect(screen.getByRole('button', { name: 'Historial' })).toHaveAttribute('aria-keyshortcuts', '3');
+  });
+
+  it('shows the version reported by the server', async () => {
+    mocks.health.mockResolvedValue({ version: '1.0.0' });
+    renderSidebar();
+
+    expect(await screen.findByText('v1.0.0')).toBeInTheDocument();
+    expect(screen.queryByText('v1.1')).not.toBeInTheDocument();
+    expect(mocks.health).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not invent a version when the server does not answer', async () => {
+    mocks.health.mockRejectedValue(new Error('Sin conexión'));
+    renderSidebar();
+
+    expect(await screen.findByText('v—')).toBeInTheDocument();
+    expect(screen.queryByText('v1.1')).not.toBeInTheDocument();
   });
 });

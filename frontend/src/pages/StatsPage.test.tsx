@@ -416,18 +416,25 @@ describe('StatsPage · comparación de presets', () => {
       days: 3,
       presets: ['baseline'],
       start_date: '2025-12-17',
+      persist: false,
     });
     expect(mocks.presets).toHaveBeenNthCalledWith(3, {
       days: 3,
       presets: ['baseline'],
       start_date: '2025-12-16',
+      persist: false,
     });
     expect(mocks.presets).toHaveBeenNthCalledWith(4, {
       days: 3,
       presets: ['baseline'],
       start_date: '2025-12-15',
+      persist: false,
     });
-    expect(mocks.presets).toHaveBeenNthCalledWith(5, { days: 3, start_date: '2025-12-15' });
+    expect(mocks.presets).toHaveBeenNthCalledWith(5, {
+      days: 3,
+      start_date: '2025-12-15',
+      persist: false,
+    });
     const dateInputs = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
     expect(dateInputs[1].value).toBe('2025-12-15');
     expect(screen.queryByText(/Resultado obsoleto/i)).not.toBeInTheDocument();

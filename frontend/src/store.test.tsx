@@ -47,6 +47,7 @@ class FakeWebSocket {
 function Probe() {
   const { snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast, authRequired, login, logout } =
     useApp();
+  const [loginResult, setLoginResult] = React.useState('');
   return (
     <div>
       <span data-testid="status">{snap ? snap.status : 'none'}</span>
@@ -56,11 +57,12 @@ function Probe() {
       <span data-testid="error">{error || ''}</span>
       <span data-testid="toast">{toast ? `${toast.kind}:${toast.text}` : ''}</span>
       <span data-testid="auth">{authRequired ? 'required' : 'ok'}</span>
+      <span data-testid="login-result">{loginResult}</span>
       <button onClick={() => refresh()}>refresh</button>
       <button onClick={() => act(() => Promise.resolve({ message: 'Hecho' }))}>ok</button>
       <button onClick={() => act(() => Promise.reject(new Error('Falló')))}>fail</button>
       <button onClick={dismissToast}>dismiss</button>
-      <button onClick={() => login({ kind: 'token', token: 'tok' })}>login</button>
+      <button onClick={async () => setLoginResult(await login({ kind: 'token', token: 'tok' }))}>login</button>
       <button onClick={logout}>logout</button>
     </div>
   );
@@ -176,5 +178,21 @@ describe('AppProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'logout' }));
     await waitFor(() => expect(screen.getByTestId('auth')).toHaveTextContent('required'));
     expect(localStorage.getItem('yed_auth')).toBeNull();
+  });
+
+  it('reports bad credentials separately from a network failure on login', async () => {
+    mocks.status.mockRejectedValueOnce(Object.assign(new Error('Authentication required'), { status: 401 }));
+    renderStore();
+    await waitFor(() => expect(screen.getByTestId('auth')).toHaveTextContent('required'));
+
+    mocks.status.mockRejectedValueOnce(Object.assign(new Error('Authentication required'), { status: 401 }));
+    fireEvent.click(screen.getByRole('button', { name: 'login' }));
+    await waitFor(() => expect(screen.getByTestId('login-result')).toHaveTextContent('auth'));
+    expect(screen.getByTestId('auth')).toHaveTextContent('required');
+
+    mocks.status.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fireEvent.click(screen.getByRole('button', { name: 'login' }));
+    await waitFor(() => expect(screen.getByTestId('login-result')).toHaveTextContent('network'));
+    expect(screen.getByTestId('auth')).toHaveTextContent('required');
   });
 });

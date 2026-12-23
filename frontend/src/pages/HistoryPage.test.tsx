@@ -212,6 +212,16 @@ describe('HistoryPage', () => {
     expect(screen.queryByText('Detalle de la operación')).not.toBeInTheDocument();
   });
 
+  it('uses the theme text color for the entry and exit reasons in the detail modal', async () => {
+    render(<HistoryPage />);
+    const pnl = await screen.findByText('+$200.00');
+
+    fireEvent.click(pnl.closest('tr')!);
+
+    expect(screen.getByText('Ruptura del ORH con SMT').style.color).toBe('var(--text-2)');
+    expect(screen.getByText(/Take Profit \(take_profit\)/).style.color).toBe('var(--text-2)');
+  });
+
   it('shows an empty state when there are no trades', async () => {
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 25, offset: 0 });
     render(<HistoryPage />);

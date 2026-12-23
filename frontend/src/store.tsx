@@ -9,6 +9,8 @@ interface Toast {
   text: string;
 }
 
+export type LoginResult = 'ok' | 'auth' | 'network';
+
 interface AppState {
   snap: Snapshot | null;
   chartHistory: OHLC[];
@@ -21,7 +23,7 @@ interface AppState {
   dismissToast: () => void;
   auth: Auth | null;
   authRequired: boolean;
-  login: (auth: Auth) => Promise<boolean>;
+  login: (auth: Auth) => Promise<LoginResult>;
   logout: () => void;
 }
 
@@ -37,7 +39,7 @@ const Ctx = createContext<AppState>({
   dismissToast: () => {},
   auth: null,
   authRequired: false,
-  login: async () => false,
+  login: async () => 'auth',
   logout: () => {},
 });
 
@@ -180,7 +182,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const login = useCallback(
-    async (next: Auth) => {
+    async (next: Auth): Promise<LoginResult> => {
       setAuth(next);
       setAuthState(next);
       try {
@@ -189,11 +191,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         mergeEvents(data.events || []);
         setError(null);
         setAuthRequired(false);
-        return true;
-      } catch {
+        return 'ok';
+      } catch (e: any) {
         setAuth(null);
         setAuthState(null);
-        return false;
+        return e?.status === 401 ? 'auth' : 'network';
       }
     },
     [mergeEvents],

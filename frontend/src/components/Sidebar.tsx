@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
 import { Icon, IconName } from '../icons';
 import { PageKey } from '../App';
 import { useApp } from '../store';
@@ -18,7 +19,23 @@ const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
 export default function Sidebar({ page, onNavigate }: { page: PageKey; onNavigate: (p: PageKey) => void }) {
   const { snap, wsState } = useApp();
   const { mode } = useUIMode();
+  const [version, setVersion] = useState<string | null>(null);
   const running = snap?.status === 'running';
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .health()
+      .then((data) => {
+        if (alive && data?.version) setVersion(data.version);
+      })
+      .catch(() => {
+        /* sin versión si el servidor no responde */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const items = mode === 'basico' ? NAV.filter((item) => (BASIC_PAGES as readonly string[]).includes(item.key)) : NAV;
   const shortcuts = shortcutsForMode(mode);
   const shortcutFor = (key: PageKey) => shortcuts.find((item) => item.page === key)?.key;
@@ -67,7 +84,9 @@ export default function Sidebar({ page, onNavigate }: { page: PageKey; onNavigat
           aria-label={`WebSocket: ${wsState}`}
           title={`WebSocket: ${wsState}`}
         />
-        <span className="sidebar-version">v1.1</span>
+        <span className="sidebar-version" title={version ? `Versión ${version}` : undefined}>
+          {version ? `v${version}` : 'v—'}
+        </span>
       </div>
     </aside>
   );
