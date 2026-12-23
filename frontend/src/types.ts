@@ -363,6 +363,64 @@ export interface HistoricalSeries {
   };
 }
 
+export interface BrokerMismatch {
+  kind: string;
+  symbol: string;
+  order_id: string;
+  detail: string;
+  fix: string;
+}
+
+export interface BrokerPositionInfo {
+  symbol: string;
+  direction: string;
+  qty: number;
+  entry_price: number;
+  stop: number | null;
+  target: number | null;
+  order_id: string;
+  entry_ts: number | null;
+}
+
+export interface BrokerOrderInfo {
+  order_id: string;
+  symbol: string;
+  side: string;
+  qty: number;
+  entry_type: string;
+  entry_price: number | null;
+  stop: number;
+  target: number;
+  status: string;
+}
+
+export interface BrokerReconcile {
+  ok: boolean;
+  mismatches: BrokerMismatch[];
+  positions: BrokerPositionInfo[];
+  orders: BrokerOrderInfo[];
+  ts: number;
+}
+
+export interface BrokerStatus {
+  connected: boolean;
+  kind: string | null;
+  last_reconcile: BrokerReconcile | null;
+}
+
+export interface BrokerConnectResponse {
+  ok: boolean;
+  message: string;
+  broker: BrokerStatus;
+  report: BrokerReconcile;
+}
+
+export interface BrokerDisconnectResponse {
+  ok: boolean;
+  message: string;
+  broker: BrokerStatus;
+}
+
 export interface Snapshot {
   server_time: number;
   status: 'running' | 'paused' | 'stopped';
@@ -394,6 +452,7 @@ export interface Snapshot {
   };
   position: Position | null;
   orders: Order[];
+  broker?: BrokerStatus | null;
   risk: {
     equity: number;
     day_start_equity: number;

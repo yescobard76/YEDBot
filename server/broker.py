@@ -122,6 +122,8 @@ def _order_key(order: BracketOrder) -> tuple:
 class Broker(ABC):
     """Small broker interface. The broker is the source of truth."""
 
+    kind: str = "broker"
+
     @abstractmethod
     def _connect(self) -> None:
         """Open the connection. Called by connect()."""
@@ -294,6 +296,8 @@ class SimulatedBroker(Broker):
     - If stop and target are both touched in one candle, the stop wins.
     - One bracket per symbol at a time. No partial fills, no slippage.
     """
+
+    kind = "simulated"
 
     def __init__(self, candles: list[Candle] | None = None) -> None:
         self._connected = False
@@ -529,6 +533,8 @@ class TopstepXBroker(Broker):
     (stopLossBracket and takeProfitBracket, in ticks) and a unique customTag
     per order. It needs API credentials and Auto OCO Brackets enabled.
     """
+
+    kind = "topstepx"
 
     def _not_implemented(self) -> NoReturn:
         raise NotImplementedError(

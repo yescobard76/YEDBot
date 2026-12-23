@@ -175,3 +175,22 @@ def test_no_horizontal_overflow_at_1280_and_900(dashboard: Dashboard) -> None:
             assert_no_overflow(f"{width}px avanzado {label}")
 
     dashboard.assert_clean("overflow")
+
+
+def test_simulated_broker_connect_and_disconnect(dashboard: Dashboard) -> None:
+    dashboard.open()
+    page = dashboard.page
+    click_nav(page, "Operaciones")
+    wait_heading(page, "Operaciones")
+    dashboard.wait_idle()
+
+    assert page.get_by_text("Sin conexión", exact=True).is_visible()
+    page.get_by_role("button", name="Conectar broker simulado").click()
+    page.get_by_text("Conectado", exact=True).wait_for(state="visible", timeout=5000)
+    assert page.get_by_text("Todo cuadra", exact=True).is_visible()
+    assert page.get_by_text("Sin posiciones ni órdenes abiertas en el broker.").is_visible()
+
+    page.get_by_role("button", name="Desconectar").click()
+    page.get_by_text("Sin conexión", exact=True).wait_for(state="visible", timeout=5000)
+    assert page.get_by_text("Último resultado", exact=True).is_visible()
+    dashboard.assert_clean("broker simulado")

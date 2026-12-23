@@ -3,6 +3,7 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { useUIMode } from '../mode';
 import { Card, Metric, Pill } from '../components/ui';
+import BrokerCard from '../components/BrokerCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 
@@ -116,6 +117,8 @@ export default function OperacionesBasico() {
           />
         </Card>
       </div>
+
+      <BrokerCard />
 
       <Card
         title="Últimas operaciones cerradas"

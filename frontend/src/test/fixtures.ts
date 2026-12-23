@@ -246,6 +246,7 @@ export function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     },
     position: null,
     orders: [],
+    broker: { connected: false, kind: null, last_reconcile: null },
     risk: makeRisk(),
     stats,
     historical_series: {

@@ -9,6 +9,7 @@
 - [ARQUITECTURA.md](ARQUITECTURA.md) — cómo está armado el sistema y flujo de datos.
 - [ESTRATEGIA.md](ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [PROVEEDORES.md](PROVEEDORES.md) — fuentes de datos, formato CSV y broker.
+- [BROKER_SIMULADO.md](BROKER_SIMULADO.md) — broker simulado en memoria, reconciliación y brokers reales bloqueados.
 - [CSV_DATOS.md](CSV_DATOS.md) — formato del CSV y qué se valida.
 - [BACKTEST.md](BACKTEST.md) — backtesting, presets, historial y ledger.
 - [INFORME.md](INFORME.md) — informe en HTML y exportación CSV.

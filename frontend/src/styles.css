@@ -1804,3 +1804,18 @@ body { font-size: 13px; line-height: 1.45; }
   .update-strip { padding: 6px 10px; }
   .update-popover { left: 10px; width: min(440px, calc(100vw - 104px)); }
 }
+
+/* Broker simulado */
+.broker-card .broker-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.broker-card .broker-head strong { display: block; font-size: 12.5px; margin-bottom: 3px; }
+.broker-card .broker-head p { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-2); max-width: 620px; }
+.broker-result { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 10px; }
+.broker-result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.broker-result-title { font-size: 10.5px; font-weight: 700; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.4px; }
+.broker-group { display: flex; flex-direction: column; gap: 5px; }
+.broker-group-title { font-size: 10.5px; font-weight: 600; color: var(--text-3); }
+.broker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.broker-list li { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--panel-2); font-size: 11px; }
+.broker-list li strong { font-size: 11.5px; font-weight: 600; }
+.broker-list li span { color: var(--text-3); font-size: 10.5px; }
+.broker-empty { margin: 0; font-size: 11px; color: var(--text-3); }

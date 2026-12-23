@@ -108,6 +108,14 @@ factor, drawdown e histograma de R.
 
 El motor nunca activa LIVE solo ni envía órdenes a un broker.
 
+## Broker simulado
+
+En **Operaciones** (modo Básico) o **Configuración → Avanzado** hay una tarjeta **Broker**
+para conectar un broker simulado en memoria. Muestra el estado, el resultado de la
+reconciliación (posiciones, órdenes y diferencias) y permite desconectarlo. No envía
+órdenes reales ni usa credenciales. Los brokers reales siguen bloqueados y LIVE no arranca.
+Más detalle en [docs/BROKER_SIMULADO.md](docs/BROKER_SIMULADO.md).
+
 ## Tema claro y oscuro
 
 En la barra superior hay un selector con tres opciones: **Auto**, **Claro** y **Oscuro**.
@@ -229,6 +237,7 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — cómo está armado el sistema.
 - [docs/ESTRATEGIA.md](docs/ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [docs/PROVEEDORES.md](docs/PROVEEDORES.md) — datos, CSV y broker.
+- [docs/BROKER_SIMULADO.md](docs/BROKER_SIMULADO.md) — broker simulado, reconciliación y brokers reales bloqueados.
 - [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial y ledger.
 - [docs/INFORME.md](docs/INFORME.md) — informe en HTML y exportación CSV.
 - [docs/DATOS_Y_REINICIO.md](docs/DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
