@@ -62,9 +62,6 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 combine-as-imports = true
 
 [tool.ruff.lint.per-file-ignores]
-# Archivos que están editando otros threads ahora mismo; limpiar al mergear.
-"server/api.py" = ["I001"]
-"server/engine.py" = ["F841"]
 # Congelado por el lock E-ATR-1 (docs/experimento_stop_atr.lock.json): no se toca.
 "server/strategy/strategy.py" = ["F841"]
 
@@ -75,11 +72,6 @@ ignore_missing_imports = true
 check_untyped_defs = false
 warn_unused_ignores = false
 warn_redundant_casts = false
-
-[[tool.mypy.overrides]]
-# server/api.py está en edición por otro thread; quitar al limpiar ese archivo.
-module = "server.api"
-disable_error_code = ["return-value", "assignment"]
 
 [[tool.mypy.overrides]]
 # Congelado por el lock E-ATR-1 (docs/experimento_stop_atr.lock.json): no se toca.
