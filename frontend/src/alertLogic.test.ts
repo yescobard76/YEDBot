@@ -524,11 +524,11 @@ describe('alertas en inglés', () => {
     });
     expect(classifyEvent(exitEvent(2, 'trade-2', 'take_profit'), 'en')).toMatchObject({
       title: 'Target reached',
-      body: 'Trade closed long 2 · Net P&L +150.00 USD (+1.50 R) · Take Profit',
+      body: 'Trade closed long 2 · Net P&L +150.00 USD (+1.50 R) · Take profit',
     });
     expect(classifyEvent(exitEvent(3, 'trade-3', 'stop_loss'), 'en')).toMatchObject({
       title: 'Stop loss',
-      body: 'Trade closed long 2 · Net P&L -150.00 USD (-1.50 R) · Stop Loss',
+      body: 'Trade closed long 2 · Net P&L -150.00 USD (-1.50 R) · Stop loss',
     });
 
     const emergency = makeEvent({

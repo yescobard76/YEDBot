@@ -490,7 +490,7 @@ describe('translateServerMessage · dynamic patterns', () => {
     );
     expect(
       en('Operación cerrada long 2 · P&L neto +150.00 USD (+1.50 R) · take_profit'),
-    ).toBe('Trade closed long 2 · Net P&L +150.00 USD (+1.50 R) · Take Profit');
+    ).toBe('Trade closed long 2 · Net P&L +150.00 USD (+1.50 R) · Take profit');
     expect(
       en('Operación cerrada short 1 · P&L neto -40.00 USD (-0.40 R) · broker_flatten'),
     ).toBe('Trade closed short 1 · Net P&L -40.00 USD (-0.40 R) · Broker close');
@@ -570,7 +570,7 @@ describe('translateServerMessage · dynamic patterns', () => {
     ).toBe('Position closed by manual close @ 21510.00 · P&L +20.00 USD (+0.20 R)');
     expect(
       en('Posición cerrada por Stop Loss @ 21490.00 · P&L -20.00 USD (-0.20 R)'),
-    ).toBe('Position closed by Stop Loss @ 21490.00 · P&L -20.00 USD (-0.20 R)');
+    ).toBe('Position closed by Stop loss @ 21490.00 · P&L -20.00 USD (-0.20 R)');
     expect(
       en('Posición cerrada por parada de emergencia @ 21490.00 · P&L -20.00 USD (-0.20 R)'),
     ).toBe('Position closed by emergency stop @ 21490.00 · P&L -20.00 USD (-0.20 R)');
