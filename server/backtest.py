@@ -19,11 +19,22 @@ from typing import Any, Sequence
 
 from .config import BASE_DIR, Settings, apply_settings, load_settings
 from .execution import ExecutionEngine
-from .experiments import assert_result_identity, build_identity
+from .experiments import (
+    AttemptRegistry,
+    assert_result_identity,
+    build_identity,
+    resolve_attempts,
+)
 from .funnel import FUNNEL_SCHEMA, FunnelRecorder
 from .market.csv_data import DATA_SCHEMA_VERSION, REQUIRED_SYMBOLS, CsvDataset
 from .market.synthetic import build_session
 from .models import Bar
+from .random_entry import run_random_entry_control
+from .research_stats import (
+    evaluate_research_gate,
+    probability_of_backtest_overfitting,
+    sharpe_ratio,
+)
 from .risk import RiskManager
 from .stats import compute_stats
 from .strategy.strategy import ORBStrategy
@@ -550,12 +561,87 @@ def _price_offsets(settings: Settings, dataset: dict[str, Any]) -> dict[str, flo
     }
 
 
+def _daily_returns(
+    trades: Sequence[dict[str, Any]],
+    sessions: Sequence[tuple[date, dict[str, list[Bar]]]],
+    initial_capital: float,
+) -> list[float]:
+    daily = {day.isoformat(): 0.0 for day, _ in sessions}
+    for trade in trades:
+        day = et_date(int(trade["exit_ts"])).isoformat()
+        daily[day] = daily.get(day, 0.0) + float(trade["pnl"])
+    if initial_capital <= 0:
+        return []
+    return [daily[key] / initial_capital for key in sorted(daily)]
+
+
+def _daily_returns_from_result(result: dict[str, Any]) -> list[float]:
+    dataset = result.get("dataset") or {}
+    sessions = (dataset.get("sessions") or {}).get("dates") or []
+    if not sessions:
+        sessions = [day["date"] for day in result.get("days_detail") or []]
+    daily = {str(day): 0.0 for day in sessions}
+    for trade in result.get("trades") or []:
+        day = et_date(int(trade["exit_ts"])).isoformat()
+        daily[day] = daily.get(day, 0.0) + float(trade["pnl"])
+    initial = float(
+        ((result.get("config") or {}).get("risk") or {}).get("initial_capital") or 0.0
+    )
+    if initial <= 0:
+        return []
+    return [daily[key] / initial for key in sorted(daily)]
+
+
+def _apply_comparison_research(
+    results: Sequence[dict[str, Any]],
+    attempts: int,
+) -> dict[str, Any]:
+    returns_by_result = [_daily_returns_from_result(result) for result in results]
+    lengths = {len(returns) for returns in returns_by_result}
+    if len(lengths) > 1:
+        raise ValueError("results must share the same sessions")
+    trial_sharpes = [sharpe_ratio(returns) or 0.0 for returns in returns_by_result]
+    matrix = [list(row) for row in zip(*returns_by_result)] if returns_by_result else []
+    pbo = probability_of_backtest_overfitting(matrix)
+    for result, returns in zip(results, returns_by_result):
+        control = result["metrics"]["random_entry_control"]
+        gate = evaluate_research_gate(
+            returns,
+            trials=attempts,
+            trial_sharpes=trial_sharpes,
+            pbo=pbo["pbo"],
+            beats_random_entry=control["beats_control"],
+            sessions=len(returns),
+        )
+        metrics = result["metrics"]
+        metrics["dsr"] = gate["dsr"]
+        metrics["dsr_z"] = gate["dsr_z"]
+        metrics["attempts"] = gate["attempts"]
+        metrics["t_stat"] = gate["t_stat"]
+        metrics["hlz_threshold"] = gate["hlz_threshold"]
+        metrics["hlz_pass"] = gate["hlz_pass"]
+        metrics["min_btl_years"] = gate["min_btl_years"]
+        metrics["min_btl_sessions"] = gate["min_btl_sessions"]
+        metrics["min_btl_pass"] = gate["min_btl_pass"]
+        metrics["pbo"] = gate["pbo"]
+        metrics["research_pass"] = gate["pass"]
+        research = result["diagnostics"].setdefault("research", {})
+        control_detail = research.get("random_entry_control")
+        research.update(gate)
+        if control_detail is not None:
+            research["random_entry_control"] = control_detail
+        research["pbo_detail"] = pbo
+    return pbo
+
+
 def _simulate(
     settings: Settings,
     sessions: list[tuple[date, dict[str, list[Bar]]]],
     source: str,
     label: str,
     dataset: dict[str, Any],
+    *,
+    attempts: int = 1,
 ) -> dict[str, Any]:
     execution = ExecutionEngine(settings, emit=lambda *a, **k: None, mode="backtest")
     risk = RiskManager(settings)
@@ -737,6 +823,64 @@ def _simulate(
     metrics["days_traded"] = len(day_records)
     metrics["winning_days"] = sum(1 for d in day_records if d["pnl"] > 0)
     metrics["losing_days"] = sum(1 for d in day_records if d["pnl"] < 0)
+
+    returns = _daily_returns(trades, sessions, settings.risk.initial_capital)
+    control = run_random_entry_control(settings, sessions, trades)
+    control_stats = control["stats"]
+    rule_net = metrics["net_profit"]
+    control_net = control_stats["net_profit"]
+    beats_control = rule_net > control_net
+    rule_sharpe = metrics["sharpe"]
+    control_sharpe = control_stats["sharpe"]
+    edge_sharpe = (
+        round(rule_sharpe - control_sharpe, 2)
+        if rule_sharpe is not None and control_sharpe is not None
+        else None
+    )
+    control_summary = {
+        "seed": control["seed"],
+        "trades": control_stats["trades"],
+        "net_profit": control_stats["net_profit"],
+        "win_rate": control_stats["win_rate"],
+        "profit_factor": control_stats["profit_factor"],
+        "expectancy": control_stats["expectancy"],
+        "avg_r": control_stats["avg_r"],
+        "sharpe": control_sharpe,
+        "max_drawdown": control_stats["max_drawdown"],
+        "rule_net_profit": rule_net,
+        "rule_expectancy": metrics["expectancy"],
+        "rule_sharpe": rule_sharpe,
+        "edge_net_profit": round(rule_net - control_net, 2),
+        "edge_expectancy": round(metrics["expectancy"] - control_stats["expectancy"], 2),
+        "edge_sharpe": edge_sharpe,
+        "beats_control": beats_control,
+    }
+    gate = evaluate_research_gate(
+        returns,
+        trials=attempts,
+        beats_random_entry=beats_control,
+        sessions=len(sessions),
+    )
+    metrics["dsr"] = gate["dsr"]
+    metrics["dsr_z"] = gate["dsr_z"]
+    metrics["attempts"] = gate["attempts"]
+    metrics["t_stat"] = gate["t_stat"]
+    metrics["hlz_threshold"] = gate["hlz_threshold"]
+    metrics["hlz_pass"] = gate["hlz_pass"]
+    metrics["min_btl_years"] = gate["min_btl_years"]
+    metrics["min_btl_sessions"] = gate["min_btl_sessions"]
+    metrics["min_btl_pass"] = gate["min_btl_pass"]
+    metrics["pbo"] = None
+    metrics["random_entry_control"] = control_summary
+    metrics["research_pass"] = gate["pass"]
+    diagnostics["research"] = {
+        **gate,
+        "random_entry_control": {
+            **control_summary,
+            "skipped": control["skipped"],
+            "control_trades": control["trades"],
+        },
+    }
     result = {
         "id": uuid.uuid4().hex[:16],
         "created_ts": int(time.time() * 1000),
@@ -786,12 +930,22 @@ def run_backtest(
     start: date | None = None,
     *,
     allow_holdout: bool = False,
+    attempts: int | None = None,
+    attempt_registry: AttemptRegistry | None = None,
 ) -> dict[str, Any]:
     cfg = apply_settings(settings, overrides or {})
     sessions, source, dataset = prepare_dataset(
         cfg, days, start, allow_holdout=allow_holdout
     )
-    result = _simulate(cfg, sessions, source, label or f"Backtest {len(sessions)} sesiones", dataset)
+    resolved_attempts = resolve_attempts(attempts, registry=attempt_registry)
+    result = _simulate(
+        cfg,
+        sessions,
+        source,
+        label or f"Backtest {len(sessions)} sesiones",
+        dataset,
+        attempts=resolved_attempts,
+    )
     result["overrides"] = overrides or {}
     result["is_synthetic"] = source != "csv"
     return result
@@ -804,19 +958,27 @@ def run_variants(
     start: date | None = None,
     *,
     allow_holdout: bool = False,
+    attempts: int | None = None,
+    attempt_registry: AttemptRegistry | None = None,
 ) -> list[dict[str, Any]]:
     """Ejecuta las cuatro variantes sobre el MISMO dataset."""
     base = apply_settings(settings, overrides or {})
     sessions, source, dataset = prepare_dataset(
         base, days, start, allow_holdout=allow_holdout
     )
+    resolved_attempts = resolve_attempts(
+        attempts, minimum=len(VARIANTS), registry=attempt_registry
+    )
     results = []
     for key, (label, patch) in VARIANTS.items():
         cfg = apply_settings(base, patch)
-        result = _simulate(cfg, sessions, source, label, dataset)
+        result = _simulate(
+            cfg, sessions, source, label, dataset, attempts=resolved_attempts
+        )
         result["variant"] = key
         result["is_synthetic"] = source != "csv"
         results.append(result)
+    _apply_comparison_research(results, resolved_attempts)
     return results
 
 
@@ -995,6 +1157,8 @@ def run_presets(
     start: date | None = None,
     *,
     allow_holdout: bool = False,
+    attempts: int | None = None,
+    attempt_registry: AttemptRegistry | None = None,
 ) -> dict[str, Any]:
     """Ejecuta presets aislados sobre el MISMO dataset y devuelve deltas.
 
@@ -1008,11 +1172,16 @@ def run_presets(
     sessions, source, dataset = prepare_dataset(
         base, days, start, allow_holdout=allow_holdout
     )
+    resolved_attempts = resolve_attempts(
+        attempts, minimum=len(keys), registry=attempt_registry
+    )
     results: list[dict[str, Any]] = []
     for key in keys:
         preset = PRESETS[key]
         cfg = apply_settings(base, preset["patch"])
-        result = _simulate(cfg, sessions, source, preset["label"], dataset)
+        result = _simulate(
+            cfg, sessions, source, preset["label"], dataset, attempts=resolved_attempts
+        )
         result["preset"] = key
         result["preset_label"] = preset["label"]
         result["preset_group"] = preset["group"]
@@ -1020,7 +1189,26 @@ def run_presets(
         result["preset_patch"] = preset["patch"]
         result["is_synthetic"] = source != "csv"
         results.append(result)
+    pbo = _apply_comparison_research(results, resolved_attempts)
     comparison = preset_comparison(results)
+    research = {
+        "attempts": resolved_attempts,
+        "pbo": pbo["pbo"],
+        "pbo_detail": pbo,
+        "results": [
+            {
+                "preset": result["preset"],
+                "dsr": result["metrics"]["dsr"],
+                "t_stat": result["metrics"]["t_stat"],
+                "min_btl_sessions": result["metrics"]["min_btl_sessions"],
+                "beats_random_entry": result["metrics"]["random_entry_control"][
+                    "beats_control"
+                ],
+                "research_pass": result["metrics"]["research_pass"],
+            }
+            for result in results
+        ],
+    }
     return {
         "created_ts": int(time.time() * 1000),
         "data_source": source,
@@ -1036,6 +1224,7 @@ def run_presets(
         "results": results,
         "comparison": comparison,
         "sample": preset_sample(comparison, len(sessions), days),
+        "research": research,
     }
 
 
@@ -1089,6 +1278,7 @@ def _preset_cli(argv: Sequence[str] | None = None) -> int:
                 "preset_keys",
                 "comparison",
                 "sample",
+                "research",
             )
         }
     target.write_text(json.dumps(output, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -1097,6 +1287,9 @@ def _preset_cli(argv: Sequence[str] | None = None) -> int:
         f"{payload['sessions']} sesiones · {payload['data_source']} · "
         f"{len(payload['comparison'])} presets -> {target}"
     )
+    pbo = payload["research"]["pbo"]
+    pbo_text = "n/a" if pbo is None else f"{pbo:.3f}"
+    print(f"PBO={pbo_text} · attempts={payload['research']['attempts']}")
     print(
         f"{'preset':<24} {'ops':>4} {'señales':>7} {'WR%':>7} {'PF':>7} "
         f"{'exp$':>9} {'neto$':>9} {'DD$':>8} {'SL':>4} {'ST ticks':>8} {'caps':>5} {'qty0':>5}"
