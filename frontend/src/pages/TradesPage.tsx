@@ -21,7 +21,7 @@ const ClosedTradesTable = React.memo(function ClosedTradesTable({
   t: TFunction;
 }) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label={t('Tabla de operaciones cerradas')} tabIndex={0}>
       {loading ? (
         <SkeletonRows rows={4} label={t('Cargando operaciones cerradas…')} />
       ) : closed.length ? (
@@ -212,7 +212,7 @@ export default function TradesPage() {
         </div>
 
         {tab === 'positions' && (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label={t('Tabla de posiciones')} tabIndex={0}>
             {pos ? (
               <table className="table">
                 <thead>
@@ -245,7 +245,7 @@ export default function TradesPage() {
         )}
 
         {tab === 'orders' && (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label={t('Tabla de órdenes')} tabIndex={0}>
             {orders.length ? (
               <table className="table">
                 <thead>

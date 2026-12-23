@@ -187,7 +187,7 @@ export default function ChartPage() {
               )}
             </div>
             {nq.length > 1 ? (
-              <ComparisonChart nq={nq} es={es} height={170} />
+              <ComparisonChart nq={nq} es={es} height={170} label={t('Comparación NQ vs ES')} />
             ) : (
               <Empty title={t('Sin datos intermarket')} text={t('Cuando el motor reciba NQ y ES, verás aquí su comparación.')} />
             )}

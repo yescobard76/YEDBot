@@ -43,7 +43,7 @@ export function Card({
       {(title || actions) && (
         <header className="card-head">
           <div>
-            <div className="card-title" id={titleId}>{title}</div>
+            <h2 className="card-title" id={titleId}>{title}</h2>
             {sub && <div className="card-sub">{sub}</div>}
           </div>
           {actions && <div className="card-actions">{actions}</div>}
@@ -211,7 +211,7 @@ export function Modal({
             <Icon name="close" size={15} />
           </button>
         </div>
-        <div className="modal-body">{children}</div>
+        <div className="modal-body" tabIndex={0}>{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
     </div>

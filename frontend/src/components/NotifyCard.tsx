@@ -324,7 +324,7 @@ export default function NotifyCard() {
       {feedback && (
         <div
           className={`banner ${feedback.ok ? 'success' : 'danger'}`}
-          role="status"
+          role={feedback.ok ? 'status' : 'alert'}
           style={{ marginTop: 10 }}
         >
           <Icon name={feedback.ok ? 'check' : 'alert'} size={15} />

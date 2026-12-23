@@ -479,7 +479,7 @@ export default function StatsPage() {
           <div className="grid cols-2 stats-tab-panel">
             <Card title={t('Resultado por dirección')}>
               {s.by_direction.length ? (
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label={t('Tabla por dirección')} tabIndex={0}>
                   <table className="table">
                     <thead><tr><th>{t('Dirección')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
                     <tbody>
@@ -509,7 +509,7 @@ export default function StatsPage() {
             </Card>
             <Card title={t('Detalle por hora')}>
               {s.by_hour.length ? (
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label={t('Tabla por hora')} tabIndex={0}>
                   <table className="table">
                     <thead><tr><th>{t('Hora')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
                     <tbody>
@@ -534,7 +534,7 @@ export default function StatsPage() {
             <PnlCalendar days={byDay} />
             <Card title={t('Resultado mensual')} noBody>
               {s.monthly.length ? (
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label={t('Tabla mensual')} tabIndex={0}>
                   <table className="table">
                     <thead><tr><th>{t('Mes')}</th><th>{t('Operaciones')}</th><th>{t('Ganadoras')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
                     <tbody>
@@ -586,7 +586,7 @@ export default function StatsPage() {
           </span>
         </div>
 
-        {error && <div className="banner danger" style={{ marginBottom: 12 }}><Icon name="alert" size={14} /><div>{translateServerMessage(error, lang)}</div></div>}
+        {error && <div className="banner danger" role="alert" style={{ marginBottom: 12 }}><Icon name="alert" size={14} /><div>{translateServerMessage(error, lang)}</div></div>}
 
         {loadedSavedBacktest && bt && (
           <div className="banner info" style={{ marginBottom: 12 }} data-loaded-backtest="true">
@@ -672,7 +672,7 @@ export default function StatsPage() {
             <div style={{ width: '100%' }}>
               <strong>{t('Informe de velas ambiguas: {count}', { count: bt.diagnostics.ambiguous_bars.count })}</strong>{' '}
               <span className="muted">{t('Se tocaron SL y TP en la misma vela; se resolvió con SL primero.')}</span>
-              <div className="table-wrap" style={{ marginTop: 8 }}>
+              <div className="table-wrap" role="region" aria-label={t('Tabla de velas ambiguas')} tabIndex={0} style={{ marginTop: 8 }}>
                 <table className="table">
                   <thead><tr><th>{t('Hora ET')}</th><th>{t('Dirección')}</th><th>Open</th><th>SL</th><th>TP</th><th>Gap SL</th><th>{t('Resolución')}</th></tr></thead>
                   <tbody>
@@ -698,7 +698,7 @@ export default function StatsPage() {
         )}
 
         {variants.length > 0 && (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label={t('Tabla de variantes')} tabIndex={0}>
             <table className="table">
               <thead>
                 <tr><th>{t('Variante')}</th><th>Ops.</th><th>Win rate</th><th>PF</th><th>{t('Expectativa')}</th><th>{t('Neto')}</th><th>{t('DD máx.')}</th><th>Amb.</th><th>Sharpe</th><th>Avg R</th><th>{t('Días+')}</th></tr>
@@ -814,7 +814,7 @@ export default function StatsPage() {
           )}
 
           {presetSearchMessage && (
-            <div className="banner info" style={{ marginBottom: 12 }} data-search-message>
+            <div className="banner info" role="status" style={{ marginBottom: 12 }} data-search-message>
               <Icon name="search" size={14} />
               <div>{translateServerMessage(presetSearchMessage, lang)}</div>
             </div>
@@ -831,14 +831,14 @@ export default function StatsPage() {
           )}
 
           {presetError && (
-            <div className="banner danger" style={{ marginBottom: 12 }}>
+            <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
               <div>{translateServerMessage(presetError, lang)}</div>
             </div>
           )}
 
           {presetComparison && presetStale && (
-            <div className="banner warn" style={{ marginBottom: 12 }}>
+            <div className="banner warn" role="status" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
               <div>
                 <strong>{t('Resultado obsoleto.')}</strong>{' '}
@@ -850,6 +850,7 @@ export default function StatsPage() {
           {presetSample && (
             <div
               className={`banner ${presetSample.status === 'activity' ? 'success' : 'warn'}`}
+              role="status"
               style={{ marginBottom: 12 }}
               data-sample-status={presetSample.status}
             >
@@ -895,7 +896,7 @@ export default function StatsPage() {
                   : ''}
               </div>
 
-              <div className="table-wrap" style={presetStale ? { opacity: 0.55 } : undefined}>
+              <div className="table-wrap" role="region" aria-label={t('Tabla de presets')} tabIndex={0} style={presetStale ? { opacity: 0.55 } : undefined}>
                 <table className="table">
                   <thead>
                     <tr>

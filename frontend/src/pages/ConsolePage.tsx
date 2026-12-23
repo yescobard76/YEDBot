@@ -45,7 +45,7 @@ const EventsTable = React.memo(function EventsTable({
   return (
     <div className="console-feed">
       {filtered.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label={t('Tabla de eventos')} tabIndex={0}>
           <table className="table">
             <thead>
               <tr><th>{t('Hora')}</th><th>{t('Nivel')}</th><th>{t('Categoría')}</th><th>{t('Mensaje')}</th></tr>
