@@ -44,6 +44,40 @@ def get_status(base_url: str) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+def get_json(base_url: str, path: str) -> dict:
+    with urllib.request.urlopen(f"{base_url}{path}", timeout=10) as response:
+        assert response.status == 200
+        return json.loads(response.read().decode("utf-8"))
+
+
+def post_json(base_url: str, path: str, payload: dict | None = None) -> dict:
+    request = urllib.request.Request(
+        f"{base_url}{path}",
+        data=json.dumps(payload or {}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Origin": base_url},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert response.status == 200
+        return json.loads(response.read().decode("utf-8"))
+
+
+def clear_expected_http_errors(dashboard: Dashboard, path: str, count: int = 1) -> None:
+    dashboard.bad_responses[:] = [entry for entry in dashboard.bad_responses if path not in entry]
+    remaining: list[str] = []
+    removed = 0
+    for entry in dashboard.console_errors:
+        if (
+            removed < count
+            and "Failed to load resource" in entry
+            and "status of 400" in entry
+        ):
+            removed += 1
+            continue
+        remaining.append(entry)
+    dashboard.console_errors[:] = remaining
+
+
 @dataclass
 class Dashboard:
     page: Page
