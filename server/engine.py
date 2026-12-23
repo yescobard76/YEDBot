@@ -664,6 +664,7 @@ class TradingEngine:
         report = broker.connect(positions, orders)
         self.broker = broker
         self._apply_broker_report(report)
+        self._persist_new_trades()
         self._persist_state()
         if report.mismatches:
             self._emit(
@@ -698,17 +699,58 @@ class TradingEngine:
         )
         pos = ex.position
         if broker_pos is None:
-            ex.position = None
-        elif (
-            pos is None
-            or pos.symbol != broker_pos.symbol
+            if pos is not None:
+                self._close_local_position(pos)
+        elif pos is None:
+            ex.position = self._position_from_broker(broker_pos)
+        elif self._position_differs(pos, broker_pos):
+            if pos.signal_id and pos.signal_id == broker_pos.order_id:
+                self._update_local_position(pos, broker_pos)
+            else:
+                self._close_local_position(pos)
+                ex.position = self._position_from_broker(broker_pos)
+
+    @staticmethod
+    def _position_differs(pos: Position, broker_pos: BrokerPosition) -> bool:
+        return (
+            pos.symbol != broker_pos.symbol
             or pos.direction != broker_pos.direction
             or pos.qty != broker_pos.qty
             or pos.entry_price != broker_pos.entry_price
             or pos.stop != broker_pos.stop
             or pos.target != broker_pos.target
-        ):
-            ex.position = self._position_from_broker(broker_pos)
+        )
+
+    @staticmethod
+    def _update_local_position(pos: Position, broker_pos: BrokerPosition) -> None:
+        pos.qty = broker_pos.qty
+        pos.entry_price = broker_pos.entry_price
+        if broker_pos.stop is not None:
+            pos.stop = broker_pos.stop
+        if broker_pos.target is not None:
+            pos.target = broker_pos.target
+        if broker_pos.entry_ts is not None:
+            pos.entry_ts = broker_pos.entry_ts
+
+    def _close_local_position(self, pos: Position) -> None:
+        price, ts, reason = self._broker_exit(pos)
+        self.execution.close(price, ts, reason)
+
+    def _broker_exit(self, pos: Position) -> tuple[float, int, str]:
+        """Price, time and reason for a local position the broker already closed."""
+        if self.broker is not None:
+            for fill in reversed(self.broker.fills()):
+                if fill.order_id == pos.signal_id and fill.kind in ("stop", "target", "flatten"):
+                    reason = {
+                        "stop": "stop_loss",
+                        "target": "take_profit",
+                        "flatten": "broker_flatten",
+                    }[fill.kind]
+                    return fill.price, fill.ts, reason
+            candles = self.broker.get_candles(pos.symbol, limit=1)
+            if candles:
+                return candles[-1].close, candles[-1].ts, "broker_reconcile"
+        return self.last_price or pos.entry_price, int(time.time()), "broker_reconcile"
 
     def _position_from_broker(self, pos: BrokerPosition) -> Position:
         stop = pos.stop if pos.stop is not None else pos.entry_price

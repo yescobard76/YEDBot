@@ -610,6 +610,91 @@ def test_engine_attach_broker_clears_local_position_missing_at_broker(tmp_path) 
 
         assert [m.kind for m in report.mismatches] == ["position_missing_at_broker"]
         assert engine.execution.position is None
+        assert len(engine.execution.closed_trades) == 1
+        trade = engine.execution.closed_trades[0]
+        assert trade.exit_reason == "broker_reconcile"
+        assert trade.exit_price == 100.0
+        assert len(store.all_closed_trades()) == 1
+    finally:
+        store.close()
+
+
+def test_engine_attach_broker_records_broker_closed_position(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        broker = connected([candle(1, 100, 101, 99, 100)])
+        broker.place_bracket(bracket(order_id="a", stop=98, target=104))
+        broker.add_candle(candle(2, 100, 101, 99, 100))
+        engine.attach_broker(broker)
+        assert engine.execution.position is not None
+
+        # The broker stop fills while the engine is detached.
+        broker.add_candle(candle(3, 100, 100.5, 97.5, 98.5))
+        assert broker.positions() == []
+
+        report = engine.attach_broker(broker)
+
+        assert [m.kind for m in report.mismatches] == ["position_missing_at_broker"]
+        assert engine.execution.position is None
+        assert len(engine.execution.closed_trades) == 1
+        trade = engine.execution.closed_trades[0]
+        assert trade.exit_reason == "stop_loss"
+        assert trade.exit_price == 98
+        assert trade.exit_ts == 3
+        assert len(store.all_closed_trades()) == 1
+        assert engine.equity < engine.settings.risk.initial_capital
+    finally:
+        store.close()
+
+
+def test_engine_attach_broker_closes_replaced_position(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        broker = connected([candle(1, 100, 101, 99, 100)])
+        broker.place_bracket(bracket(order_id="old", stop=98, target=104))
+        broker.add_candle(candle(2, 100, 101, 99, 100))
+        engine.attach_broker(broker)
+
+        # The old position takes profit, then a new bracket opens a new one.
+        broker.add_candle(candle(3, 101, 104.5, 100.5, 104))
+        broker.place_bracket(bracket(order_id="new", stop=98, target=110))
+        broker.add_candle(candle(4, 105, 106, 104, 105))
+        assert broker.positions()[0].order_id == "new"
+
+        report = engine.attach_broker(broker)
+
+        assert [m.kind for m in report.mismatches] == ["bracket_mismatch"]
+        assert engine.execution.position is not None
+        assert engine.execution.position.signal_id == "new"
+        assert engine.execution.position.entry_price == 105
+        assert len(engine.execution.closed_trades) == 1
+        trade = engine.execution.closed_trades[0]
+        assert trade.exit_reason == "take_profit"
+        assert trade.exit_price == 104
+        assert trade.exit_ts == 3
+        assert len(store.all_closed_trades()) == 1
+    finally:
+        store.close()
+
+
+def test_engine_attach_broker_updates_same_position_without_closing(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        broker = connected([candle(1, 100, 101, 99, 100)])
+        broker.place_bracket(bracket(order_id="a", stop=98, target=104))
+        broker.add_candle(candle(2, 100, 101, 99, 100))
+        engine.attach_broker(broker)
+        engine.execution.position.stop = 97
+
+        report = engine.attach_broker(broker)
+
+        assert [m.kind for m in report.mismatches] == ["bracket_mismatch"]
+        assert engine.execution.position is not None
+        assert engine.execution.position.stop == 98
+        assert engine.execution.closed_trades == []
     finally:
         store.close()
 
