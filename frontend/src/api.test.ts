@@ -143,6 +143,7 @@ describe('api client', () => {
       provider: 'telegram',
       telegram_bot_token: '123',
       telegram_chat_id: '999',
+      events: ['entry', 'error'],
     });
     expect(fetchMock).toHaveBeenLastCalledWith('/api/notify/config', {
       method: 'PUT',
@@ -151,6 +152,7 @@ describe('api client', () => {
         provider: 'telegram',
         telegram_bot_token: '123',
         telegram_chat_id: '999',
+        events: ['entry', 'error'],
       }),
     });
 

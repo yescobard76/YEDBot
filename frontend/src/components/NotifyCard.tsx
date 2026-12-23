@@ -1,11 +1,22 @@
 import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api';
-import type { NotifyConfigInput, NotifyStatus, NotifyTestResult } from '../api';
+import type { NotifyConfigInput, NotifyEventKind, NotifyStatus, NotifyTestResult } from '../api';
 import { Icon } from '../icons';
-import { Card, Pill } from './ui';
+import { Card, Pill, Toggle } from './ui';
 import { useI18n } from '../i18n';
 
 type Provider = 'off' | 'telegram' | 'ntfy';
+
+const EVENT_OPTIONS: Array<{ kind: NotifyEventKind; label: string; hint: string }> = [
+  { kind: 'entry', label: 'Entrada ejecutada', hint: 'Cuando el bot abre una operación.' },
+  { kind: 'exit', label: 'Operación cerrada', hint: 'Cuando cierra por stop, objetivo o cierre manual.' },
+  { kind: 'stop', label: 'Motor detenido', hint: 'Cuando el motor se detiene o se acaban los datos.' },
+  { kind: 'emergency', label: 'Parada de emergencia', hint: 'Cuando se activa la parada de emergencia.' },
+  { kind: 'daily_loss', label: 'Límite de pérdida diaria', hint: 'Cuando se alcanza el límite del día (una vez al día).' },
+  { kind: 'error', label: 'Errores del motor', hint: 'Cuando hay un error del motor, datos, sistema o configuración.' },
+];
+
+const ALL_EVENTS: NotifyEventKind[] = EVENT_OPTIONS.map((option) => option.kind);
 
 function Field({
   id,
@@ -47,6 +58,7 @@ export default function NotifyCard() {
   const [chat, setChat] = useState('');
   const [url, setUrl] = useState('');
   const [ntfyToken, setNtfyToken] = useState('');
+  const [events, setEvents] = useState<NotifyEventKind[]>(ALL_EVENTS);
   const [busy, setBusy] = useState<'save' | 'test' | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -57,6 +69,12 @@ export default function NotifyCard() {
     setUrl(next.ntfy.url || '');
     setToken('');
     setNtfyToken('');
+    setEvents(next.events ?? ALL_EVENTS);
+  };
+
+  const toggleEvent = (kind: NotifyEventKind, checked: boolean) => {
+    setEvents((current) => ALL_EVENTS.filter((item) => (item === kind ? checked : current.includes(item))));
+    setFeedback(null);
   };
 
   const load = () => {
@@ -79,6 +97,7 @@ export default function NotifyCard() {
     telegram_chat_id: chat,
     ntfy_url: url,
     ntfy_token: ntfyToken,
+    events,
   });
 
   const save = async () => {
@@ -259,6 +278,27 @@ export default function NotifyCard() {
         )}
       </div>
 
+      <fieldset className="notify-events">
+        <legend className="notify-events-title">{t('Avisos que quieres recibir')}</legend>
+        <p className="notify-events-hint">
+          {t('{count} de {total} marcados · elige qué eventos te llegan por Telegram o ntfy.', {
+            count: events.length,
+            total: ALL_EVENTS.length,
+          })}
+        </p>
+        <div className="notify-events-grid">
+          {EVENT_OPTIONS.map((option) => (
+            <Toggle
+              key={option.kind}
+              label={t(option.label)}
+              hint={t(option.hint)}
+              checked={events.includes(option.kind)}
+              onChange={(checked) => toggleEvent(option.kind, checked)}
+            />
+          ))}
+        </div>
+      </fieldset>
+
       {provider === 'off' && (
         <p className="notify-off">{t('No se enviarán avisos externos. El bot sigue funcionando igual.')}</p>
       )}
@@ -276,7 +316,7 @@ export default function NotifyCard() {
           <Icon name="play" size={13} /> {busy === 'test' ? t('Enviando…') : t('Probar')}
         </button>
         <span className="muted" style={{ fontSize: 10.5 }}>
-          {t('Los avisos salen al abrir o cerrar una operación, al detener el motor o si hay un error.')}
+          {t('El mensaje de prueba se envía siempre, aunque apagues todos los avisos.')}
         </span>
       </div>
 

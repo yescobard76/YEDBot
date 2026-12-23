@@ -22,6 +22,7 @@ class NotifyConfigUpdate(BaseModel):
     telegram_chat_id: str = ""
     ntfy_url: str = ""
     ntfy_token: str = ""
+    events: list[str] | None = None
 
 
 @router.get("/notify/status")
@@ -38,6 +39,7 @@ async def notify_config(payload: NotifyConfigUpdate) -> dict:
             telegram_chat_id=payload.telegram_chat_id,
             ntfy_url=payload.ntfy_url,
             ntfy_token=payload.ntfy_token,
+            events=payload.events,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

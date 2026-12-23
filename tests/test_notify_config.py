@@ -67,6 +67,7 @@ def test_status_defaults_to_off(client) -> None:
         "provider": "off",
         "configured": False,
         "source": "none",
+        "events": ["entry", "exit", "stop", "emergency", "daily_loss", "error"],
         "telegram": {
             "configured": False,
             "chat_id": "",
@@ -364,3 +365,112 @@ def test_mask_secret_never_returns_full_value() -> None:
     assert notify.mask_secret("abc") == "••••"
     assert notify.mask_secret("abcd") == "••••"
     assert notify.mask_secret("123456:ABCD") == "••••ABCD"
+
+
+def test_put_events_selection_is_saved_and_filters_alerts(client, monkeypatch) -> None:
+    response = client.put(
+        "/api/notify/config",
+        json={
+            "provider": "telegram",
+            "telegram_bot_token": SECRET,
+            "telegram_chat_id": "999",
+            "events": ["error", "entry", "entry"],
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"]["events"] == ["entry", "error"]
+    saved = json.loads(notify.NOTIFY_PATH.read_text(encoding="utf-8"))
+    assert saved["events"] == ["entry", "error"]
+
+    sent: list[str] = []
+    monkeypatch.setattr(notify, "alert", lambda text, **kwargs: sent.append(text))
+    notify.event("SUCCESS", "execution", "Entrada ejecutada long 1 @ 100.00")
+    notify.event("SUCCESS", "trade", "Operación cerrada long 1 · P&L neto +10.00 USD")
+    notify.event("ERROR", "engine", "Error procesando vela: boom")
+    assert [text.split(":")[0] for text in sent] == ["ENTRY", "ERROR"]
+
+    status = client.get("/api/notify/status").json()
+    assert status["events"] == ["entry", "error"]
+    assert SECRET not in json.dumps(status)
+
+
+def test_put_without_events_keeps_saved_selection(client) -> None:
+    first = client.put(
+        "/api/notify/config",
+        json={
+            "provider": "ntfy",
+            "ntfy_url": "https://ntfy.sh/mi-tema",
+            "events": ["exit", "stop"],
+        },
+    )
+    assert first.status_code == 200, first.text
+
+    second = client.put(
+        "/api/notify/config",
+        json={"provider": "ntfy", "ntfy_url": "https://ntfy.sh/otro-tema"},
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["status"]["events"] == ["exit", "stop"]
+
+
+def test_put_unknown_event_returns_400_in_spanish(client) -> None:
+    response = client.put(
+        "/api/notify/config",
+        json={"provider": "off", "events": ["entry", "bogus"]},
+    )
+
+    assert response.status_code == 400
+    detail = response.json()["detail"]
+    assert "Evento de notificación no válido" in detail
+    assert "bogus" in detail
+    assert notify.NOTIFY_PATH.exists() is False
+    assert client.get("/api/notify/status").json()["events"] == [
+        "entry",
+        "exit",
+        "stop",
+        "emergency",
+        "daily_loss",
+        "error",
+    ]
+
+
+def test_put_empty_events_disables_all_alerts(client, monkeypatch) -> None:
+    response = client.put(
+        "/api/notify/config",
+        json={
+            "provider": "ntfy",
+            "ntfy_url": "https://ntfy.sh/mi-tema",
+            "events": [],
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"]["events"] == []
+
+    sent: list[str] = []
+    monkeypatch.setattr(notify, "alert", lambda text, **kwargs: sent.append(text))
+    notify.event("SUCCESS", "execution", "Entrada ejecutada long 1 @ 100.00")
+    notify.event("ERROR", "engine", "Error procesando vela: boom")
+    assert sent == []
+
+
+def test_old_config_without_events_defaults_to_all(client, monkeypatch) -> None:
+    notify.NOTIFY_PATH.write_text(
+        json.dumps(
+            {
+                "provider": "telegram",
+                "telegram_bot_token": SECRET,
+                "telegram_chat_id": "999",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    status = client.get("/api/notify/status").json()
+    assert status["events"] == ["entry", "exit", "stop", "emergency", "daily_loss", "error"]
+
+    sent: list[str] = []
+    monkeypatch.setattr(notify, "alert", lambda text, **kwargs: sent.append(text))
+    notify.event("WARNING", "system", "Motor detenido")
+    assert len(sent) == 1

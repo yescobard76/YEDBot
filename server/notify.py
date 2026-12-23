@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .config import BASE_DIR, CONFIG_PATH
 from .timeutil import et_date_str
@@ -31,6 +31,15 @@ MASK = "••••"
 TEST_MESSAGE = "Mensaje de prueba de YEDBot. Si lo ves, las notificaciones funcionan."
 
 Provider = Literal["off", "telegram", "ntfy"]
+EventKind = Literal["entry", "exit", "stop", "emergency", "daily_loss", "error"]
+EVENT_KINDS: tuple[EventKind, ...] = (
+    "entry",
+    "exit",
+    "stop",
+    "emergency",
+    "daily_loss",
+    "error",
+)
 
 _last_daily_loss_day: str | None = None
 
@@ -56,6 +65,7 @@ class NotifyConfig(BaseModel):
     telegram_chat_id: str = ""
     ntfy_url: str = ""
     ntfy_token: str = ""
+    events: list[EventKind] = Field(default_factory=lambda: list(EVENT_KINDS))
 
 
 def _env(name: str) -> str:
@@ -169,6 +179,22 @@ def config_source() -> str:
     return "env" if is_enabled() else "none"
 
 
+def _selected_events(saved: NotifyConfig | None) -> list[EventKind]:
+    if saved is None:
+        return list(EVENT_KINDS)
+    return [kind for kind in EVENT_KINDS if kind in saved.events]
+
+
+def is_event_enabled(kind: str) -> bool:
+    """Indica si un tipo de evento debe enviarse como aviso externo."""
+    if kind not in EVENT_KINDS:
+        return False
+    saved = load_config()
+    if saved is None:
+        return True
+    return kind in saved.events
+
+
 def status() -> dict:
     """Estado público de las notificaciones, con los tokens enmascarados."""
     saved = load_config()
@@ -183,6 +209,7 @@ def status() -> dict:
         "provider": provider,
         "configured": enabled,
         "source": config_source(),
+        "events": _selected_events(saved),
         "telegram": {
             "configured": bool(tg_token and tg_chat),
             "chat_id": tg_chat,
@@ -216,6 +243,21 @@ def _clean_secret(value: str, current: str) -> str:
     return text
 
 
+def _clean_events(events: list[str] | None, current: list[EventKind]) -> list[EventKind]:
+    if events is None:
+        return [kind for kind in EVENT_KINDS if kind in current]
+    chosen: set[str] = set()
+    for raw in events:
+        kind = str(raw).strip().lower()
+        if kind not in EVENT_KINDS:
+            raise ValueError(
+                f"Evento de notificación no válido: {raw}. "
+                f"Usa: {', '.join(EVENT_KINDS)}."
+            )
+        chosen.add(kind)
+    return [kind for kind in EVENT_KINDS if kind in chosen]
+
+
 def save_provider_config(
     provider: str,
     *,
@@ -223,6 +265,7 @@ def save_provider_config(
     telegram_chat_id: str = "",
     ntfy_url: str = "",
     ntfy_token: str = "",
+    events: list[str] | None = None,
 ) -> NotifyConfig:
     """Valida y guarda la configuración. Lanza ValueError con un mensaje claro."""
     choice = _provider(provider)
@@ -231,6 +274,7 @@ def save_provider_config(
     chat_id = (telegram_chat_id or "").strip() or current.telegram_chat_id
     url = (ntfy_url or "").strip() or current.ntfy_url
     ntfy_secret = _clean_secret(ntfy_token, current.ntfy_token)
+    selected_events = _clean_events(events, current.events)
     if choice == "telegram":
         if not (token or _env("TELEGRAM_BOT_TOKEN")):
             raise ValueError("Falta el token del bot de Telegram.")
@@ -249,6 +293,7 @@ def save_provider_config(
         telegram_chat_id=chat_id,
         ntfy_url=url,
         ntfy_token=ntfy_secret,
+        events=selected_events,
     )
     save_config(config)
     return config
@@ -364,6 +409,8 @@ def event(level: str, category: str, message: str) -> None:
         if formatted is None:
             return
         kind, text, priority = formatted
+        if not is_event_enabled(kind):
+            return
         if kind == "daily_loss":
             today = et_date_str(int(time.time()))
             if _last_daily_loss_day == today:
