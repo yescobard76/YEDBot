@@ -78,6 +78,28 @@ El motor nunca activa LIVE solo ni envía órdenes a un broker.
   superior.
 - **El servidor:** `Ctrl+C` en la terminal donde corre `python run.py`.
 
+## Actualización automática
+
+La app revisa si hay una versión nueva en GitHub (`origin/main`) y lo muestra en una
+franja arriba del panel: **Nueva versión disponible · N cambios**. Al pulsar la franja
+se ven los commits nuevos y el botón **Actualizar**.
+
+- La consulta se guarda 10 minutos para no molestar a GitHub.
+- **Actualizar** ejecuta `git pull --ff-only`. Si el motor está activo o hay una posición
+  abierta, se rechaza con un aviso claro.
+- Si hay cambios locales sin guardar o la copia no está en `main`, tampoco se actualiza.
+- Después de actualizar, cierra y vuelve a abrir la app (`python run.py`).
+
+También funciona sin interfaz:
+
+```bash
+python -m server.update --check   # ver si hay versión nueva
+python -m server.update --apply   # aplicar con git pull --ff-only
+```
+
+La API expone `GET /api/update/status` (solo lectura, con `?refresh=true` para ignorar la
+caché) y `POST /api/update/apply` (devuelve 409 con el motivo si no se puede aplicar).
+
 ## Tests
 
 ```bash
@@ -116,6 +138,7 @@ cd frontend && npm ci && npm test && npm run build
 
 ```
 server/            FastAPI, motor, estrategia, riesgo, ejecución, SQLite, backtest
+server/update.py   auto-update: consulta GitHub y aplica git pull --ff-only
 server/market/     feeds (simulado, CSV, live bloqueado) y validación
 server/strategy/   ORB, SMT, fases e indicadores
 server/forward/    arnés de forward (histórico)

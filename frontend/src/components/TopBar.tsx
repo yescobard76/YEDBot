@@ -4,6 +4,7 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
 import { Pill } from './ui';
+import UpdateChip from './UpdateChip';
 
 function FeedBadge({ data }: { data: any }) {
   if (!data) return <span className="feed-badge offline">SIN CONEXIÓN</span>;
@@ -40,6 +41,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
   const statusTone = running ? 'green' : paused ? 'amber' : 'red';
 
   return (
+    <>
     <header className="topbar">
       <div className="tb-section tb-state">
         <div className="tb-status">
@@ -178,5 +180,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
         <span className="tb-sub muted">{snap?.session?.date ? `Sesión ${snap.session.date}` : 'Sin sesión'}</span>
       </div>
     </header>
+    <UpdateChip />
+    </>
   );
 }

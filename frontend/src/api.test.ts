@@ -86,6 +86,27 @@ describe('api client', () => {
     });
   });
 
+  it('calls the update endpoints', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ available: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.updateStatus();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/update/status', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    await api.updateStatus(true);
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/update/status?refresh=true', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    await api.applyUpdate();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/update/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
   it('builds the websocket url from the current page', () => {
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
   });

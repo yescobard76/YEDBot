@@ -34,6 +34,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import __version__
+from . import update as update_service
 from .backtest import (
     DEFAULT_PRESETS,
     MAX_BACKTEST_DAYS,
@@ -74,6 +75,8 @@ from .schemas import (
     Stats,
     Trade,
     TradesResponse,
+    UpdateApplyResult,
+    UpdateStatus,
     WeeklyReview,
 )
 from .timeutil import et_date_str, local_dt
@@ -976,6 +979,36 @@ async def forward_validation() -> dict:
 @router.get("/status", response_model=Snapshot)
 async def status(request: Request) -> dict:
     return _engine(request).snapshot()
+
+
+@router.get("/update/status", response_model=UpdateStatus)
+async def update_status(request: Request, refresh: bool = Query(False)) -> dict:
+    engine = _engine(request)
+    result = await asyncio.to_thread(update_service.check_for_update, force=refresh)
+    engine_blocker = update_service.engine_blocker(engine)
+    blocker = engine_blocker or result.get("reason")
+    result["engine_busy"] = engine_blocker is not None
+    result["blocked_reason"] = blocker
+    result["can_apply"] = bool(result.get("available") and not blocker)
+    return result
+
+
+@router.post("/update/apply", response_model=UpdateApplyResult)
+async def update_apply(request: Request) -> dict:
+    engine = _engine(request)
+    blocker = update_service.engine_blocker(engine)
+    if blocker:
+        raise HTTPException(status_code=409, detail=blocker)
+    result = await asyncio.to_thread(
+        update_service.apply_update,
+        guard=lambda: update_service.engine_blocker(engine),
+    )
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=409,
+            detail=result.get("message") or "No se pudo aplicar la actualización.",
+        )
+    return result
 
 
 @router.get("/config")

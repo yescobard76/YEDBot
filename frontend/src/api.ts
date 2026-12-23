@@ -6,6 +6,8 @@ import type {
   PresetCatalogResponse,
   PresetComparisonResponse,
   Trade,
+  UpdateApplyResult,
+  UpdateStatus,
   WeeklyReview,
 } from './types';
 
@@ -139,6 +141,9 @@ export const api = {
         exclude_roll_sessions: excludeRollSessions,
       }),
     }),
+  updateStatus: (refresh = false) =>
+    request<UpdateStatus>(`/update/status${refresh ? '?refresh=true' : ''}`),
+  applyUpdate: () => request<UpdateApplyResult>('/update/apply', { method: 'POST' }),
 };
 
 export function wsUrl(): string {
