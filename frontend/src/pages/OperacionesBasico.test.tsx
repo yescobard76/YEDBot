@@ -66,6 +66,14 @@ describe('OperacionesBasico', () => {
     expect(screen.getByRole('button', { name: /Conectar broker simulado/ })).toBeInTheDocument();
   });
 
+  it('shows the position calculator with the config defaults', () => {
+    render(<OperacionesBasico />);
+
+    expect(screen.getByRole('region', { name: 'Calculadora de posición' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Capital ($)')).toHaveValue(25_000);
+    expect(screen.getByText('Contratos sugeridos')).toBeInTheDocument();
+  });
+
   it('opens the advanced controls', () => {
     render(<OperacionesBasico />);
 
