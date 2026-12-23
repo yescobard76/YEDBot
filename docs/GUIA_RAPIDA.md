@@ -40,8 +40,11 @@ YED_OPEN=0 python run.py
 ## 4. Qué ves al entrar
 
 - Arriba: **BOT DETENIDO**, la etiqueta **Paper Trading** y el estado de los datos.
+  También hay botones de **Alertas** (campana), tema (**Auto / Claro / Oscuro**) y ayuda
+  (**?**).
 - Barra lateral: **Inicio**, **Operaciones** e **Historial** (modo Básico).
 - Abajo en la barra lateral: selector **Vista: Básico / Avanzado**.
+- Al pie de todas las pantallas: un aviso legal corto con enlace al aviso completo.
 
 El bot no hace nada hasta que pulses **Empezar**.
 
@@ -99,13 +102,29 @@ Puedes cambiar cuando quieras. El bot sigue igual; solo cambia lo que ves.
 - **Emergencia:** en modo Avanzado → Operaciones → **Parada de emergencia**. Bloquea
   entradas y cancela órdenes.
 
-## 8. Qué no esperar
+## 8. Desde el teléfono (opcional)
+
+Por defecto solo entra tu PC. Si activas el login y Tailscale, verás una pantalla de
+entrada (usuario y clave, o token) y podrás instalar el dashboard como app en la
+pantalla de inicio. Pasos en [REMOTE.md](REMOTE.md) y [SEGURIDAD.md](SEGURIDAD.md).
+
+## 9. Más cosas
+
+- **Tema:** selector **Auto / Claro / Oscuro** en la barra superior.
+- **Alertas:** botón **Alertas** (la campana) para avisos en pantalla, notificación del
+  navegador y sonido.
+- **Exportar:** en **Historial** (modo Avanzado) están **Exportar CSV** y **Exportar
+  informe**.
+- **Diario:** cada operación cerrada tiene notas, etiquetas y captura.
+- **Aviso legal:** al pie de todas las pantallas, con enlace a [LEGAL.md](LEGAL.md).
+
+## 10. Qué no esperar
 
 - No hay dinero real. LIVE está bloqueado.
 - Los resultados simulados no prueban rentabilidad.
 - El bot no opera solo al arrancar: hay que pulsar Empezar.
 
-## 9. Siguientes pasos
+## 11. Siguientes pasos
 
 - [GLOSARIO.md](GLOSARIO.md) — palabras de trading en simple.
 - [README.md](../README.md) — resumen del proyecto.

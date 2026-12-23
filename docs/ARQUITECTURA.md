@@ -59,7 +59,7 @@ backtest use exactamente las mismas reglas.
 | **React + TypeScript** | Componentes reutilizables, estado tipado y control estricto de la forma del snapshot. |
 | **Lightweight Charts** | Librería financiera madura, rápida y con zoom/pan/crosshair nativos; canvas propio para zonas ORB. |
 | **Estrategia sin estado persistente** | Se recalcula desde las velas cerradas: elimina repainting y divergencias entre live y backtest. |
-| **Ejecución paper sustituible** | `arm / on_bar / close / cancel_all` es una interfaz estrecha que un adaptador de broker puede implementar. |
+| **Ejecución paper sustituible** | `arm / on_bar / close / cancel_all` es una interfaz estrecha; `server/broker.py` define `Broker`, `SimulatedBroker` y la reconciliación para un adaptador real. |
 | **Configuración validada en servidor** | El cliente nunca impone parámetros inválidos; los cambios sensibles se bloquean con posición abierta. |
 
 ## 4. Contrato del snapshot
@@ -81,7 +81,7 @@ las temporalidades del gráfico.
 
 | Tabla | Contenido |
 |---|---|
-| `trades` | Operaciones cerradas con precios, SL, TP, P&L neto, R, fees, motivos y modo. |
+| `trades` | Operaciones cerradas con precios, SL, TP, P&L neto, R, fees, motivos, modo y diario (notas, etiquetas, captura). |
 | `events` | Log con nivel, categoría, mensaje y metadatos (máx. 5.000 filas). |
 | `equity` | Puntos de equidad tras cada cierre. |
 | `kv` | Estado del motor y posición abierta para recuperación tras reinicio. |
@@ -102,7 +102,7 @@ inventado. Los brackets SL/TP se reconstruyen desde la posición guardada.
 ## 7. Extensiones previstas
 
 1. Adaptador real de datos (`MarketFeed`) para Tradovate/IBKR/Rithmic.
-2. Adaptador de ejecución con reconciliación de posiciones del broker.
+2. Adaptador real de ejecución (la interfaz `Broker`, `SimulatedBroker` y la reconciliación ya están en `server/broker.py`; falta conectar un broker real).
 3. Migración de `Store` a PostgreSQL manteniendo la interfaz.
 4. Walk-forward automático con ventanas de entrenamiento/validación/prueba.
 5. Exportación de métricas (las alertas externas ya están en [`OPS.md`](OPS.md)).

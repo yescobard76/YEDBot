@@ -7,7 +7,7 @@
 | Replay simulado | Implementado. Etiquetado como **SIMULADO** en la UI. |
 | CSV histórico | Implementado para replay y backtest. |
 | Feed en vivo | **No implementado.** `LiveFeed` lanza un error explicativo. |
-| Broker / órdenes reales | **No implementado.** LIVE está bloqueado. |
+| Broker / órdenes reales | **No implementado.** LIVE está bloqueado. Hay interfaz `Broker` y `SimulatedBroker` en `server/broker.py`. |
 | Ejecución paper | Implementada con slippage, comisiones, brackets y parciales. |
 
 No hay claves, endpoints ni conexiones simuladas presentadas como reales. Si falta una
@@ -295,9 +295,15 @@ cancel_all(reason)           # cancela pendientes
 orders_snapshot()            # órdenes visibles en la UI
 ```
 
+`server/broker.py` ya define la interfaz `Broker` (`connect`, `place_bracket`, `cancel`,
+`positions`, `open_orders`, `fills`, `stop`, `reconcile`), un `SimulatedBroker` en memoria
+y un esqueleto `TopstepXBroker` que lanza `NotImplementedError`.
+`TradingEngine.attach_broker()` conecta y reconcilia posiciones y órdenes. Ningún
+adaptador real está conectado a la API ni al motor; LIVE sigue bloqueado.
+
 Para un broker real:
 
-1. Implementa un adaptador que cumpla esos métodos y traduzca a órdenes bracket nativas.
+1. Implementa un adaptador que cumpla la interfaz `Broker` de `server/broker.py` y traduzca a órdenes bracket nativas.
 2. Maneja rechazos, ejecuciones parciales y reconexión; registra cada respuesta.
 3. Reconcilia posiciones locales con las del broker antes de habilitar entradas.
 4. Mantén los brackets en el broker, no solo en memoria.
