@@ -16,6 +16,7 @@ import StatsPage from './pages/StatsPage';
 import ConfigPage from './pages/ConfigPage';
 import ConsolePage from './pages/ConsolePage';
 import { Loading } from './components/ui';
+import LoginScreen from './components/LoginScreen';
 
 export type PageKey = 'inicio' | 'grafico' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola';
 
@@ -39,7 +40,7 @@ const BASIC_PAGES_UI: Partial<Record<PageKey, React.ComponentType>> = {
 export default function App() {
   const [page, setPage] = useState<PageKey>('inicio');
   const [helpOpen, setHelpOpen] = useState(false);
-  const { snap, toast, dismissToast, error, refresh } = useApp();
+  const { snap, toast, dismissToast, error, refresh, authRequired, login } = useApp();
   const { mode } = useUIMode();
 
   // Al pasar a Básico, si la página actual es solo de avanzado, volvemos al inicio.
@@ -71,6 +72,10 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mode, helpOpen]);
+
+  if (authRequired) {
+    return <LoginScreen onLogin={login} />;
+  }
 
   if (!snap) {
     if (!error) return <Loading />;

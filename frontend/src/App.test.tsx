@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
     dismissToast: vi.fn(),
     error: null as string | null,
     refresh: vi.fn(),
+    authRequired: false,
+    login: vi.fn(),
   },
   mode: { mode: 'basico' as 'basico' | 'avanzado', setMode: vi.fn() },
 }));
@@ -53,7 +55,17 @@ describe('App', () => {
     mocks.state.error = null;
     mocks.state.dismissToast.mockClear();
     mocks.state.refresh.mockClear();
+    mocks.state.authRequired = false;
     mocks.mode.mode = 'basico';
+  });
+
+  it('shows the login screen when auth is required', () => {
+    mocks.state.snap = null;
+    mocks.state.authRequired = true;
+    render(<App />);
+
+    expect(screen.getByText('Inicia sesión para ver el dashboard.')).toBeInTheDocument();
+    expect(screen.queryByText('Conectando con el motor…')).not.toBeInTheDocument();
   });
 
   it('shows the loading screen while waiting for the engine', () => {

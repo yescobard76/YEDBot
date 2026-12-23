@@ -1,3 +1,4 @@
+import { authHeader, basicEncode, getAuth } from './auth';
 import type {
   BacktestResult,
   JournalUpdate,
@@ -10,10 +11,22 @@ import type {
 
 const BASE = '/api';
 
+export class AuthError extends Error {
+  status = 401;
+
+  constructor(message = 'Authentication required') {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const auth = getAuth();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (auth) headers.Authorization = authHeader(auth);
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { ...headers, ...((options?.headers as Record<string, string>) || {}) },
   });
   if (!res.ok) {
     let message = `Error ${res.status}`;
@@ -23,9 +36,42 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       /* respuesta no JSON */
     }
-    throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
+    const text = typeof message === 'string' ? message : JSON.stringify(message);
+    if (res.status === 401) throw new AuthError(text);
+    throw new Error(text);
   }
   return (await res.json()) as T;
+}
+
+async function download(path: string): Promise<Blob> {
+  const auth = getAuth();
+  const headers: Record<string, string> = {};
+  if (auth) headers.Authorization = authHeader(auth);
+  const res = await fetch(`${BASE}${path}`, { headers });
+  if (!res.ok) {
+    if (res.status === 401) throw new AuthError('Authentication required');
+    throw new Error(`Error ${res.status}`);
+  }
+  return await res.blob();
+}
+
+function queryString(params: Record<string, string | number>): string {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== '' && v !== undefined && v !== null) qs.set(k, String(v));
+  });
+  return qs.toString();
+}
+
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 export const api = {
@@ -44,13 +90,8 @@ export const api = {
       body: JSON.stringify({ reason, close_positions: closePositions }),
     }),
   clearEmergency: () => request<any>('/emergency', { method: 'DELETE' }),
-  trades: (params: Record<string, string | number>) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== '' && v !== undefined && v !== null) qs.set(k, String(v));
-    });
-    return request<any>(`/trades?${qs.toString()}`);
-  },
+  trades: (params: Record<string, string | number>) => request<any>(`/trades?${queryString(params)}`),
+  exportTrades: (params: Record<string, string | number>) => download(`/trades/export.csv?${queryString(params)}`),
   trade: (id: string) => request<Trade>(`/trades/${encodeURIComponent(id)}`),
   updateJournal: (id: string, patch: JournalUpdate) =>
     request<Trade>(`/trades/${encodeURIComponent(id)}/journal`, {
@@ -102,5 +143,9 @@ export const api = {
 
 export function wsUrl(): string {
   const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  return `${proto}://${window.location.host}/api/ws`;
+  const base = `${proto}://${window.location.host}/api/ws`;
+  const auth = getAuth();
+  if (!auth) return base;
+  if (auth.kind === 'token') return `${base}?token=${encodeURIComponent(auth.token)}`;
+  return `${base}?auth=${encodeURIComponent(basicEncode(`${auth.user}:${auth.password}`))}`;
 }

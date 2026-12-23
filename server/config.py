@@ -455,3 +455,32 @@ def _deep_merge(base: dict, patch: dict) -> None:
             _deep_merge(base[key], value)
         else:
             base[key] = value
+
+
+class AuthConfig(BaseModel):
+    """Optional API login. Read from env vars; empty means auth is off."""
+
+    token: str = ""
+    user: str = ""
+    password: str = ""
+
+    @property
+    def token_enabled(self) -> bool:
+        return bool(self.token)
+
+    @property
+    def basic_enabled(self) -> bool:
+        return bool(self.user and self.password)
+
+    @property
+    def enabled(self) -> bool:
+        return self.token_enabled or self.basic_enabled
+
+
+def load_auth_config() -> AuthConfig:
+    """Read auth settings from the environment on every call."""
+    return AuthConfig(
+        token=os.environ.get("YED_AUTH_TOKEN", "").strip(),
+        user=os.environ.get("YED_AUTH_USER", "").strip(),
+        password=os.environ.get("YED_AUTH_PASSWORD", ""),
+    )
