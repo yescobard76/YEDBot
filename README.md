@@ -110,6 +110,7 @@ cd frontend && npm ci && npm test && npm run build
 - [docs/PROTOCOLO_BACKTEST.md](docs/PROTOCOLO_BACKTEST.md) — protocolo pre-registrado.
 - [docs/AJUSTES_FRECUENCIA_SL.md](docs/AJUSTES_FRECUENCIA_SL.md) — presets de frecuencia y stop loss.
 - [docs/GIT_AUTO_PUSH.md](docs/GIT_AUTO_PUSH.md) — hook de auto-push.
+- [docs/LEGAL.md](docs/LEGAL.md) — legal notices, disclaimers and selling checklist.
 
 ## Estructura
 
