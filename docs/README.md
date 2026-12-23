@@ -17,6 +17,10 @@
 - [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — hook de auto-push.
 - [BOT_TRADING_PROMPT_BASE.md](BOT_TRADING_PROMPT_BASE.md) — prompt técnico base.
 
+## Legal
+
+- [LEGAL.md](LEGAL.md) — legal notices, disclaimers and selling checklist (English).
+
 ## Forward
 
 - [FORWARD_OPERACION.md](FORWARD_OPERACION.md) — **OBSOLETO.** Runbook viejo de un forward anterior. No lo uses para arrancar uno nuevo.
