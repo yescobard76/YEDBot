@@ -54,38 +54,38 @@ describe('App · atajos de teclado', () => {
     mocks.mode.mode = 'avanzado';
   });
 
-  it('navigates between the seven advanced pages with number keys', () => {
+  it('navigates between the seven advanced pages with number keys', async () => {
     render(<App />);
-    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '2' });
-    expect(screen.getByText('chart-page')).toBeInTheDocument();
+    expect(await screen.findByText('chart-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '5' });
-    expect(screen.getByText('stats-page')).toBeInTheDocument();
+    expect(await screen.findByText('stats-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '7' });
-    expect(screen.getByText('console-page')).toBeInTheDocument();
+    expect(await screen.findByText('console-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '1' });
-    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
   });
 
-  it('uses the three basic pages in basic mode and ignores the rest', () => {
+  it('uses the three basic pages in basic mode and ignores the rest', async () => {
     mocks.mode.mode = 'basico';
     render(<App />);
 
     fireEvent.keyDown(window, { key: '2' });
-    expect(screen.getByText('operaciones-basico-page')).toBeInTheDocument();
+    expect(await screen.findByText('operaciones-basico-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '3' });
-    expect(screen.getByText('historial-basico-page')).toBeInTheDocument();
+    expect(await screen.findByText('historial-basico-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '5' });
-    expect(screen.getByText('historial-basico-page')).toBeInTheDocument();
+    expect(await screen.findByText('historial-basico-page')).toBeInTheDocument();
   });
 
-  it('ignores shortcuts while typing in a field', () => {
+  it('ignores shortcuts while typing in a field', async () => {
     render(
       <>
         <App />
@@ -94,11 +94,12 @@ describe('App · atajos de teclado', () => {
     );
 
     fireEvent.keyDown(screen.getByLabelText('Campo de prueba'), { key: '2' });
-    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
   });
 
-  it('opens the shortcuts help with ? and closes it with Escape', () => {
+  it('opens the shortcuts help with ? and closes it with Escape', async () => {
     render(<App />);
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '?' });
     const dialog = screen.getByRole('dialog', { name: 'Atajos de teclado' });
@@ -110,8 +111,9 @@ describe('App · atajos de teclado', () => {
     expect(screen.queryByRole('dialog', { name: 'Atajos de teclado' })).not.toBeInTheDocument();
   });
 
-  it('opens the shortcuts help from the top bar button', () => {
+  it('opens the shortcuts help from the top bar button', async () => {
     render(<App />);
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir ayuda' }));
     expect(screen.getByRole('dialog', { name: 'Atajos de teclado' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
