@@ -18,11 +18,14 @@ import type {
   WeeklyReview,
 } from './types';
 
+export type NotifyEventKind = 'entry' | 'exit' | 'stop' | 'emergency' | 'daily_loss' | 'error';
+
 export interface NotifyStatus {
   enabled: boolean;
   provider: 'off' | 'telegram' | 'ntfy';
   configured: boolean;
   source: 'config' | 'env' | 'none';
+  events: NotifyEventKind[];
   telegram: {
     configured: boolean;
     chat_id: string;
@@ -43,6 +46,7 @@ export interface NotifyConfigInput {
   telegram_chat_id?: string;
   ntfy_url?: string;
   ntfy_token?: string;
+  events?: NotifyEventKind[];
 }
 
 export interface NotifyTestResult {

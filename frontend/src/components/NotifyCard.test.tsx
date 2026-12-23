@@ -2,7 +2,10 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NotifyStatus } from '../api';
+import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import NotifyCard from './NotifyCard';
+
+const ALL_EVENTS: NotifyStatus['events'] = ['entry', 'exit', 'stop', 'emergency', 'daily_loss', 'error'];
 
 const mocks = vi.hoisted(() => ({
   api: {
@@ -20,6 +23,7 @@ function makeStatus(overrides: Partial<NotifyStatus> = {}): NotifyStatus {
     provider: 'off',
     configured: false,
     source: 'none',
+    events: ALL_EVENTS,
     telegram: { configured: false, chat_id: '', token_masked: '', token_set: false },
     ntfy: { configured: false, url: '', token_masked: '', token_set: false },
     ...overrides,
@@ -60,6 +64,7 @@ function ntfyStatus(overrides: Partial<NotifyStatus> = {}): NotifyStatus {
 
 describe('NotifyCard', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     Object.values(mocks.api).forEach((fn) => fn.mockReset());
     mocks.api.notifyStatus.mockResolvedValue(makeStatus());
   });
@@ -95,6 +100,7 @@ describe('NotifyCard', () => {
         telegram_chat_id: '999',
         ntfy_url: '',
         ntfy_token: '',
+        events: ALL_EVENTS,
       }),
     );
     expect(await screen.findByText('Notificaciones guardadas.')).toBeInTheDocument();
@@ -135,6 +141,7 @@ describe('NotifyCard', () => {
         telegram_chat_id: '',
         ntfy_url: 'https://ntfy.sh/mi-tema',
         ntfy_token: 'tk_1234',
+        events: ALL_EVENTS,
       }),
     );
     await waitFor(() => expect(mocks.api.testNotify).toHaveBeenCalledTimes(1));
@@ -224,5 +231,93 @@ describe('NotifyCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByText('Las notificaciones están apagadas.')).toBeInTheDocument();
+  });
+
+  it('shows a toggle for every event kind, all on by default', async () => {
+    render(<NotifyCard />);
+    await screen.findByText('Las notificaciones están apagadas.');
+
+    expect(screen.getByText('Avisos que quieres recibir')).toBeInTheDocument();
+    expect(
+      screen.getByText('6 de 6 marcados · elige qué eventos te llegan por Telegram o ntfy.'),
+    ).toBeInTheDocument();
+    for (const label of [
+      'Entrada ejecutada',
+      'Operación cerrada',
+      'Motor detenido',
+      'Parada de emergencia',
+      'Límite de pérdida diaria',
+      'Errores del motor',
+    ]) {
+      expect(screen.getByRole('checkbox', { name: label })).toBeChecked();
+    }
+  });
+
+  it('saves only the selected events', async () => {
+    const selected: NotifyStatus['events'] = ['entry', 'stop', 'emergency', 'error'];
+    mocks.api.saveNotifyConfig.mockResolvedValue({
+      ok: true,
+      message: 'Notificaciones guardadas.',
+      status: telegramStatus({ events: selected }),
+    });
+    render(<NotifyCard />);
+    await screen.findByText('Las notificaciones están apagadas.');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Operación cerrada' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Límite de pérdida diaria' }));
+    expect(
+      screen.getByText('4 de 6 marcados · elige qué eventos te llegan por Telegram o ntfy.'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'telegram' } });
+    fireEvent.change(screen.getByLabelText('Token del bot'), { target: { value: '123:ABC' } });
+    fireEvent.change(screen.getByLabelText('Chat ID'), { target: { value: '999' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar notificaciones/ }));
+
+    await waitFor(() =>
+      expect(mocks.api.saveNotifyConfig).toHaveBeenCalledWith({
+        provider: 'telegram',
+        telegram_bot_token: '123:ABC',
+        telegram_chat_id: '999',
+        ntfy_url: '',
+        ntfy_token: '',
+        events: selected,
+      }),
+    );
+    expect(screen.getByRole('checkbox', { name: 'Operación cerrada' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Límite de pérdida diaria' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Entrada ejecutada' })).toBeChecked();
+  });
+
+  it('loads the saved event selection from status', async () => {
+    mocks.api.notifyStatus.mockResolvedValue(telegramStatus({ events: ['entry', 'error'] }));
+    render(<NotifyCard />);
+    await screen.findByText('Activas por Telegram · guardadas en la app.');
+
+    expect(screen.getByRole('checkbox', { name: 'Entrada ejecutada' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Errores del motor' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Operación cerrada' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Motor detenido' })).not.toBeChecked();
+    expect(
+      screen.getByText('2 de 6 marcados · elige qué eventos te llegan por Telegram o ntfy.'),
+    ).toBeInTheDocument();
+  });
+
+  it('translates the event toggles to English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    render(
+      <I18nProvider>
+        <NotifyCard />
+      </I18nProvider>,
+    );
+    await screen.findByText('Notifications are off.');
+
+    expect(screen.getByText('Alerts you want to receive')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Entry filled' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Closed trade' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Engine stopped' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Emergency stop' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Daily loss limit' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Engine errors' })).toBeChecked();
   });
 });

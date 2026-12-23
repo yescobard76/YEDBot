@@ -8,12 +8,28 @@ cuando se detiene o cuando hay un error.
 1. Abre **Configuración → Avanzado**.
 2. Busca la tarjeta **Notificaciones**.
 3. Elige **Telegram** o **ntfy** y completa los datos.
-4. Pulsa **Guardar notificaciones**.
-5. Pulsa **Probar** para enviar un mensaje de prueba.
+4. Marca en **Avisos que quieres recibir** los eventos que te interesan.
+5. Pulsa **Guardar notificaciones**.
+6. Pulsa **Probar** para enviar un mensaje de prueba.
 
 La configuración se guarda en `data/notify.json` (o en la carpeta del perfil si usas
 `YED_PROFILE_DIR`). Ese archivo no se sube a git y los tokens quedan solo en tu equipo.
 El dashboard nunca muestra el token completo: solo los últimos 4 caracteres.
+
+## Elegir qué avisos recibir
+
+En la tarjeta **Notificaciones** puedes marcar o desmarcar cada tipo de aviso:
+
+- **Entrada ejecutada:** el bot abrió una operación.
+- **Operación cerrada:** cerró por stop, objetivo o cierre manual.
+- **Motor detenido:** el motor se detuvo o se acabaron los datos.
+- **Parada de emergencia:** se activó la parada de emergencia.
+- **Límite de pérdida diaria:** se alcanzó el límite del día (una sola vez al día).
+- **Errores del motor:** error del motor, datos, sistema o configuración.
+
+Por defecto vienen todos marcados. Si desmarcas uno, ese aviso no se envía.
+El botón **Probar** siempre envía el mensaje de prueba, aunque apagues todos los avisos.
+La selección se guarda en `data/notify.json` dentro de `events`.
 
 ## Telegram
 
@@ -44,13 +60,16 @@ NTFY_TOKEN=tk_...   # opcional
 
 Si eliges **Apagado** en el dashboard, no se envían avisos aunque las variables de
 entorno estén definidas. Si eliges Telegram o ntfy y dejas un campo vacío, se usa el
-valor de las variables de entorno como respaldo.
+valor de las variables de entorno como respaldo. Sin archivo guardado, todos los avisos
+quedan activos.
 
 ## API
 
-- `GET /api/notify/status`: estado (`enabled`, `provider`, `configured`) con los tokens
-  enmascarados.
-- `PUT /api/notify/config`: guarda el proveedor y sus campos.
+- `GET /api/notify/status`: estado (`enabled`, `provider`, `configured`, `events`) con los
+  tokens enmascarados.
+- `PUT /api/notify/config`: guarda el proveedor, sus campos y `events` (lista de avisos
+  activos; si no se envía, se conserva la selección actual). Un tipo desconocido devuelve
+  400.
 - `POST /api/notify/test`: envía un mensaje de prueba y devuelve `ok` y `error`.
 
 ## Probar desde la terminal

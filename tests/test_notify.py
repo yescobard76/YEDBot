@@ -218,6 +218,54 @@ def test_engine_emit_calls_notify(monkeypatch, tmp_path) -> None:
     assert sent[4].startswith("ERROR:")
 
 
+def test_event_filter_skips_disabled_kinds(monkeypatch) -> None:
+    notify.save_provider_config(
+        "ntfy",
+        ntfy_url="https://ntfy.sh/mi-tema",
+        events=["entry", "error"],
+    )
+    sent = []
+    monkeypatch.setattr(notify, "alert", lambda text, **kwargs: sent.append(text))
+
+    notify.event("SUCCESS", "execution", "Entrada ejecutada long 1 @ 100.00")
+    notify.event("SUCCESS", "trade", "Operación cerrada long 1 · P&L neto +10.00 USD")
+    notify.event("WARNING", "system", "Motor detenido")
+    notify.event("ERROR", "risk", "PARADA DE EMERGENCIA: manual. Entradas bloqueadas.")
+    notify.event("WARNING", "risk", "Señal descartada: Límite de pérdida diaria alcanzado (-750.00 USD)")
+    notify.event("ERROR", "engine", "Error procesando vela: boom")
+
+    assert [text.split(":")[0] for text in sent] == ["ENTRY", "ERROR"]
+
+
+def test_disabled_daily_loss_does_not_consume_dedupe(monkeypatch) -> None:
+    notify.save_provider_config("ntfy", ntfy_url="https://ntfy.sh/mi-tema", events=["entry"])
+    sent = []
+    monkeypatch.setattr(notify, "alert", lambda text, **kwargs: sent.append(text))
+    message = "Señal descartada: Límite de pérdida diaria alcanzado (-750.00 USD)"
+
+    notify.event("WARNING", "risk", message)
+    assert sent == []
+    assert notify._last_daily_loss_day is None
+
+    notify.save_provider_config(
+        "ntfy", ntfy_url="https://ntfy.sh/mi-tema", events=["daily_loss"]
+    )
+    notify.event("WARNING", "risk", message)
+    assert len(sent) == 1
+    assert notify._last_daily_loss_day is not None
+
+
+def test_is_event_enabled_defaults_and_unknown_kind() -> None:
+    assert notify.is_event_enabled("entry") is True
+    assert notify.is_event_enabled("error") is True
+    assert notify.is_event_enabled("bogus") is False
+
+    notify.save_provider_config("off", events=["stop"])
+    assert notify.is_event_enabled("stop") is True
+    assert notify.is_event_enabled("entry") is False
+    assert notify.is_event_enabled("bogus") is False
+
+
 def test_main_cli(monkeypatch, capsys) -> None:
     assert notify.main(["hello"]) == 1
     assert "disabled" in capsys.readouterr().out
