@@ -15,6 +15,8 @@ export default function UpdateChip() {
   const [error, setError] = useState<string | null>(null);
   const [appliedMessage, setAppliedMessage] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const chipRef = useRef<HTMLButtonElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
 
   const load = useCallback(async (refresh = false) => {
     try {
@@ -46,11 +48,15 @@ export default function UpdateChip() {
 
   useEffect(() => {
     if (!open) return;
+    closeRef.current?.focus();
     const onPointer = (event: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        chipRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onPointer);
     document.addEventListener('keydown', onKey);
@@ -107,11 +113,13 @@ export default function UpdateChip() {
   return (
     <div className={`update-strip${open ? ' open' : ''}`} ref={rootRef}>
       <button
+        ref={chipRef}
         type="button"
         className="update-chip"
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-controls="update-popover"
         title={t('Ver detalles de la actualización')}
       >
         <span className="update-dot" />
@@ -120,7 +128,7 @@ export default function UpdateChip() {
         <Icon name="chevronRight" size={12} className="update-chevron" />
       </button>
       {open && (
-        <div className="update-popover" role="dialog" aria-label={t('Detalles de la actualización')}>
+        <div className="update-popover" id="update-popover" role="dialog" aria-label={t('Detalles de la actualización')}>
           <div className="update-popover-head">
             <div>
               <div className="update-popover-title">{t('Nueva versión en GitHub')}</div>
@@ -131,9 +139,13 @@ export default function UpdateChip() {
               </div>
             </div>
             <button
+              ref={closeRef}
               type="button"
               className="btn ghost icon"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+                chipRef.current?.focus();
+              }}
               title={t('Cerrar')}
               aria-label={t('Cerrar')}
             >

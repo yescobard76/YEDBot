@@ -34,7 +34,7 @@ const HistoryTable = React.memo(function HistoryTable({
   onOpen: (trade: Trade) => void;
 }) {
   return (
-    <div className="table-wrap" aria-busy={loading}>
+    <div className="table-wrap" role="region" aria-label={t('Tabla de operaciones')} aria-busy={loading} tabIndex={0}>
       {loading && !items.length ? (
         <SkeletonTable rows={6} cols={6} label={t('Cargando operaciones…')} />
       ) : items.length ? (
@@ -481,9 +481,9 @@ export default function HistoryPage() {
                     )}
                   </div>
                 )}
-                {saveError && <div className="banner danger">{translateServerMessage(saveError, lang)}</div>}
+                {saveError && <div className="banner danger" role="alert">{translateServerMessage(saveError, lang)}</div>}
                 <div className="hstack" style={{ justifyContent: 'space-between' }}>
-                  <span className="card-sub">{saved ? t('Diario guardado.') : ''}</span>
+                  <span className="card-sub" role="status">{saved ? t('Diario guardado.') : ''}</span>
                   <button className="btn primary" disabled={saving} onClick={saveJournal}>
                     {saving ? t('Guardando…') : t('Guardar diario')}
                   </button>

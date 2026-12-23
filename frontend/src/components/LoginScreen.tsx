@@ -37,12 +37,13 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
         <div className="login-lang">
           <LanguageSwitch />
         </div>
-        <div className="login-brand">YEDTradingBot</div>
+        <h1 className="login-brand">YEDTradingBot</h1>
         <p className="login-sub">{t('Inicia sesión para ver el dashboard.')}</p>
-        <div className="segmented">
+        <div className="segmented" role="group" aria-label={t('Método de inicio de sesión')}>
           <button
             type="button"
             className={`seg-btn ${mode === 'basic' ? 'active' : ''}`}
+            aria-pressed={mode === 'basic'}
             onClick={() => {
               setMode('basic');
               setError('');
@@ -53,6 +54,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
           <button
             type="button"
             className={`seg-btn ${mode === 'token' ? 'active' : ''}`}
+            aria-pressed={mode === 'token'}
             onClick={() => {
               setMode('token');
               setError('');
@@ -100,7 +102,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
             />
           </div>
         )}
-        {error && <div className="login-error">{error}</div>}
+        {error && <div className="login-error" role="alert">{error}</div>}
         <button className="btn primary block" type="submit" disabled={busy}>
           {busy ? t('Entrando…') : t('Entrar')}
         </button>

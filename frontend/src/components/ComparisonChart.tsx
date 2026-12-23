@@ -7,6 +7,7 @@ interface Props {
   nq: Array<{ t: number; c: number }>;
   es: Array<{ t: number; c: number }>;
   height?: number;
+  label?: string;
 }
 
 function normalize(points: Array<{ t: number; c: number }>) {
@@ -15,7 +16,7 @@ function normalize(points: Array<{ t: number; c: number }>) {
   return points.map((p) => ({ time: p.t as UTCTimestamp, value: ((p.c - base) / base) * 100 }));
 }
 
-function ComparisonChart({ nq, es, height = 150 }: Props) {
+function ComparisonChart({ nq, es, height = 150, label }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const { resolved } = useTheme();
   const palette = chartPalette(resolved);
@@ -79,7 +80,7 @@ function ComparisonChart({ nq, es, height = 150 }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nq, es, height, resolved]);
 
-  return <div ref={ref} style={{ width: '100%' }} />;
+  return <div ref={ref} role="img" aria-label={label} style={{ width: '100%' }} />;
 }
 
 export default React.memo(ComparisonChart);

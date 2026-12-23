@@ -181,7 +181,7 @@ export default function Dashboard() {
           title={t('Bruto y neto (histórico)')}
           actions={<span className="card-sub">{t('misma serie · {count} operaciones', { count: historical.series[0]?.trades ?? 0 })}</span>}
         >
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label={t('Tabla bruto y neto')} tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>
@@ -290,7 +290,7 @@ export default function Dashboard() {
               actions={<span className="card-sub">MNQ</span>}
             >
               {snap.position ? (
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label={t('Tabla de posiciones abiertas')} tabIndex={0}>
                 <table className="table">
                   <thead>
                     <tr>
@@ -327,7 +327,7 @@ export default function Dashboard() {
 
             <Card noBody title={t('Historial reciente (todas las configs)')} actions={<span className="card-sub">{t('incluye anteriores')}</span>}>
               {recentTrades.length ? (
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label={t('Tabla de historial reciente')} tabIndex={0}>
                 <table className="table">
                   <thead>
                     <tr><th>{t('Fecha y hora (ET)')}</th><th>{t('Dir.')}</th><th>{t('Resultado')}</th><th className="right">R</th><th>{t('Salida')}</th></tr>

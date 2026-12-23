@@ -264,21 +264,21 @@ export default function InicioBasico() {
       <Card className="basic-explain" title={t('¿Qué hace este bot?')} actions={<span className="card-sub">{t('en 3 pasos')}</span>}>
         <ol className="basic-steps">
           <li>
-            <span className="basic-step">1</span>
+            <span className="basic-step" aria-hidden="true">1</span>
             <div>
               <strong>{t('Mide la primera hora')}</strong>
               <p>{t('Guarda el máximo y el mínimo de {start} a {end} de {zone}. Ese es su rango de referencia.', { start: orStart, end: orEnd, zone: zona })}</p>
             </div>
           </li>
           <li>
-            <span className="basic-step">2</span>
+            <span className="basic-step" aria-hidden="true">2</span>
             <div>
               <strong>{t('Espera una ruptura con confirmación')}</strong>
               <p>{t('No entra con la primera chispa: exige cierre fuera del rango y que el patrón SMT acompañe.')}</p>
             </div>
           </li>
           <li>
-            <span className="basic-step">3</span>
+            <span className="basic-step" aria-hidden="true">3</span>
             <div>
               <strong>{t('Gestiona el riesgo por ti')}</strong>
               <p>{t('Coloca stop y objetivo ({tp}) y cierra la posición al final de la sesión.', { tp: tpRrTexto })}</p>

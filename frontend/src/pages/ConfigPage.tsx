@@ -589,13 +589,13 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   </span>
                 </div>
                 {csvError && (
-                  <div className="banner danger" style={{ marginTop: 10 }}>
+                  <div className="banner danger" role="alert" style={{ marginTop: 10 }}>
                     <Icon name="alert" size={15} />
                     <div>{translateServerMessage(csvError, lang)}</div>
                   </div>
                 )}
                 {csvReport && (
-                  <div className={`banner ${csvReport.ok ? 'success' : 'danger'}`} style={{ marginTop: 10, alignItems: 'flex-start' }}>
+                  <div className={`banner ${csvReport.ok ? 'success' : 'danger'}`} role={csvReport.ok ? 'status' : 'alert'} style={{ marginTop: 10, alignItems: 'flex-start' }}>
                     <Icon name={csvReport.ok ? 'check' : 'alert'} size={15} />
                     <div style={{ width: '100%' }}>
                       <strong>{csvReport.ok ? t('CSV válido: series alineadas') : t('CSV rechazado')}</strong>{' '}
@@ -806,7 +806,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
               </span>
             </div>
           ) : statsPreviewError ? (
-            <div className="banner danger" style={{ margin: 0 }}>
+            <div className="banner danger" role="alert" style={{ margin: 0 }}>
               <Icon name="alert" size={15} />
               <div>{translateServerMessage(statsPreviewError, lang)}</div>
             </div>

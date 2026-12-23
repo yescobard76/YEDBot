@@ -36,6 +36,7 @@ export default function Sidebar({
   const [version, setVersion] = useState<string | null>(null);
   const running = snap?.status === 'running';
   const closeRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onCloseDrawer);
   onCloseRef.current = onCloseDrawer;
 
@@ -56,11 +57,40 @@ export default function Sidebar({
 
   useEffect(() => {
     if (!drawerOpen) return;
+    const node = sidebarRef.current;
     closeRef.current?.focus();
+    if (document.activeElement !== closeRef.current) {
+      requestAnimationFrame(() => closeRef.current?.focus());
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== 'Tab' || !node) return;
+      const focusables = Array.from(
+        node.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (!focusables.length) {
+        event.preventDefault();
+        closeRef.current?.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (!node.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -73,11 +103,19 @@ export default function Sidebar({
   const items = mode === 'basico' ? NAV.filter((item) => (BASIC_PAGES as readonly string[]).includes(item.key)) : NAV;
   const shortcuts = shortcutsForMode(mode);
   const shortcutFor = (key: PageKey) => shortcuts.find((item) => item.page === key)?.key;
+  const SidebarTag = drawerOpen ? 'div' : 'aside';
 
   return (
     <>
       {drawerOpen && <div className="sidebar-backdrop" aria-hidden="true" onClick={() => onCloseRef.current?.()} />}
-      <aside id="sidebar-nav" className={`sidebar ${drawerOpen ? 'open' : ''}`} aria-label={t('Barra lateral')}>
+      <SidebarTag
+        ref={sidebarRef as React.RefObject<HTMLDivElement>}
+        id="sidebar-nav"
+        className={`sidebar ${drawerOpen ? 'open' : ''}`}
+        aria-label={t('Barra lateral')}
+        role={drawerOpen ? 'dialog' : undefined}
+        aria-modal={drawerOpen ? true : undefined}
+      >
         <div className="brand">
           <div className="brand-id">
             <div className="brand-mark" aria-hidden="true">YED</div>
@@ -159,7 +197,7 @@ export default function Sidebar({
             {version ? `v${version}` : 'v—'}
           </span>
         </div>
-      </aside>
+      </SidebarTag>
     </>
   );
 }
