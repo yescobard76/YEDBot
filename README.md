@@ -142,12 +142,14 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 
 - Sin credenciales en el código. `.env` está ignorado.
 - El servidor escucha en `127.0.0.1` por defecto.
+- Login opcional con token o usuario/clave para abrirlo desde el teléfono. Ver
+  [docs/SEGURIDAD.md](docs/SEGURIDAD.md) y [docs/REMOTE.md](docs/REMOTE.md).
 - LIVE bloqueado hasta implementar el adaptador del broker.
 - El backtest no modela libro de órdenes ni latencia variable. Usa slippage acotado y, si
   una vela toca SL y TP, asume SL primero.
 - La variante bajista de SMT está implementada pero no validada con datos reales.
 - El replay simulado ejercita todas las fases; su win rate no es realista.
-- Interfaz local de un solo operador, sin autenticación remota.
+- Interfaz local de un solo operador. El login es opcional y está apagado por defecto.
 
 ## Documentación
 
@@ -160,6 +162,8 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial y ledger.
 - [docs/DATOS_Y_REINICIO.md](docs/DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [docs/OPS.md](docs/OPS.md) — health check, watchdog, backups y alertas.
+- [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — login, acceso remoto seguro y modelo de amenaza.
+- [docs/REMOTE.md](docs/REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale.
 - [docs/PROTOCOLO_BACKTEST.md](docs/PROTOCOLO_BACKTEST.md) — protocolo pre-registrado.
 - [docs/AJUSTES_FRECUENCIA_SL.md](docs/AJUSTES_FRECUENCIA_SL.md) — presets de frecuencia y stop loss.
 - [docs/GIT_AUTO_PUSH.md](docs/GIT_AUTO_PUSH.md) — hook de auto-push.

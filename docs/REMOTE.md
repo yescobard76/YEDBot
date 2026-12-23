@@ -33,7 +33,9 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 To keep the variables after a reboot, use `setx YED_AUTH_TOKEN "..."` (open a new terminal after).
 
-When auth is on, every `/api` endpoint needs it (status, config, start/stop, emergency, health, WebSocket). The dashboard shows a login screen and stores the login in the browser. Use **Salir** to log out.
+When auth is on, every `/api` endpoint needs it (status, config, start/stop, emergency, health, WebSocket). `/docs`, `/redoc` and `/openapi.json` also need it. The dashboard shows a login screen and stores the login in the browser. Use **Salir** to log out.
+
+The server rejects unknown `Host` and cross-site `Origin` headers (403). It allows `localhost`, IP addresses, `*.ts.net` and anything in `YED_ALLOWED_HOSTS`. Query tokens (`?token=`, `?auth=`) are replaced with `[redacted]` in the server logs. Prefer the `Authorization` header for normal HTTP calls.
 
 Health check with auth:
 
@@ -81,19 +83,31 @@ tailscale serve reset
 
 Do not use `tailscale funnel`: Funnel opens the dashboard to the public internet.
 
+If your tailnet uses a custom domain (not `*.ts.net`), add it before starting the server:
+
+```powershell
+$env:YED_ALLOWED_HOSTS = "your-pc.your-domain.com"
+```
+
 ## 3. Option B: Cloudflare Tunnel with Access
 
 Use this if you do not use Tailscale. You need a domain on Cloudflare.
 
 1. Install `cloudflared` on the PC.
-2. Log in and create a tunnel:
+2. Before starting the server, allow your public hostname:
+
+   ```powershell
+   $env:YED_ALLOWED_HOSTS = "yed.example.com"
+   ```
+
+3. Log in and create a tunnel:
 
    ```powershell
    cloudflared tunnel login
    cloudflared tunnel create yedbot
    ```
 
-3. Create `%USERPROFILE%\.cloudflared\config.yml`:
+4. Create `%USERPROFILE%\.cloudflared\config.yml`:
 
    ```yaml
    tunnel: yedbot
@@ -104,16 +118,16 @@ Use this if you do not use Tailscale. You need a domain on Cloudflare.
      - service: http_status:404
    ```
 
-4. Point a DNS name to the tunnel and run it:
+5. Point a DNS name to the tunnel and run it:
 
    ```powershell
    cloudflared tunnel route dns yedbot yed.example.com
    cloudflared tunnel run yedbot
    ```
 
-5. In the Cloudflare dashboard, go to **Zero Trust > Access > Applications** and add a self-hosted application for `yed.example.com`. Add an Allow policy for your email only (one-time PIN or your login provider).
-6. In the tunnel settings, turn on **Protect with Access** so `cloudflared` checks the Access token before forwarding to `127.0.0.1:8765`.
-7. On the phone, open `https://yed.example.com`. Log in with Access, then with the dashboard login.
+6. In the Cloudflare dashboard, go to **Zero Trust > Access > Applications** and add a self-hosted application for `yed.example.com`. Add an Allow policy for your email only (one-time PIN or your login provider).
+7. In the tunnel settings, turn on **Protect with Access** so `cloudflared` checks the Access token before forwarding to `127.0.0.1:8765`.
+8. On the phone, open `https://yed.example.com`. Log in with Access, then with the dashboard login.
 
 Keep the tunnel service URL on `http://127.0.0.1:8765`. Never point it at `0.0.0.0`.
 
@@ -132,5 +146,7 @@ The app opens full screen (`display: standalone`) with the YEDBot icon.
 - Server listens on `127.0.0.1` only (`YED_HOST` not set to `0.0.0.0`).
 - No port forwarding on the router.
 - Tailscale Serve (private) or Cloudflare Tunnel with Access (public hostname protected by Access).
+- Custom domain added to `YED_ALLOWED_HOSTS` (Cloudflare Tunnel or custom tailnet domain).
 - Watchdog health URL includes the token or basic query if auth is on.
 - Log out on phones you do not use.
+- Full checklist in [SEGURIDAD.md](SEGURIDAD.md).
