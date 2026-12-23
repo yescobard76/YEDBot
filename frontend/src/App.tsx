@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import ShortcutsHelp, { shortcutsForMode } from './components/ShortcutsHelp';
+import { AlertToasts } from './alerts';
 import { useApp } from './store';
 import { BASIC_PAGES, useUIMode } from './mode';
 import { Icon } from './icons';
@@ -136,6 +137,7 @@ export default function App() {
         </main>
       </div>
       <ShortcutsHelp open={helpOpen} mode={mode} onClose={() => setHelpOpen(false)} />
+      <AlertToasts />
       {toast && (
         <div key={toast.id} className={`toast ${toast.kind}`} role="status" aria-live="polite" onClick={dismissToast}>
           <Icon name={toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'alert'} size={15} />

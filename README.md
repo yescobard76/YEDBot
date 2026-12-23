@@ -62,6 +62,22 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 
 Cada control llama a un endpoint real del motor. No hay botones decorativos.
 
+## Alertas de operaciones
+
+En la barra superior hay un botón **Alertas** (la campana). Empieza apagado.
+
+Si lo enciendes, la terminal te avisa cuando el bot abre o cierra una operación, cuando
+toca el stop o el objetivo, cuando se activa la parada de emergencia o cuando hay un
+error del motor:
+
+- Un aviso en pantalla (abajo a la derecha).
+- Una notificación del navegador, si das permiso (solo lo pide la primera vez que
+  enciendes las alertas).
+- Un sonido corto.
+
+La preferencia se guarda en el navegador. Funciona igual en modo Básico y en modo
+Avanzado. Solo avisa de cambios nuevos: al abrir la página no repite alertas viejas.
+
 ## Modos
 
 | Modo | Estado | Qué hace |

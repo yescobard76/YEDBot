@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { AlertsToggle } from '../alerts';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
@@ -79,6 +80,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           >
             <Icon name="refresh" size={14} />
           </button>
+          <AlertsToggle />
           <button
             type="button"
             className="btn icon ghost"
