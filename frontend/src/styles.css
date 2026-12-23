@@ -704,7 +704,11 @@ a { color: var(--blue); text-decoration: none; }
 .basic-position-grid strong { font-size: 15px; font-weight: 700; }
 .basic-position-grid .mono { font-family: var(--mono); font-size: 14px; }
 
-.basic-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.basic-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+.basic-columns > .card { display: flex; flex-direction: column; }
+.basic-columns > .card > .trade-list { flex: 1; justify-content: space-evenly; }
+.basic-columns > .card > .card-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.basic-columns .basic-note { margin-top: 0; }
 .basic-table th { font-size: 8.5px; }
 .basic-table td { padding-top: 9px; padding-bottom: 9px; }
 .basic-r { display: inline-block; margin-left: 7px; font-size: 9.5px; color: var(--text-3); }

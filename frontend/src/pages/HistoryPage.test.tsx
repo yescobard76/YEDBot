@@ -34,7 +34,7 @@ describe('HistoryPage', () => {
     render(<HistoryPage />);
 
     expect(await screen.findByText('+$200.00')).toBeInTheDocument();
-    expect(mocks.trades).toHaveBeenCalledWith({ period: '30d', limit: 25, offset: 0 });
+    expect(mocks.trades).toHaveBeenCalledWith({ period: 'all', limit: 25, offset: 0 });
     expect(screen.getByText('1 operaciones')).toBeInTheDocument();
     expect(screen.getByText('Mostrando 1–1 de 1')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'ORB' })).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe('HistoryPage', () => {
 
     await waitFor(() =>
       expect(mocks.trades).toHaveBeenLastCalledWith({
-        period: '30d',
+        period: 'all',
         direction: 'long',
         limit: 25,
         offset: 0,
@@ -58,13 +58,13 @@ describe('HistoryPage', () => {
     );
     expect(screen.getByRole('link', { name: /Exportar CSV/ })).toHaveAttribute(
       'href',
-      '/api/trades/export.csv?period=30d&direction=long',
+      '/api/trades/export.csv?period=all&direction=long',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
 
     await waitFor(() =>
-      expect(mocks.trades).toHaveBeenLastCalledWith({ period: '30d', limit: 25, offset: 0 }),
+      expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 0 }),
     );
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
   });
@@ -85,20 +85,36 @@ describe('HistoryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
 
     await waitFor(() =>
-      expect(mocks.trades).toHaveBeenLastCalledWith({ period: '30d', limit: 25, offset: 25 }),
+      expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 25 }),
     );
     expect(screen.getByText('Página 2 / 3')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Dirección'), { target: { value: 'short' } });
     await waitFor(() =>
       expect(mocks.trades).toHaveBeenLastCalledWith({
-        period: '30d',
+        period: 'all',
         direction: 'short',
         limit: 25,
         offset: 0,
       }),
     );
     expect(screen.getByText('Página 1 / 3')).toBeInTheDocument();
+  });
+
+  it('filters by period and resets to all history', async () => {
+    render(<HistoryPage />);
+    await screen.findByText('+$200.00');
+
+    fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: '30d' } });
+    await waitFor(() =>
+      expect(mocks.trades).toHaveBeenLastCalledWith({ period: '30d', limit: 25, offset: 0 }),
+    );
+    expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    await waitFor(() =>
+      expect(mocks.trades).toHaveBeenLastCalledWith({ period: 'all', limit: 25, offset: 0 }),
+    );
   });
 
   it('opens the trade detail modal', async () => {

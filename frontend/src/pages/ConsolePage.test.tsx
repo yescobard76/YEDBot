@@ -75,6 +75,24 @@ describe('ConsolePage', () => {
     expect(screen.getByText('Sin eventos para este filtro')).toBeInTheDocument();
   });
 
+  it('shows normal stop-loss exits as warnings, not errors', () => {
+    mocks.state.events = [
+      makeEvent({ id: 10, level: 'ERROR', category: 'trade', message: 'Operación cerrada long 7 · P&L neto -239.68 USD (-1.02 R) · stop_loss' }),
+      makeEvent({ id: 11, level: 'ERROR', category: 'execution', message: 'Posición cerrada por Stop Loss @ 22989.75 · P&L -239.68 USD (-1.02 R)' }),
+      makeEvent({ id: 12, level: 'ERROR', category: 'execution', message: 'Orden rechazada por el broker' }),
+    ];
+    render(<ConsolePage />);
+
+    expect(screen.getByRole('button', { name: 'Alertas (3)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Errores (1)' })).toBeInTheDocument();
+    expect(screen.getAllByText('● WARNING')).toHaveLength(2);
+    expect(screen.getAllByText('● ERROR')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Errores (1)' }));
+    expect(screen.getByText('Orden rechazada por el broker')).toBeInTheDocument();
+    expect(screen.queryByText(/stop_loss/)).not.toBeInTheDocument();
+  });
+
   it('shows an empty state without events', () => {
     mocks.state.events = [];
     render(<ConsolePage />);

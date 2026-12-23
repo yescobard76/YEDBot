@@ -14,6 +14,7 @@ import {
   money,
   moneySigned,
   num,
+  opsLabel,
   pct,
 } from '../utils';
 
@@ -99,7 +100,7 @@ export default function Dashboard() {
             label="Profit Factor (registrado)"
             value={stats.trades ? (stats.profit_factor === null ? '∞' : num(stats.profit_factor)) : '—'}
             tone={stats.trades && stats.profit_factor !== null && stats.profit_factor >= 1 ? 'pos' : stats.trades ? 'neg' : 'neutral'}
-            sub={`Neto registrado ${moneySigned(stats.net_profit)} · ${stats.trades} ops`}
+            sub={`Neto registrado ${moneySigned(stats.net_profit)} · ${opsLabel(stats.trades)}`}
           />
         </Card>
         <Card bodyClass="tight">
@@ -120,7 +121,7 @@ export default function Dashboard() {
         <Card bodyClass="tight">
           <Metric
             label="Racha perdedora"
-            value={`${stats.worst_loss_streak} ops`}
+            value={opsLabel(stats.worst_loss_streak)}
             tone={stats.worst_loss_streak >= 5 ? 'neg' : 'neutral'}
             sub={`DD máx. ${pct(stats.max_drawdown_pct, 2)}`}
           />
