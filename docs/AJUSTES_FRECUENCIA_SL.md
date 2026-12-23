@@ -33,6 +33,11 @@ solo cambia dónde se espera el retroceso.
 
 ## 2. Parámetros de frecuencia
 
+> **Nota:** la columna **Default** es el valor del modelo en `server/config.py`.
+> `data/config.json` puede tener valores ajustados (por ejemplo
+> `setup_validity_minutes=210`, `retest_tolerance_ticks=24`, `max_sl_ticks=300` y
+> `max_contracts=10`).
+
 | Parámetro | Default | Rango útil | Efecto esperado |
 |---|---:|---:|---|
 | `strategy.entry_reference` | `or_mid` | ver tabla | Niveles más superficiales → más entradas; menos confirmación. |

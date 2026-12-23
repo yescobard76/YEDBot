@@ -1,83 +1,87 @@
-# Docs
+# Documentación
 
-Index of the documents in this folder. Most of them are in Spanish.
+Índice de los documentos de esta carpeta. Casi todo está en español.
 
-## Core
+## Empieza aquí
 
-- [ARQUITECTURA.md](ARQUITECTURA.md) — system design and data flow.
-- [ESTRATEGIA.md](ESTRATEGIA.md) — strategy rules and formulas.
-- [PROVEEDORES.md](PROVEEDORES.md) — data sources, CSV format and broker.
-- [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) — pre-registered backtest protocol.
-- [AJUSTES_FRECUENCIA_SL.md](AJUSTES_FRECUENCIA_SL.md) — frequency and stop-loss settings.
-- [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — auto-push hook.
-- [BOT_TRADING_PROMPT_BASE.md](BOT_TRADING_PROMPT_BASE.md) — base technical prompt.
-- [OPS.md](OPS.md) — health check, watchdog, database backup and alerts.
+- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos.
+- [GLOSARIO.md](GLOSARIO.md) — términos de trading en palabras simples.
+- [ARQUITECTURA.md](ARQUITECTURA.md) — cómo está armado el sistema y flujo de datos.
+- [ESTRATEGIA.md](ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
+- [PROVEEDORES.md](PROVEEDORES.md) — fuentes de datos, formato CSV y broker.
+- [BACKTEST.md](BACKTEST.md) — backtesting, presets, historial y ledger.
+- [DATOS_Y_REINICIO.md](DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
+- [OPS.md](OPS.md) — health check, watchdog, backup y alertas.
+- [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) — protocolo de backtest pre-registrado.
+- [AJUSTES_FRECUENCIA_SL.md](AJUSTES_FRECUENCIA_SL.md) — ajustes de frecuencia y stop loss.
+- [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — hook de auto-push.
+- [BOT_TRADING_PROMPT_BASE.md](BOT_TRADING_PROMPT_BASE.md) — prompt técnico base.
 
 ## Forward
 
-- [FORWARD_OPERACION.md](FORWARD_OPERACION.md) — **stale** runbook for an old forward setup.
-- [FORWARD_ORIGINAL_VS_P1.md](FORWARD_ORIGINAL_VS_P1.md) — decision: original vs P1.
-- [P1_5_200_210_24_FORWARD.md](P1_5_200_210_24_FORWARD.md) — pre-registration: P1 5/200/210/24.
-- [P2_VS_MANUAL_8765_FORWARD.md](P2_VS_MANUAL_8765_FORWARD.md) — pre-registration: P2 vs manual 8765.
-- [P2_BE_1R_FORWARD.md](P2_BE_1R_FORWARD.md) — pre-registration: P2 + BE 1R.
-- [P2_FILTRO_STOP_OR_FORWARD.md](P2_FILTRO_STOP_OR_FORWARD.md) — old plan: stop/ORB 0.25 filter on P2.
-- [P2_FILTRO_STOP_OR_FORWARD_V2.md](P2_FILTRO_STOP_OR_FORWARD_V2.md) — v2 of the P2 stop/ORB filter plan.
-- [MANUAL_FILTER_STOP_OR_025_FORWARD.md](MANUAL_FILTER_STOP_OR_025_FORWARD.md) — stop/ORB 0.25 filter on the manual config.
-- [EXCL_1200_1400_FORWARD.md](EXCL_1200_1400_FORWARD.md) — pre-registration: skip 12:00-14:00 ET entries.
-- [EXPERIMENTO_8765_EXCL_1130_1330_FORWARD.md](EXPERIMENTO_8765_EXCL_1130_1330_FORWARD.md) — pre-registration: skip 11:30-13:30 entries.
-- [PRE_REGISTRO_FORWARD_FAMILIA_033_034_2026-12-04.md](PRE_REGISTRO_FORWARD_FAMILIA_033_034_2026-12-04.md) — family 0.33 / 0.34 forward pre-registration.
-- [PRE_REGISTRO_FORWARD_FAMILIA_033_034_V1_1_2026-12-05.md](PRE_REGISTRO_FORWARD_FAMILIA_033_034_V1_1_2026-12-05.md) — v1.1 of the family forward pre-registration.
-- [PRE_REGISTRO_FORWARD_RETR33_2026-12-04.md](PRE_REGISTRO_FORWARD_RETR33_2026-12-04.md) — 0.33 forward pre-registration (replaces the 12-03 one).
-- [PRE_REGISTRO_VALIDACION_RETR33_2026-12-03.md](PRE_REGISTRO_VALIDACION_RETR33_2026-12-03.md) — 0.33 validation pre-registration (old).
-- [PRE_REGISTRO_SL200_10C_VS_P1.md](PRE_REGISTRO_SL200_10C_VS_P1.md) — pre-registration: SL 200 with 10 contracts vs P1.
-- [PRE_REGISTRO_PUERTAS_1_2_2026-12-04.md](PRE_REGISTRO_PUERTAS_1_2_2026-12-04.md) — pre-registration: gates 1 and 2.
-- [BRIEF_DECISION_FAMILIA_033_034_2026-12-05.md](BRIEF_DECISION_FAMILIA_033_034_2026-12-05.md) — decision brief: family 0.33 / 0.34.
-- [MEMO_POTENCIA_FORWARD_5002_2026-12-05.md](MEMO_POTENCIA_FORWARD_5002_2026-12-05.md) — power memo: 5,002-session forward.
-- [DECISION_FORWARDS_2026-12-06.md](DECISION_FORWARDS_2026-12-06.md) — decision: cancel and archive the forwards.
-- [REVISION_LOCKS_NO_FORWARD_2026-12-06.md](REVISION_LOCKS_NO_FORWARD_2026-12-06.md) — review of the 6 non-forward locks.
-- [HIPOTESIS_CONTINUACION_SELECTIVA.md](HIPOTESIS_CONTINUACION_SELECTIVA.md) — pre-registered hypothesis: selective continuation.
-- [EXPERIMENTO_STOP_ATR.md](EXPERIMENTO_STOP_ATR.md) — pre-registered experiment: ATR stop.
+- [FORWARD_OPERACION.md](FORWARD_OPERACION.md) — **OBSOLETO.** Runbook viejo de un forward anterior. No lo uses para arrancar uno nuevo.
+- [FORWARD_ORIGINAL_VS_P1.md](FORWARD_ORIGINAL_VS_P1.md) — decisión: original vs P1.
+- [P1_5_200_210_24_FORWARD.md](P1_5_200_210_24_FORWARD.md) — pre-registro: P1 5/200/210/24.
+- [P2_VS_MANUAL_8765_FORWARD.md](P2_VS_MANUAL_8765_FORWARD.md) — pre-registro: P2 vs manual 8765.
+- [P2_BE_1R_FORWARD.md](P2_BE_1R_FORWARD.md) — pre-registro: P2 + BE 1R.
+- [P2_FILTRO_STOP_OR_FORWARD.md](P2_FILTRO_STOP_OR_FORWARD.md) — plan viejo: filtro stop/ORB 0,25 sobre P2.
+- [P2_FILTRO_STOP_OR_FORWARD_V2.md](P2_FILTRO_STOP_OR_FORWARD_V2.md) — v2 del plan de filtro stop/ORB sobre P2.
+- [MANUAL_FILTER_STOP_OR_025_FORWARD.md](MANUAL_FILTER_STOP_OR_025_FORWARD.md) — filtro stop/ORB 0,25 sobre la config manual.
+- [EXCL_1200_1400_FORWARD.md](EXCL_1200_1400_FORWARD.md) — pre-registro: saltar entradas de 12:00–14:00 ET.
+- [EXPERIMENTO_8765_EXCL_1130_1330_FORWARD.md](EXPERIMENTO_8765_EXCL_1130_1330_FORWARD.md) — pre-registro: saltar entradas de 11:30–13:30.
+- [PRE_REGISTRO_FORWARD_FAMILIA_033_034_2026-12-04.md](PRE_REGISTRO_FORWARD_FAMILIA_033_034_2026-12-04.md) — pre-registro forward familia 0,33 / 0,34.
+- [PRE_REGISTRO_FORWARD_FAMILIA_033_034_V1_1_2026-12-05.md](PRE_REGISTRO_FORWARD_FAMILIA_033_034_V1_1_2026-12-05.md) — v1.1 del pre-registro de la familia.
+- [PRE_REGISTRO_FORWARD_RETR33_2026-12-04.md](PRE_REGISTRO_FORWARD_RETR33_2026-12-04.md) — pre-registro forward de 0,33 (reemplaza al del 12-03).
+- [PRE_REGISTRO_VALIDACION_RETR33_2026-12-03.md](PRE_REGISTRO_VALIDACION_RETR33_2026-12-03.md) — pre-registro de validación de 0,33 (viejo).
+- [PRE_REGISTRO_SL200_10C_VS_P1.md](PRE_REGISTRO_SL200_10C_VS_P1.md) — pre-registro: SL 200 con 10 contratos vs P1.
+- [PRE_REGISTRO_PUERTAS_1_2_2026-12-04.md](PRE_REGISTRO_PUERTAS_1_2_2026-12-04.md) — pre-registro: puertas 1 y 2.
+- [BRIEF_DECISION_FAMILIA_033_034_2026-12-05.md](BRIEF_DECISION_FAMILIA_033_034_2026-12-05.md) — brief de decisión: familia 0,33 / 0,34.
+- [MEMO_POTENCIA_FORWARD_5002_2026-12-05.md](MEMO_POTENCIA_FORWARD_5002_2026-12-05.md) — memo de potencia: forward de 5.002 sesiones.
+- [DECISION_FORWARDS_2026-12-06.md](DECISION_FORWARDS_2026-12-06.md) — decisión: cancelar y archivar los forwards.
+- [REVISION_LOCKS_NO_FORWARD_2026-12-06.md](REVISION_LOCKS_NO_FORWARD_2026-12-06.md) — revisión de los 6 locks que no son forward.
+- [HIPOTESIS_CONTINUACION_SELECTIVA.md](HIPOTESIS_CONTINUACION_SELECTIVA.md) — hipótesis pre-registrada: continuación selectiva.
+- [EXPERIMENTO_STOP_ATR.md](EXPERIMENTO_STOP_ATR.md) — experimento pre-registrado: stop por ATR.
 
-## Research and decisions
+## Investigación y decisiones
 
-- [AUDITORIA_EJECUCION_TCA_2026-12-05.md](AUDITORIA_EJECUCION_TCA_2026-12-05.md) — execution / TCA audit design (read-only).
-- [CARRY_BACKLOG_CHALLENGE_F01_F13_2026-12-06.md](CARRY_BACKLOG_CHALLENGE_F01_F13_2026-12-06.md) — carry delta-neutral: backlog review, F01 and F13.
-- [CIERRE_MISION_8765_RENTABILIDAD_2026-12-04.md](CIERRE_MISION_8765_RENTABILIDAD_2026-12-04.md) — mission close: manual 8765 config vs original.
-- [DECISION_RECORD_CARRY_DN_NO_GO_2026-12-05.md](DECISION_RECORD_CARRY_DN_NO_GO_2026-12-05.md) — decision record: carry delta-neutral NO-GO.
-- [DECISION_RECORD_CONFIG_8765_2026-12-13.md](DECISION_RECORD_CONFIG_8765_2026-12-13.md) — decision record: 8765 config change.
-- [DECISION_RECORD_CONFIG_8765_PRUEBA_2026-12-13.md](DECISION_RECORD_CONFIG_8765_PRUEBA_2026-12-13.md) — decision record: clean 8765 config test.
-- [DECISION_RECORD_CONFIG_8765_REVERT_2026-12-13.md](DECISION_RECORD_CONFIG_8765_REVERT_2026-12-13.md) — decision record: 8765 config revert.
-- [DECISION_RECORD_NO_CAMBIO_8765_2026-12-05.md](DECISION_RECORD_NO_CAMBIO_8765_2026-12-05.md) — decision record: no change to 8765 config.
-- [DECISION_SIGUIENTES_PASOS_8765_2026-12-03.md](DECISION_SIGUIENTES_PASOS_8765_2026-12-03.md) — decision: next steps for 8765.
-- [ESPECIFICACION_PIPELINE_DATABENTO.md](ESPECIFICACION_PIPELINE_DATABENTO.md) — Databento pipeline spec.
-- [FACTORIAL_STOP_VALIDEZ_2026-11-25.md](FACTORIAL_STOP_VALIDEZ_2026-11-25.md) — stop x frequency factorial (qty=1, R metrics).
-- [FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md](FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md) — carry delta-neutral follow-ups after NO-GO.
-- [INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md](INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md) — final report: 8765 vs original.
-- [MEMO_CAPACIDAD_VENUE_PM_20261206.md](MEMO_CAPACIDAD_VENUE_PM_20261206.md) — venue capacity memo (Portfolio Margin).
-- [M_SL200_CIERRE_MISION_2026-11-25.md](M_SL200_CIERRE_MISION_2026-11-25.md) — M-SL200 mission close.
-- [PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md](PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md) — replay profile 8765 and bars.csv extension.
-- [PLAN_CALIBRACION_EJECUCION_TICK.md](PLAN_CALIBRACION_EJECUCION_TICK.md) — tick execution calibration plan.
-- [PLAN_MEJORAS_RENTABILIDAD_8765_2026-12-04.md](PLAN_MEJORAS_RENTABILIDAD_8765_2026-12-04.md) — profitability improvement plan for 8765.
-- [PROPUESTAS_RENTABILIDAD_2026-12-03.md](PROPUESTAS_RENTABILIDAD_2026-12-03.md) — profitability proposals.
-- [REALITY_CHECK_25_2026-11-25.md](REALITY_CHECK_25_2026-11-25.md) — reality check N=25 and bootstrap.
-- [VALIDACION_BLOQUES.md](VALIDACION_BLOQUES.md) — block validation design.
-- [VALIDACION_FILTRO_STOP_OR.md](VALIDACION_FILTRO_STOP_OR.md) — stop/ORB filter validation.
-- [VALORACION_8765_VS_ORIGINAL_2026-12-03.md](VALORACION_8765_VS_ORIGINAL_2026-12-03.md) — valuation: live 8765 vs original.
-- [VEREDICTO_ORB_MNQ.md](VEREDICTO_ORB_MNQ.md) — ORB line verdict on MNQ.
-- [VEREDICTO_RENTABILIDAD_8765_2026-12-04.md](VEREDICTO_RENTABILIDAD_8765_2026-12-04.md) — profitability verdict: live 8765 vs original.
+- [AUDITORIA_EJECUCION_TCA_2026-12-05.md](AUDITORIA_EJECUCION_TCA_2026-12-05.md) — diseño de auditoría de ejecución / TCA (solo lectura).
+- [CARRY_BACKLOG_CHALLENGE_F01_F13_2026-12-06.md](CARRY_BACKLOG_CHALLENGE_F01_F13_2026-12-06.md) — carry delta-neutral: revisión del backlog, F01 y F13.
+- [CIERRE_MISION_8765_RENTABILIDAD_2026-12-04.md](CIERRE_MISION_8765_RENTABILIDAD_2026-12-04.md) — cierre de misión: config manual 8765 vs original.
+- [DECISION_RECORD_CARRY_DN_NO_GO_2026-12-05.md](DECISION_RECORD_CARRY_DN_NO_GO_2026-12-05.md) — registro de decisión: carry delta-neutral NO-GO.
+- [DECISION_RECORD_CONFIG_8765_2026-12-13.md](DECISION_RECORD_CONFIG_8765_2026-12-13.md) — registro de decisión: cambio de config del 8765 (sustituido).
+- [DECISION_RECORD_CONFIG_8765_PRUEBA_2026-12-13.md](DECISION_RECORD_CONFIG_8765_PRUEBA_2026-12-13.md) — registro de decisión: prueba limpia de config del 8765 (aplicado).
+- [DECISION_RECORD_CONFIG_8765_REVERT_2026-12-13.md](DECISION_RECORD_CONFIG_8765_REVERT_2026-12-13.md) — registro de decisión: reversión de config del 8765 (sustituido).
+- [DECISION_RECORD_NO_CAMBIO_8765_2026-12-05.md](DECISION_RECORD_NO_CAMBIO_8765_2026-12-05.md) — registro de decisión: sin cambio en la config del 8765.
+- [DECISION_SIGUIENTES_PASOS_8765_2026-12-03.md](DECISION_SIGUIENTES_PASOS_8765_2026-12-03.md) — decisión: siguientes pasos del 8765.
+- [ESPECIFICACION_PIPELINE_DATABENTO.md](ESPECIFICACION_PIPELINE_DATABENTO.md) — especificación del pipeline de Databento.
+- [FACTORIAL_STOP_VALIDEZ_2026-11-25.md](FACTORIAL_STOP_VALIDEZ_2026-11-25.md) — factorial stop x frecuencia (qty=1, métricas en R).
+- [FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md](FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md) — follow-ups del carry delta-neutral tras el NO-GO.
+- [INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md](INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md) — informe final: 8765 vs original.
+- [MEMO_CAPACIDAD_VENUE_PM_20261206.md](MEMO_CAPACIDAD_VENUE_PM_20261206.md) — memo de capacidad de venue (Portfolio Margin).
+- [M_SL200_CIERRE_MISION_2026-11-25.md](M_SL200_CIERRE_MISION_2026-11-25.md) — cierre de misión M-SL200.
+- [PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md](PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md) — perfil de replay 8765 y extensión de bars.csv.
+- [PLAN_CALIBRACION_EJECUCION_TICK.md](PLAN_CALIBRACION_EJECUCION_TICK.md) — plan de calibración de ejecución con ticks.
+- [PLAN_MEJORAS_RENTABILIDAD_8765_2026-12-04.md](PLAN_MEJORAS_RENTABILIDAD_8765_2026-12-04.md) — plan de mejoras de rentabilidad del 8765.
+- [PROPUESTAS_RENTABILIDAD_2026-12-03.md](PROPUESTAS_RENTABILIDAD_2026-12-03.md) — propuestas de rentabilidad.
+- [REALITY_CHECK_25_2026-11-25.md](REALITY_CHECK_25_2026-11-25.md) — reality check N=25 y bootstrap.
+- [VALIDACION_BLOQUES.md](VALIDACION_BLOQUES.md) — diseño de validación por bloques.
+- [VALIDACION_FILTRO_STOP_OR.md](VALIDACION_FILTRO_STOP_OR.md) — validación del filtro stop/ORB.
+- [VALORACION_8765_VS_ORIGINAL_2026-12-03.md](VALORACION_8765_VS_ORIGINAL_2026-12-03.md) — valoración: 8765 vivo vs original.
+- [VEREDICTO_ORB_MNQ.md](VEREDICTO_ORB_MNQ.md) — veredicto de la línea ORB en MNQ.
+- [VEREDICTO_RENTABILIDAD_8765_2026-12-04.md](VEREDICTO_RENTABILIDAD_8765_2026-12-04.md) — veredicto de rentabilidad: 8765 vivo vs original.
 
-## Old documents
+## Documentos viejos
 
-Marked as historical or superseded in their own header. Kept for the record.
+Marcados como históricos o superados en su propia cabecera. Se conservan como registro.
 
-- [ANALISIS_MANUAL_8765_RENTABILIDAD_2026-11-25.md](ANALISIS_MANUAL_8765_RENTABILIDAD_2026-11-25.md)
-- [CIERRE_ANALISIS_8765_VS_ORIGINAL_2026-11-25.md](CIERRE_ANALISIS_8765_VS_ORIGINAL_2026-11-25.md)
-- [CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md](CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md)
-- [CONFIG_8765_RENTABILIDAD.md](CONFIG_8765_RENTABILIDAD.md)
-- [LIVE_8765_VS_ORIGINAL_PROFITABILITY.md](LIVE_8765_VS_ORIGINAL_PROFITABILITY.md)
-- [MANUAL_8765_DECISION_MEMO.md](MANUAL_8765_DECISION_MEMO.md)
+- [ANALISIS_MANUAL_8765_RENTABILIDAD_2026-11-25.md](ANALISIS_MANUAL_8765_RENTABILIDAD_2026-11-25.md) — histórico.
+- [CIERRE_ANALISIS_8765_VS_ORIGINAL_2026-11-25.md](CIERRE_ANALISIS_8765_VS_ORIGINAL_2026-11-25.md) — histórico.
+- [CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md](CIERRE_MISION_8765_RENTABILIDAD_2026-11-26.md) — histórico, superado el 2026-12-03.
+- [CONFIG_8765_RENTABILIDAD.md](CONFIG_8765_RENTABILIDAD.md) — histórico.
+- [LIVE_8765_VS_ORIGINAL_PROFITABILITY.md](LIVE_8765_VS_ORIGINAL_PROFITABILITY.md) — histórico.
+- [MANUAL_8765_DECISION_MEMO.md](MANUAL_8765_DECISION_MEMO.md) — histórico.
 
-## Other files
+## Otros archivos
 
-- `*.lock.json` — frozen hashes for pre-registered experiments. Do not edit.
-- [ejemplo_bars.csv](ejemplo_bars.csv) — small example CSV, not a full session.
+- `*.lock.json` — hashes congelados de experimentos pre-registrados. No editar.
+- [ejemplo_bars.csv](ejemplo_bars.csv) — CSV de ejemplo pequeño. No es una sesión completa.
