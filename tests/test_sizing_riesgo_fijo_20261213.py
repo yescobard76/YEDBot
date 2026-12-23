@@ -45,7 +45,7 @@ def test_fixed_risk_formula_boundaries():
         ("ES", 33.0, 12.50, 0),
     ]
     for _, stop_ticks, tick_value, expected in cases:
-        qty = int(math.floor(400.0 / (stop_ticks * tick_value) + 1e-9))
+        qty = math.floor(400.0 / (stop_ticks * tick_value) + 1e-9)
         assert qty == expected
         assert qty < 1 or qty * stop_ticks * tick_value <= 400.0 + 1e-9
 

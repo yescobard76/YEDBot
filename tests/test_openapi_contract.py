@@ -92,20 +92,22 @@ def _signature(schema: Any, root: dict[str, Any], depth: int = 0) -> Any:
             parts.append(schema["format"])
         if schema.get("enum") is not None:
             parts.append(tuple(sorted(str(value) for value in schema["enum"])))
-        for constraint in (
-            "minimum",
-            "maximum",
-            "exclusiveMinimum",
-            "exclusiveMaximum",
-            "minLength",
-            "maxLength",
-            "pattern",
-            "minItems",
-            "maxItems",
-            "multipleOf",
-        ):
-            if constraint in schema:
-                parts.append((constraint, schema[constraint]))
+        parts.extend(
+            (constraint, schema[constraint])
+            for constraint in (
+                "minimum",
+                "maximum",
+                "exclusiveMinimum",
+                "exclusiveMaximum",
+                "minLength",
+                "maxLength",
+                "pattern",
+                "minItems",
+                "maxItems",
+                "multipleOf",
+            )
+            if constraint in schema
+        )
         if schema["type"] == "array":
             parts.append(_signature(schema.get("items") or {}, root, depth + 1))
         additional = schema.get("additionalProperties")
@@ -186,8 +188,10 @@ def _operation_changes(
                             current_props[name], current
                         ):
                             changes.append(f"{prefix}: tipo de request cambiado {name}")
-                    for name in sorted(current_required - base_required):
-                        changes.append(f"{prefix}: campo de request obligatorio nuevo {name}")
+                    changes.extend(
+                        f"{prefix}: campo de request obligatorio nuevo {name}"
+                        for name in sorted(current_required - base_required)
+                    )
 
     for status, base_response in (baseline_op.get("responses") or {}).items():
         current_response = (current_op.get("responses") or {}).get(status)
@@ -254,8 +258,10 @@ def breaking_changes(
                 changes.append(f"{name}: campo eliminado {prop}")
             elif _signature(schema, baseline) != _signature(current_props[prop], current):
                 changes.append(f"{name}: tipo cambiado {prop}")
-        for prop in sorted(current_required - base_required):
-            changes.append(f"{name}: campo obligatorio nuevo {prop}")
+        changes.extend(
+            f"{name}: campo obligatorio nuevo {prop}"
+            for prop in sorted(current_required - base_required)
+        )
 
     return changes
 

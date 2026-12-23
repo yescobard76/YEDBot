@@ -119,9 +119,7 @@ def test_harvey_liu_zhu_t_statistic_and_threshold():
 
 
 def test_pbo_is_zero_when_one_strategy_dominates():
-    rows = []
-    for index in range(16):
-        rows.append([0.01 + 0.001 * (index % 3), -0.01, -0.005])
+    rows = [[0.01 + 0.001 * (index % 3), -0.01, -0.005] for index in range(16)]
     result = probability_of_backtest_overfitting(rows, blocks=4)
     assert result["pbo"] == 0.0
     assert result["blocks"] == 4
@@ -132,11 +130,8 @@ def test_pbo_is_zero_when_one_strategy_dominates():
 
 
 def test_pbo_is_one_when_the_in_sample_winner_reverses():
-    rows = []
-    for _ in range(4):
-        rows.append([0.01, -0.01])
-    for _ in range(4):
-        rows.append([-0.01, 0.01])
+    rows = [[0.01, -0.01] for _ in range(4)]
+    rows.extend([-0.01, 0.01] for _ in range(4))
     result = probability_of_backtest_overfitting(rows, blocks=2)
     assert result["pbo"] == 1.0
     assert result["splits"] == 2

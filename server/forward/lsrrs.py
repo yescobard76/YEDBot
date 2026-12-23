@@ -440,7 +440,7 @@ def parse_arm_payload(payload: Mapping[str, Any], arm_id: str) -> LoadedArm:
 
     try:
         settings = Settings.model_validate(payload)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise LsrrsError(f"{arm_id}: config inválida: {exc}") from exc
     spec = ARM_SPECS[arm_id]
     try:
@@ -541,10 +541,7 @@ EXPECTED_DIFFS: dict[tuple[str, str], tuple[str, ...]] = {
 
 def verify_arm_differences(configs: Mapping[str, Mapping[str, Any]]) -> list[str]:
     """Comprueba que cada par difiere exactamente en la palanca declarada."""
-    problems: list[str] = []
-    for arm in ARM_IDS:
-        if arm not in configs:
-            problems.append(f"falta el perfil {arm}")
+    problems: list[str] = [f"falta el perfil {arm}" for arm in ARM_IDS if arm not in configs]
     if problems:
         return problems
     for (left, right), expected_paths in EXPECTED_DIFFS.items():

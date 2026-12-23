@@ -52,7 +52,7 @@ def _session_hash(record: dict[str, Any]) -> str:
 def _safe_json(path: Path) -> dict[str, Any] | None:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
     return value if isinstance(value, dict) else None
 
@@ -94,7 +94,7 @@ def _capture_summary(root: Path) -> dict[str, Any]:
                 if isinstance(value, dict)
             },
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return {
             "present": True,
             "ok": False,
@@ -361,22 +361,21 @@ def _html(summaries: list[dict[str, Any]]) -> str:
                 f"<td>{len(info['integrity_failures'])}</td>"
                 "</tr>"
             )
-        events = []
-        for problem in summary.get("window_problems") or []:
-            events.append(
-                f"<li><b>window</b> {html.escape(str(problem))}</li>"
-            )
+        events = [
+            f"<li><b>window</b> {html.escape(str(problem))}</li>"
+            for problem in summary.get("window_problems") or []
+        ]
         for arm, info in (summary.get("arms") or {}).items():
-            for violation in info["violations"]:
-                events.append(
-                    f"<li><b>{html.escape(arm)}</b> VIOLATION seq {violation['seq']} "
-                    f"· {html.escape(json.dumps(violation['detail'], ensure_ascii=False))}</li>"
-                )
-            for failure in info["integrity_failures"]:
-                events.append(
-                    f"<li><b>{html.escape(arm)}</b> INTEGRITY_FAIL seq {failure['seq']} "
-                    f"· {html.escape(json.dumps(failure['detail'], ensure_ascii=False))}</li>"
-                )
+            events.extend(
+                f"<li><b>{html.escape(arm)}</b> VIOLATION seq {violation['seq']} "
+                f"· {html.escape(json.dumps(violation['detail'], ensure_ascii=False))}</li>"
+                for violation in info["violations"]
+            )
+            events.extend(
+                f"<li><b>{html.escape(arm)}</b> INTEGRITY_FAIL seq {failure['seq']} "
+                f"· {html.escape(json.dumps(failure['detail'], ensure_ascii=False))}</li>"
+                for failure in info["integrity_failures"]
+            )
         capture = summary.get("capture") or {}
         if not capture.get("present"):
             capture_label = "AUSENTE"

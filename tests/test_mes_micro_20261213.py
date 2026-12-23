@@ -58,7 +58,7 @@ def test_fixed_risk_formula_boundaries_with_mes():
         ("MES", 321.0, 1.25, 0),
     ]
     for name, stop_ticks, tick_value, expected in cases:
-        qty = int(math.floor(400.0 / (stop_ticks * tick_value) + 1e-9))
+        qty = math.floor(400.0 / (stop_ticks * tick_value) + 1e-9)
         assert qty == expected, name
         assert qty < 1 or qty * stop_ticks * tick_value <= 400.0 + 1e-9
 

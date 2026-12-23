@@ -1269,7 +1269,7 @@ def _preset_cli(argv: Sequence[str] | None = None) -> int:
         start = date.fromisoformat(args.start) if args.start else None
         keys = ["all"] if args.all else (args.preset or None)
         payload = run_presets(load_settings(), args.days, keys, start=start)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         print(f"Error: {exc}")
         return 2
 

@@ -57,11 +57,11 @@ def _write_synthetic_sessions(path: Path, days: list[date]) -> Path:
     for day in days:
         data = build_session(day, settings)
         for symbol in REQUIRED_SYMBOLS:
-            for bar in data[symbol]:
-                rows.append(
-                    f"{bar.ts},{symbol},{bar.open:.4f},{bar.high:.4f},"
-                    f"{bar.low:.4f},{bar.close:.4f},{bar.volume:.2f}"
-                )
+            rows.extend(
+                f"{bar.ts},{symbol},{bar.open:.4f},{bar.high:.4f},"
+                f"{bar.low:.4f},{bar.close:.4f},{bar.volume:.2f}"
+                for bar in data[symbol]
+            )
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return path
 

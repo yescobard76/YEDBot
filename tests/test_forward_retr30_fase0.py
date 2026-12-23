@@ -239,9 +239,7 @@ def test_snapshot_freezes_code_configs_and_guards() -> None:
     assert set(snapshot["guards"]) == set(phase0.GUARD_KEYS)
     assert snapshot["guards"] == manifest["guards"] == phase0.guards()
     assert set(manifest["invariants"]) == set(phase0.INVARIANT_KEYS)
-    assert manifest["invariants"] == {
-        key: True for key in phase0.INVARIANT_KEYS
-    }
+    assert manifest["invariants"] == dict.fromkeys(phase0.INVARIANT_KEYS, True)
     assert not (ROOT / "data" / "forward" / "RETR30-2029-12-03-A").exists()
     assert not (ROOT / FEED_PATH).exists()
 

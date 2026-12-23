@@ -640,8 +640,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
                 continue
             variant = result.get("variant") or "single"
             records = funnel.get("sessions") or []
-            for record in records:
-                rows.append({"variant": variant, "source": path.stem, **record})
+            rows.extend({"variant": variant, "source": path.stem, **record} for record in records)
             summaries.append(
                 {
                     "source": path.stem,

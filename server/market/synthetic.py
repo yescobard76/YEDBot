@@ -46,7 +46,7 @@ def _walk(
 
 
 def _build_session(day: date, settings: Settings, direction: int) -> dict[str, list[Bar]]:
-    """Genera 08:30–16:00 ET para MNQ, NQ y ES con un patrón ORB+SMT reproducible.
+    """Genera 08:30-16:00 ET para MNQ, NQ y ES con un patrón ORB+SMT reproducible.
 
     ``direction`` es 1 para el patrón alcista y -1 para su espejo bajista. El
     generador es determinista por fecha y dirección; ambos caminos comparten
@@ -160,7 +160,7 @@ def _build_session(day: date, settings: Settings, direction: int) -> dict[str, l
 
 
 def build_session(day: date, settings: Settings) -> dict[str, list[Bar]]:
-    """Genera 08:30–16:00 ET para MNQ, NQ y ES con un patrón ORB+SMT alcista."""
+    """Genera 08:30-16:00 ET para MNQ, NQ y ES con un patrón ORB+SMT alcista."""
     return _build_session(day, settings, 1)
 
 

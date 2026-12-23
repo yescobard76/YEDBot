@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             arm_configs=configs,
             arm_overrides=patches,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         print(f"FORWARD_INIT_FAIL: {exc}", file=sys.stderr)
         return 2
 

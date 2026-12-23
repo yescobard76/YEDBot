@@ -930,7 +930,7 @@ def _check_db(path: Path) -> dict:
             result["writable"] = True
         finally:
             conn.close()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         result["error"] = str(exc)
     return result
 
@@ -1601,11 +1601,11 @@ def _flush_ledger_outbox(store: Any, run_id: str) -> dict[str, Any]:
             "ledger_event_id": event_id,
             "ledger_event_sha256": event_sha256,
         }
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         message = str(exc)
         try:
             store.mark_ledger_pending(run_id, message)
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         return {
             "status": "pending",
@@ -1880,7 +1880,7 @@ async def backtest(payload: BacktestRequest, request: Request) -> Any:
         return validated
     except IdempotencyConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Backtest falló: {exc}") from exc
 
 
@@ -1994,7 +1994,7 @@ async def backtest_presets(
         return validated.model_copy(update={"backtest_run_id": backtest_run_id})
     except IdempotencyConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Comparación de presets falló: {exc}") from exc
 
 
@@ -2310,7 +2310,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             await websocket.send_json(message)
     except WebSocketDisconnect:
         pass
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     finally:
         engine.unsubscribe(queue)

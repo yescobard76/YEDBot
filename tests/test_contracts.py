@@ -54,22 +54,22 @@ def _write_roll_csv(
                 shift = roll_shifts.get(symbol, 0.0) if roll_shifts is not None else roll_shift
             else:
                 shift = 0.0
-            for bar in data[symbol][:count]:
-                rows.append(
-                    ",".join(
-                        [
-                            str(bar.ts),
-                            symbol,
-                            f"{bar.open + shift:.4f}",
-                            f"{bar.high + shift:.4f}",
-                            f"{bar.low + shift:.4f}",
-                            f"{bar.close + shift:.4f}",
-                            f"{bar.volume:.2f}",
-                            f"{symbol}{suffix}",
-                            expiry,
-                        ]
-                    )
+            rows.extend(
+                ",".join(
+                    [
+                        str(bar.ts),
+                        symbol,
+                        f"{bar.open + shift:.4f}",
+                        f"{bar.high + shift:.4f}",
+                        f"{bar.low + shift:.4f}",
+                        f"{bar.close + shift:.4f}",
+                        f"{bar.volume:.2f}",
+                        f"{symbol}{suffix}",
+                        expiry,
+                    ]
                 )
+                for bar in data[symbol][:count]
+            )
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return path
 
@@ -261,11 +261,11 @@ def test_expiry_must_be_a_date_and_not_precede_the_bar(tmp_path: Path):
     for day in DAYS[:1]:
         data = build_session(day, settings)
         for symbol in ("MNQ", "NQ", "ES"):
-            for bar in data[symbol]:
-                rows.append(
-                    f"{bar.ts},{symbol},{bar.open},{bar.high},{bar.low},{bar.close},{bar.volume},"
-                    f"{symbol}M25,2025-06-02"
-                )
+            rows.extend(
+                f"{bar.ts},{symbol},{bar.open},{bar.high},{bar.low},{bar.close},{bar.volume},"
+                f"{symbol}M25,2025-06-02"
+                for bar in data[symbol]
+            )
     path = tmp_path / "expired.csv"
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="vencido"):
@@ -283,10 +283,10 @@ def test_expiry_without_contract_is_rejected(tmp_path: Path):
     rows = ["timestamp,symbol,open,high,low,close,volume,expiry"]
     data = build_session(DAYS[0], settings)
     for symbol in ("MNQ", "NQ", "ES"):
-        for bar in data[symbol]:
-            rows.append(
-                f"{bar.ts},{symbol},{bar.open},{bar.high},{bar.low},{bar.close},{bar.volume},2025-06-20"
-            )
+        rows.extend(
+            f"{bar.ts},{symbol},{bar.open},{bar.high},{bar.low},{bar.close},{bar.volume},2025-06-20"
+            for bar in data[symbol]
+        )
     path = tmp_path / "expiry_only.csv"
     path.write_text("\n".join(rows) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="expiry requiere"):

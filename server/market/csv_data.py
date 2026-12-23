@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
@@ -339,9 +340,7 @@ def _read_csv(path: Path) -> CsvRows:
                     "missing_volume",
                     "Columna volume ausente: se usa 0 en todas las velas",
                 )
-            index: dict[str, int] = {}
-            for position, name in enumerate(columns):
-                index[name] = position
+            index: dict[str, int] = {name: position for position, name in enumerate(columns)}
             width = len(columns)
             i_ts = index["timestamp"]
             i_symbol = index["symbol"]
@@ -683,8 +682,7 @@ def align_bars(rows: dict[str, list[Bar]], symbols: Iterable[str] = REQUIRED_SYM
     errors: list[str] = []
     warnings: list[str] = []
     missing_symbols = [s for s in wanted if not rows.get(s)]
-    for symbol in missing_symbols:
-        errors.append(f"Falta la serie {symbol} en el CSV")
+    errors.extend(f"Falta la serie {symbol} en el CSV" for symbol in missing_symbols)
 
     # En un CSV con contratos puede haber dos filas para el mismo minuto; la
     # selección de contrato activo ya deja una sola por símbolo y minuto.
@@ -714,7 +712,7 @@ def align_bars(rows: dict[str, list[Bar]], symbols: Iterable[str] = REQUIRED_SYM
     stamps = sorted(common)
     bars = [{s: maps[s][ts] for s in wanted} for ts in stamps] if not missing_symbols else []
 
-    gap_seconds = [b - a for a, b in zip(stamps, stamps[1:]) if b - a > 60]
+    gap_seconds = [b - a for a, b in itertools.pairwise(stamps) if b - a > 60]
     intraday = [g for g in gap_seconds if 120 <= g <= 240 * 60]
     if gap_seconds:
         warnings.append(
@@ -787,19 +785,19 @@ def _canonical_payload(data: CsvRows) -> dict[str, Any]:
                     bars.append(item)
     else:
         for symbol in symbols:
-            for bar in sorted(data.bars[symbol], key=lambda b: b.ts):
-                bars.append(
-                    {
-                        "symbol": symbol,
-                        "ts": bar.ts,
-                        "contract": None,
-                        "open": bar.open,
-                        "high": bar.high,
-                        "low": bar.low,
-                        "close": bar.close,
-                        "volume": bar.volume,
-                    }
-                )
+            bars.extend(
+                {
+                    "symbol": symbol,
+                    "ts": bar.ts,
+                    "contract": None,
+                    "open": bar.open,
+                    "high": bar.high,
+                    "low": bar.low,
+                    "close": bar.close,
+                    "volume": bar.volume,
+                }
+                for bar in sorted(data.bars[symbol], key=lambda b: b.ts)
+            )
     return {
         "schema_version": DATA_SCHEMA_VERSION,
         "canonicalization": "rows-v1",

@@ -32,7 +32,7 @@ def _session_summary(window_id: str, arm: str) -> dict[str, Any]:
     for path in entries:
         try:
             value = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001
+        except Exception:
             continue
         if value.get("valid"):
             valid += 1

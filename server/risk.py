@@ -349,7 +349,7 @@ class RiskManager:
         if rcfg.entry_exclusion_start and rcfg.entry_exclusion_end:
             exclusion_start = hm_to_minutes(rcfg.entry_exclusion_start)
             exclusion_end = hm_to_minutes(rcfg.entry_exclusion_end)
-            # Rango semiabierto [inicio, fin): bloquea 11:00:00–12:59:59 y
+            # Rango semiabierto [inicio, fin): bloquea 11:00:00-12:59:59 y
             # permite reanudar exactamente a las 13:00:00.
             if exclusion_start <= minute < exclusion_end:
                 return RiskDecision(
