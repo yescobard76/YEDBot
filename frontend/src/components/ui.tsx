@@ -96,7 +96,13 @@ export function Toggle({
         {hint && <div className="hint">{hint}</div>}
       </div>
       <label className="switch">
-        <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+        <input
+          type="checkbox"
+          aria-label={typeof label === 'string' ? label : undefined}
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+        />
         <span className="track" />
       </label>
     </div>

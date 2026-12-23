@@ -45,7 +45,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!incoming.length) return;
     setEvents((prev) => {
       const map = new Map<number, EventItem>();
-      [...incoming, ...prev].forEach((e) => map.set(e.id, e));
+      [...prev, ...incoming].forEach((e) => map.set(e.id, e));
       return Array.from(map.values()).sort((a, b) => b.id - a.id).slice(0, 400);
     });
   }, []);
@@ -143,6 +143,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToast(null), 6500);
   }, []);
 
+  const dismissToast = useCallback(() => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+
   const act = useCallback(
     async (fn: () => Promise<any>, success?: string) => {
       try {
@@ -169,7 +174,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refresh,
         act,
         toast,
-        dismissToast: () => setToast(null),
+        dismissToast,
       }}
     >
       {children}

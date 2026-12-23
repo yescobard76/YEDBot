@@ -1,0 +1,127 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Snapshot } from './types';
+import { makeRisk, makeSnapshot } from './test/fixtures';
+import App from './App';
+
+const mocks = vi.hoisted(() => ({
+  state: {
+    snap: null as Snapshot | null,
+    toast: null as { id: number; kind: 'success' | 'error' | 'info'; text: string } | null,
+    dismissToast: vi.fn(),
+    error: null as string | null,
+    refresh: vi.fn(),
+  },
+  mode: { mode: 'basico' as 'basico' | 'avanzado', setMode: vi.fn() },
+}));
+
+vi.mock('./store', () => ({
+  useApp: () => mocks.state,
+}));
+
+vi.mock('./mode', () => ({
+  BASIC_PAGES: ['inicio', 'operaciones', 'historial'],
+  useUIMode: () => mocks.mode,
+}));
+
+vi.mock('./components/Sidebar', () => ({
+  default: ({ page, onNavigate }: { page: string; onNavigate: (p: string) => void }) => (
+    <div>
+      <span data-testid="page">{page}</span>
+      <button onClick={() => onNavigate('grafico')}>go-grafico</button>
+    </div>
+  ),
+}));
+
+vi.mock('./components/TopBar', () => ({ default: () => <div>topbar</div> }));
+vi.mock('./pages/Dashboard', () => ({ default: () => <div>dashboard-page</div> }));
+vi.mock('./pages/InicioBasico', () => ({ default: () => <div>inicio-basico-page</div> }));
+vi.mock('./pages/OperacionesBasico', () => ({ default: () => <div>operaciones-basico-page</div> }));
+vi.mock('./pages/HistorialBasico', () => ({ default: () => <div>historial-basico-page</div> }));
+vi.mock('./pages/ChartPage', () => ({ default: () => <div>chart-page</div> }));
+vi.mock('./pages/TradesPage', () => ({ default: () => <div>trades-page</div> }));
+vi.mock('./pages/HistoryPage', () => ({ default: () => <div>history-page</div> }));
+vi.mock('./pages/StatsPage', () => ({ default: () => <div>stats-page</div> }));
+vi.mock('./pages/ConfigPage', () => ({ default: () => <div>config-page</div> }));
+vi.mock('./pages/ConsolePage', () => ({ default: () => <div>console-page</div> }));
+
+describe('App', () => {
+  beforeEach(() => {
+    mocks.state.snap = makeSnapshot();
+    mocks.state.toast = null;
+    mocks.state.error = null;
+    mocks.state.dismissToast.mockClear();
+    mocks.state.refresh.mockClear();
+    mocks.mode.mode = 'basico';
+  });
+
+  it('shows the loading screen while waiting for the engine', () => {
+    mocks.state.snap = null;
+    render(<App />);
+
+    expect(screen.getByText('Conectando con el motor…')).toBeInTheDocument();
+  });
+
+  it('shows the connection error and retries', () => {
+    mocks.state.snap = null;
+    mocks.state.error = 'No se pudo contactar con el motor';
+    render(<App />);
+
+    expect(screen.getByText('No se pudo conectar con el motor')).toBeInTheDocument();
+    expect(screen.getByText('No se pudo contactar con el motor')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar/ }));
+    expect(mocks.state.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the basic home page and dismisses toasts', () => {
+    mocks.state.toast = { id: 1, kind: 'success', text: 'Configuración guardada' };
+    render(<App />);
+
+    expect(screen.getByText('inicio-basico-page')).toBeInTheDocument();
+    expect(screen.getByText('Configuración guardada')).toBeInTheDocument();
+    expect(screen.queryByText(/MODO LIVE/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Configuración guardada'));
+    expect(mocks.state.dismissToast).toHaveBeenCalled();
+  });
+
+  it('renders advanced pages, live and emergency banners', () => {
+    mocks.mode.mode = 'avanzado';
+    mocks.state.snap = makeSnapshot({
+      mode: 'live',
+      risk: makeRisk({ emergency: true, emergency_reason: 'Pérdida diaria' }),
+    });
+    render(<App />);
+
+    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+    expect(screen.getByText(/MODO LIVE/)).toBeInTheDocument();
+    expect(screen.getByText(/PARADA DE EMERGENCIA ACTIVA/)).toBeInTheDocument();
+    expect(screen.getByText(/Pérdida diaria/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'go-grafico' }));
+    expect(screen.getByText('chart-page')).toBeInTheDocument();
+  });
+
+  it('returns to the basic home page when switching to basic mode', () => {
+    mocks.mode.mode = 'avanzado';
+    const { rerender } = render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'go-grafico' }));
+    expect(screen.getByText('chart-page')).toBeInTheDocument();
+
+    mocks.mode.mode = 'basico';
+    rerender(<App />);
+    expect(screen.getByText('inicio-basico-page')).toBeInTheDocument();
+  });
+
+  it('shows an offline banner when a snapshot exists but refresh fails', () => {
+    mocks.state.error = 'Error de red';
+    render(<App />);
+
+    expect(screen.getByText(/Sin conexión con el motor/)).toBeInTheDocument();
+    expect(screen.getByText(/Error de red/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(mocks.state.refresh).toHaveBeenCalledTimes(1);
+  });
+});

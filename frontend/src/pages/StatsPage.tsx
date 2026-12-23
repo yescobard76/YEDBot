@@ -287,7 +287,7 @@ export default function StatsPage() {
               </button>
             ))}
           </div>
-          <a className="btn" href="/api/trades/export.csv?period=all"><Icon name="download" size={13} /> CSV</a>
+          <a className="btn" href={`/api/trades/export.csv?period=${period}`}><Icon name="download" size={13} /> CSV</a>
         </div>
       </div>
 

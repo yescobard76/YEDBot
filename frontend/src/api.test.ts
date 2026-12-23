@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api, wsUrl } from './api';
+
+function jsonResponse(body: unknown, ok = true, status = 200) {
+  return {
+    ok,
+    status,
+    json: async () => body,
+  } as Response;
+}
+
+describe('api client', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends GET requests to /api and returns JSON', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'running' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await api.status();
+
+    expect(result).toEqual({ status: 'running' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/status', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
+  it('uses the detail message from an error response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: 'El motor no está pausado' }, false, 400)));
+
+    await expect(api.bot('resume')).rejects.toThrow('El motor no está pausado');
+  });
+
+  it('falls back to the HTTP status when the error body is not JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => {
+          throw new Error('not json');
+        },
+      } as unknown as Response),
+    );
+
+    await expect(api.status()).rejects.toThrow('Error 500');
+  });
+
+  it('serializes object error details', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ detail: { field: 'risk' } }, false, 422)));
+
+    await expect(api.saveConfig({})).rejects.toThrow('{"field":"risk"}');
+  });
+
+  it('builds query strings and skips empty values', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ items: [], total: 0 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.trades({ period: '30d', direction: 'long', result: '', signal_type: '', limit: 25 });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/trades?period=30d&direction=long&limit=25');
+  });
+
+  it('sends JSON bodies for mutations', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.saveConfig({ risk: { max_contracts: 5 } }, true);
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ patch: { risk: { max_contracts: 5 } }, force: true }),
+    });
+
+    await api.resetStats(true, { confirmDeleteBacktests: true, archive: false });
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/stats/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        delete_backtests: true,
+        confirm_delete_backtests: true,
+        archive: false,
+      }),
+    });
+  });
+
+  it('builds the websocket url from the current page', () => {
+    expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
+  });
+});

@@ -1,0 +1,158 @@
+import React from 'react';
+import { act as reactAct, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeEvent, makeSnapshot } from './test/fixtures';
+import { AppProvider, useApp } from './store';
+
+const mocks = vi.hoisted(() => ({
+  status: vi.fn(),
+  chartHistory: vi.fn(),
+}));
+
+vi.mock('./api', () => ({
+  api: {
+    status: mocks.status,
+    chartHistory: mocks.chartHistory,
+  },
+  wsUrl: () => 'ws://test/api/ws',
+}));
+
+class FakeWebSocket {
+  static OPEN = 1;
+  static instances: FakeWebSocket[] = [];
+  readyState = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+
+  constructor(public url: string) {
+    FakeWebSocket.instances.push(this);
+  }
+
+  close() {
+    this.readyState = 3;
+  }
+
+  open() {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+
+  emit(payload: unknown) {
+    this.onmessage?.({ data: JSON.stringify(payload) });
+  }
+}
+
+function Probe() {
+  const { snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast } = useApp();
+  return (
+    <div>
+      <span data-testid="status">{snap ? snap.status : 'none'}</span>
+      <span data-testid="events">{events.map((e) => e.id).join(',')}</span>
+      <span data-testid="bars">{chartHistory.length}</span>
+      <span data-testid="ws">{wsState}</span>
+      <span data-testid="error">{error || ''}</span>
+      <span data-testid="toast">{toast ? `${toast.kind}:${toast.text}` : ''}</span>
+      <button onClick={() => refresh()}>refresh</button>
+      <button onClick={() => act(() => Promise.resolve({ message: 'Hecho' }))}>ok</button>
+      <button onClick={() => act(() => Promise.reject(new Error('Falló')))}>fail</button>
+      <button onClick={dismissToast}>dismiss</button>
+    </div>
+  );
+}
+
+function renderStore() {
+  return render(
+    <AppProvider>
+      <Probe />
+    </AppProvider>,
+  );
+}
+
+describe('AppProvider', () => {
+  beforeEach(() => {
+    FakeWebSocket.instances = [];
+    vi.stubGlobal('WebSocket', FakeWebSocket);
+    mocks.status.mockReset();
+    mocks.chartHistory.mockReset();
+    mocks.status.mockResolvedValue(makeSnapshot({ events: [makeEvent({ id: 1 })] }));
+    mocks.chartHistory.mockResolvedValue({
+      bars: [{ t: 1, o: 1, h: 2, l: 1, c: 2, v: 1 }],
+      count: 1,
+      session: '2025-01-27',
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('loads the snapshot, events and chart history, then applies websocket messages', async () => {
+    renderStore();
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('running'));
+    expect(screen.getByTestId('events')).toHaveTextContent('1');
+    await waitFor(() => expect(screen.getByTestId('bars')).toHaveTextContent('1'));
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    expect(FakeWebSocket.instances[0].url).toBe('ws://test/api/ws');
+
+    reactAct(() => FakeWebSocket.instances[0].open());
+    expect(screen.getByTestId('ws')).toHaveTextContent('open');
+
+    reactAct(() =>
+      FakeWebSocket.instances[0].emit({
+        type: 'snapshot',
+        data: makeSnapshot({ status: 'paused', events: [makeEvent({ id: 2 })] }),
+      }),
+    );
+    expect(screen.getByTestId('status')).toHaveTextContent('paused');
+    expect(screen.getByTestId('events')).toHaveTextContent('2,1');
+
+    reactAct(() => FakeWebSocket.instances[0].emit({ type: 'event', data: makeEvent({ id: 3 }) }));
+    expect(screen.getByTestId('events')).toHaveTextContent('3,2,1');
+  });
+
+  it('shows a toast for successful and failed actions', async () => {
+    renderStore();
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('running'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'ok' }));
+    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('success:Hecho'));
+    expect(mocks.status).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'dismiss' }));
+    expect(screen.getByTestId('toast')).toHaveTextContent('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'fail' }));
+    await waitFor(() => expect(screen.getByTestId('toast')).toHaveTextContent('error:Falló'));
+  });
+
+  it('keeps the error until a refresh succeeds', async () => {
+    mocks.status.mockRejectedValueOnce(new Error('Motor apagado'));
+    renderStore();
+
+    await waitFor(() => expect(screen.getByTestId('error')).toHaveTextContent('Motor apagado'));
+    expect(screen.getByTestId('status')).toHaveTextContent('none');
+
+    fireEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('running'));
+    expect(screen.getByTestId('error')).toHaveTextContent('');
+  });
+
+  it('clears cached chart history when the session is reset', async () => {
+    mocks.status.mockResolvedValue(makeSnapshot({ session: { ...makeSnapshot().session, date: null } }));
+    renderStore();
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('running'));
+    expect(mocks.chartHistory).not.toHaveBeenCalled();
+
+    reactAct(() =>
+      FakeWebSocket.instances[0].emit({
+        type: 'snapshot',
+        data: makeSnapshot(),
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId('bars')).toHaveTextContent('1'));
+    expect(mocks.chartHistory).toHaveBeenCalledWith(6000);
+  });
+});
