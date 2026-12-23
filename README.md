@@ -46,25 +46,40 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 
 **Básico** (por defecto): 3 pantallas simples.
 
-- **Inicio:** estado del bot, dinero, resultado de hoy, posición abierta y botones
-  Empezar / Pausar / Detener. La tarjeta **Sesión** dice si el mercado está abierto o
-  cerrado, cuándo abre, la ventana 09:00–16:00 ET y la hora ET; se actualiza cada 30 s.
-- **Operaciones:** posición abierta, números de la operación y últimas operaciones cerradas.
-- **Historial:** operaciones cerradas agrupadas por mes.
+- **Inicio:** tarjeta **Primeros pasos** (3 pasos para empezar, con botón **Ocultar**),
+  estado del bot, tarjeta **Sesión** (si el mercado está abierto o cerrado con datos en
+  vivo, o el tipo de datos con replay/CSV; muestra la hora ET y el horario 09:00–16:00 ET
+  y se actualiza cada 30 s), dinero, resultado de hoy, posición abierta, últimas
+  operaciones, curva de la cuenta y botones Empezar / Pausar / Detener.
+- **Operaciones:** posición abierta, números de la operación, tarjeta **Broker** y últimas
+  operaciones cerradas.
+- **Historial:** operaciones cerradas agrupadas por mes, con botón **Ver más operaciones**.
 
-**Avanzado:** añade 4 pantallas más.
+**Avanzado:** añade 5 pantallas más (8 en total).
 
+- **Inicio:** resumen completo con el gráfico de 15 min, métricas históricas, posiciones,
+  historial reciente y **Sesión y riesgo**.
 - **Gráfico:** velas 1/5/15/30 min, Opening Range, VWAP, ATR, marcadores de señal, SL/TP
   y comparación NQ vs ES. La barra de lectura muestra la vela bajo el cursor (o la última)
   con apertura, máximo, mínimo, cierre y volumen. Con el foco en el gráfico: `←`/`→` mueven
   el cursor, `Home`/`End` van a la primera o última vela, `+`/`−` hacen zoom y `Esc` quita
   el cursor. El botón **Ir a la última vela** vuelve a la vela más reciente.
+- **Operaciones:** controles completos, riesgo actual, límites de sesión, órdenes,
+  posiciones, parada de emergencia y operaciones cerradas de hoy.
+- **Historial:** filtros, resumen semanal, diario por operación, **Exportar CSV** y
+  **Exportar informe**.
 - **Estadísticas:** win rate, profit factor, expectativa, drawdown, Sharpe, Sortino,
   rachas, curvas, backtesting y **Monte Carlo**. En la pestaña **Por mes** hay un
   **Calendario de resultados** con el P&L de cada día, el resumen del mes (total,
   operaciones, win rate, mejor y peor día) y botones para cambiar de mes o volver a hoy.
+  Debajo de las pestañas está la tarjeta **Monte Carlo** para simular riesgo con tus
+  operaciones cerradas.
 - **Configuración:** estrategia, riesgo, horarios, instrumentos, proveedor de datos y LIVE.
-- **Consola:** eventos en tiempo real.
+  En la pestaña **Avanzado** están **Broker**, **Notificaciones**, **Salud del sistema**,
+  **Copia de seguridad** y **Apariencia** (tema e idioma).
+- **Consola:** eventos en tiempo real con filtros por nivel, categoría y búsqueda.
+- **Ayuda:** guía rápida con pasos, glosario, preguntas frecuentes, atajos de teclado y
+  buscador. También se abre desde el enlace **¿Dudas? Abre la Ayuda** del pie de Básico.
 
 Cada control llama a un endpoint real del motor. No hay botones decorativos.
 
@@ -155,13 +170,38 @@ incluido el modo Básico. Si tu sistema pide menos movimiento, las animaciones s
 ## Idioma
 
 En la barra superior hay un selector **ES / EN** para cambiar el idioma de la interfaz.
-También está en **Configuración → Avanzado → Apariencia** y en la pantalla de entrada.
+También está en **Configuración → Avanzado → Apariencia**, en la pantalla de entrada y
+dentro del menú lateral en el teléfono.
 
 - **ES** es el idioma de siempre y viene por defecto.
-- **EN** traduce las 7 pantallas, el modo Básico, los avisos y el informe HTML.
+- **EN** traduce las 8 pantallas (incluida Ayuda), el modo Básico, los títulos de los
+  avisos y el informe HTML.
 
 El cambio se guarda en el navegador (`yed.ui.lang`) y se aplica al instante. Los mensajes
 que envía el motor siguen llegando en español.
+
+## Atajos de teclado
+
+En modo **Avanzado**, las teclas `1` a `8` abren Inicio, Gráfico, Operaciones, Historial,
+Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` abre Inicio, `2`
+Operaciones y `3` Historial. La barra lateral muestra la tecla de cada página.
+
+La tecla `?` abre o cierra la ventana de atajos y `Esc` la cierra. En el gráfico, con el
+foco puesto en él: `←`/`→` mueven el cursor una vela, `Home`/`End` van a la primera o
+última vela, `+`/`−` hacen zoom y `Esc` quita el cursor. Los atajos no se activan
+mientras escribes en un campo.
+
+## En el teléfono
+
+En pantallas de hasta 768 px la barra lateral se convierte en un menú lateral (drawer).
+Se abre con el botón **☰** de la barra superior y se cierra tocando fuera, con la **X**,
+con `Esc` o al elegir una pantalla o cambiar de modo. Dentro del menú están también el
+tema y el idioma.
+
+Las tablas se deslizan dentro de su tarjeta; la página no se mueve de lado. Los controles
+táctiles (botones, campos y pestañas) miden al menos 44 px de alto. Los tests e2e revisan
+el menú, la falta de scroll horizontal y los controles táctiles a 390 px y 768 px. Para
+abrirlo desde el teléfono con login y HTTPS, mira [docs/REMOTE.md](docs/REMOTE.md).
 
 ## Aviso legal en pantalla
 
@@ -172,8 +212,8 @@ puede hacerte perder mucho dinero y que los resultados simulados no son reales.
 
 ## Accesibilidad
 
-El dashboard se revisó con axe-core (WCAG 2.2 AA) en las 7 pantallas, en modo Básico y
-Avanzado, con tema claro y oscuro.
+El dashboard se revisó con axe-core (WCAG 2.2 AA) en las 8 pantallas de Avanzado y las
+3 de Básico, con tema claro y oscuro.
 
 - Los botones, iconos y controles tienen nombre para lectores de pantalla.
 - El foco del teclado se ve siempre y el enlace **Saltar al contenido** lleva directo al panel.
@@ -251,9 +291,11 @@ mypy
 ### Tests e2e del dashboard
 
 Prueban la interfaz real en Chromium sin ventana. Arrancan la app con el replay
-simulado, abren el dashboard y revisan las 7 pantallas, el cambio Básico/Avanzado,
-los controles principales, que no haya scroll horizontal a 1280 y 900 px y que axe-core
-no encuentre violaciones graves de accesibilidad en ningún tema.
+simulado, abren el dashboard y revisan las 8 pantallas de Avanzado y las 3 de Básico,
+el cambio Básico/Avanzado, los controles principales, que no haya scroll horizontal a
+1280, 900, 768 y 390 px y que axe-core no encuentre violaciones graves de accesibilidad
+en ningún tema. También cubren el menú móvil, la copia de seguridad, las notificaciones
+y la salud del sistema.
 
 ```bash
 pip install -r e2e/requirements.txt
@@ -291,10 +333,11 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/ESTRATEGIA.md](docs/ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
 - [docs/PROVEEDORES.md](docs/PROVEEDORES.md) — datos, CSV y broker.
 - [docs/BROKER_SIMULADO.md](docs/BROKER_SIMULADO.md) — broker simulado, reconciliación y brokers reales bloqueados.
-- [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial y ledger.
+- [docs/BACKTEST.md](docs/BACKTEST.md) — backtesting, presets, historial, ledger y Monte Carlo.
 - [docs/INFORME.md](docs/INFORME.md) — informe en HTML y exportación CSV.
 - [docs/DATOS_Y_REINICIO.md](docs/DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [docs/OPS.md](docs/OPS.md) — health check, watchdog, backups y alertas.
+- [docs/NOTIFICACIONES.md](docs/NOTIFICACIONES.md) — avisos por Telegram o ntfy desde el dashboard.
 - [docs/SEGURIDAD.md](docs/SEGURIDAD.md) — login, acceso remoto seguro y modelo de amenaza.
 - [docs/REMOTE.md](docs/REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale.
 - [docs/PROTOCOLO_BACKTEST.md](docs/PROTOCOLO_BACKTEST.md) — protocolo pre-registrado.
