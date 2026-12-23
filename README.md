@@ -128,6 +128,23 @@ español. El enlace **Aviso legal completo** abre [docs/LEGAL.md](docs/LEGAL.md)
 GitHub. El texto dice que YEDBot es software, no un asesor financiero, que operar futuros
 puede hacerte perder mucho dinero y que los resultados simulados no son reales.
 
+## Accesibilidad
+
+El dashboard se revisó con axe-core (WCAG 2.2 AA) en las 7 pantallas, en modo Básico y
+Avanzado, con tema claro y oscuro.
+
+- Los botones, iconos y controles tienen nombre para lectores de pantalla.
+- El foco del teclado se ve siempre y el enlace **Saltar al contenido** lleva directo al panel.
+- Las ventanas (atajos, confirmaciones) atrapan el foco y se cierran con `Esc`.
+- Los textos y botones cumplen contraste 4.5:1 en los dos temas.
+
+El test automático está en `e2e/test_accessibility.py` y falla si aparece una violación
+grave o crítica de axe-core. Corre con el resto de los tests e2e:
+
+```bash
+python -m pytest e2e -q
+```
+
 ## Cómo se para
 
 - **El bot:** botón **Detener** en Inicio (modo básico) o el icono de stop en la barra
@@ -175,7 +192,8 @@ mypy
 
 Prueban la interfaz real en Chromium sin ventana. Arrancan la app con el replay
 simulado, abren el dashboard y revisan las 7 pantallas, el cambio Básico/Avanzado,
-los controles principales y que no haya scroll horizontal a 1280 y 900 px.
+los controles principales, que no haya scroll horizontal a 1280 y 900 px y que axe-core
+no encuentre violaciones graves de accesibilidad en ningún tema.
 
 ```bash
 pip install -r e2e/requirements.txt
