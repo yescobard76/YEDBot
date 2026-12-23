@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
 import BrokerCard from '../components/BrokerCard';
 import NotifyCard from '../components/NotifyCard';
+import SystemHealthCard from '../components/SystemHealthCard';
 import { Icon } from '../icons';
 import { takePendingSection } from '../navigation';
 import { useApp } from '../store';
@@ -634,6 +635,8 @@ export default function ConfigPage() {
               <BrokerCard />
 
               <NotifyCard />
+
+              <SystemHealthCard />
 
               <div>
                 <div className="section-title">{t('Broker y autorizaciones (solo LIVE)')}</div>

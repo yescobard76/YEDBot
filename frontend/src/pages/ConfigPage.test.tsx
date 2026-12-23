@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeSnapshot } from '../test/fixtures';
+import { makeSnapshot, makeSystemStatus } from '../test/fixtures';
 import { navigateTo } from '../navigation';
 import ConfigPage from './ConfigPage';
 
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
     resetStats: vi.fn(),
     validateCsv: vi.fn(),
     notifyStatus: vi.fn(),
+    systemStatus: vi.fn(),
   },
 }));
 
@@ -150,6 +151,7 @@ describe('ConfigPage', () => {
       telegram: { configured: false, chat_id: '', token_masked: '', token_set: false },
       ntfy: { configured: false, url: '', token_masked: '', token_set: false },
     });
+    mocks.api.systemStatus.mockResolvedValue(makeSystemStatus());
   });
 
   it('shows a load error and retries', async () => {
@@ -259,6 +261,18 @@ describe('ConfigPage', () => {
     expect(await screen.findByText('Notificaciones')).toBeInTheDocument();
     expect(await screen.findByText('Las notificaciones están apagadas.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Guardar notificaciones/ })).toBeInTheDocument();
+  });
+
+  it('shows the system health card in the advanced tab', async () => {
+    render(<ConfigPage />);
+    await screen.findByRole('button', { name: 'Estrategia' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Avanzado' }));
+
+    expect(await screen.findByText('Salud del sistema')).toBeInTheDocument();
+    expect(await screen.findByText('Todo bien')).toBeInTheDocument();
+    expect(screen.getByText('1.0.0 · abc1234')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeInTheDocument();
   });
 
   it('validates the CSV path from the advanced tab', async () => {

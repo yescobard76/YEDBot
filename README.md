@@ -193,6 +193,9 @@ python -m server.update --apply   # aplicar con git pull --ff-only
 La API expone `GET /api/update/status` (solo lectura, con `?refresh=true` para ignorar la
 caché) y `POST /api/update/apply` (devuelve 409 con el motivo si no se puede aplicar).
 
+El estado general (versión, motor, datos, disco y actualización) se ve en
+**Configuración → Avanzado → Salud del sistema** y en `GET /api/system/status`.
+
 ## Tests
 
 ```bash

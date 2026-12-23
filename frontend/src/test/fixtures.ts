@@ -1,4 +1,4 @@
-import type { EventItem, Order, Position, Snapshot, Stats, Trade, WeeklyReview } from '../types';
+import type { EventItem, Order, Position, Snapshot, Stats, SystemStatus, Trade, WeeklyReview } from '../types';
 
 export function makeStats(overrides: Partial<Stats> = {}): Stats {
   return {
@@ -272,6 +272,59 @@ export function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       config_sha256: '9bf4f9c7e1dce51bcb27e59f421d5adc28f342574f8ce2469d5250405e29479f',
       trades: 0,
       stats: makeStats(),
+    },
+    ...overrides,
+  };
+}
+
+export function makeSystemStatus(overrides: Partial<SystemStatus> = {}): SystemStatus {
+  return {
+    ok: true,
+    status: 'ok',
+    time: 1_766_450_000_000,
+    app: {
+      version: '1.0.0',
+      commit: 'abc1234',
+      python_version: '3.14.6',
+      uptime_sec: 3_725,
+    },
+    engine: {
+      status: 'stopped',
+      running: false,
+      feed_kind: 'csv',
+      feed_label: 'CSV histórico',
+      last_bar_ts: 1_766_450_000,
+      last_bar_et: '2025-12-22 19:33 ET',
+      stale: false,
+    },
+    storage: {
+      db_path: 'data/yedbot.db',
+      db_exists: true,
+      db_size_mb: 0.42,
+      data_path: 'data',
+      data_size_mb: 12.5,
+      disk_free_mb: 245_760,
+      disk_total_mb: 953_674,
+      disk_free_pct: 25.8,
+      min_free_mb: 500,
+    },
+    update: {
+      checked: true,
+      available: false,
+      current_commit: 'abc1234',
+      latest_commit: 'abc1234',
+      behind: 0,
+      change_count: 0,
+      checked_at: 1_766_449_900,
+      error: null,
+    },
+    checks: {
+      engine: 'ok',
+      feed: 'ok',
+      last_bar: 'ok',
+      database: 'ok',
+      disk: 'ok',
+      update: 'ok',
     },
     ...overrides,
   };

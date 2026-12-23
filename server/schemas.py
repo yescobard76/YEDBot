@@ -827,3 +827,54 @@ class UpdateApplyResult(BaseModel):
     changes: list[str] | None = None
     change_count: int | None = None
     message: str
+
+
+class SystemAppInfo(BaseModel):
+    version: str
+    commit: str | None
+    python_version: str
+    uptime_sec: int
+
+
+class SystemEngineInfo(BaseModel):
+    status: str
+    running: bool
+    feed_kind: str
+    feed_label: str
+    last_bar_ts: int | None
+    last_bar_et: str | None
+    stale: bool
+
+
+class SystemStorageInfo(BaseModel):
+    db_path: str
+    db_exists: bool
+    db_size_mb: float
+    data_path: str
+    data_size_mb: float
+    disk_free_mb: float | None
+    disk_total_mb: float | None
+    disk_free_pct: float | None
+    min_free_mb: int
+
+
+class SystemUpdateInfo(BaseModel):
+    checked: bool
+    available: bool | None
+    current_commit: str | None
+    latest_commit: str | None
+    behind: int
+    change_count: int
+    checked_at: int | None
+    error: str | None
+
+
+class SystemStatus(BaseModel):
+    ok: bool
+    status: Literal["ok", "warning"]
+    time: int
+    app: SystemAppInfo
+    engine: SystemEngineInfo
+    storage: SystemStorageInfo
+    update: SystemUpdateInfo
+    checks: dict[str, Literal["ok", "warning"]]

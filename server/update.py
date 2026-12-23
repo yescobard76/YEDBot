@@ -326,6 +326,29 @@ def check_for_update(
         return result
 
 
+def cached_status(repo_dir: Path | str | None = None) -> dict[str, Any] | None:
+    """Último resultado de ``check_for_update`` guardado en caché, sin tocar la red."""
+    repo = Path(repo_dir or BASE_DIR).resolve()
+    with _cache_lock:
+        cached = _cache.get(str(repo))
+        if not cached:
+            return None
+        result = dict(cached[1])
+    result["cached"] = True
+    return result
+
+
+def local_commit(repo_dir: Path | str | None = None) -> str | None:
+    """Commit local (corto) sin consultar GitHub."""
+    repo = Path(repo_dir or BASE_DIR).resolve()
+    if not (repo / ".git").exists():
+        return None
+    code, out, _ = _run_git(["rev-parse", "--short", "HEAD"], repo)
+    if code != 0:
+        return None
+    return out.strip() or None
+
+
 def engine_blocker(engine: Any) -> str | None:
     """Motivo por el que no se puede actualizar con el motor en este estado."""
     status = getattr(engine, "status", "stopped")
