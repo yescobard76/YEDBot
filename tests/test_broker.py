@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from server.broker import (
@@ -15,6 +17,7 @@ from server.broker import (
 from server.config import Settings
 from server.db import Store
 from server.engine import TradingEngine
+from server.market.feed import Tick
 from server.models import Bar, Position as EnginePosition, Signal
 
 
@@ -811,5 +814,129 @@ def test_engine_emergency_keeps_position_when_close_positions_false(tmp_path) ->
         assert engine.execution.position is not None
         assert len(broker.positions()) == 1
         assert broker.order("pending").status == "cancelled"
+    finally:
+        store.close()
+
+
+# ------------------------------------------------------- engine status / loop
+class _TickFeed:
+    kind = "simulated"
+    quality = "simulated"
+
+    def __init__(self, ticks: list) -> None:
+        self._ticks = list(ticks)
+
+    async def next_tick(self):
+        return self._ticks.pop(0) if self._ticks else None
+
+    def describe(self) -> dict:
+        return {
+            "kind": self.kind,
+            "label": "REPLAY SIMULADO",
+            "quality": self.quality,
+            "connected": True,
+            "detail": "feed de prueba",
+        }
+
+
+def test_engine_broker_status_in_snapshot(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        assert engine.snapshot()["broker"] == {
+            "connected": False,
+            "kind": None,
+            "last_reconcile": None,
+        }
+
+        report = engine.attach_broker(SimulatedBroker())
+
+        status = engine.snapshot()["broker"]
+        assert report.ok
+        assert status["connected"] is True
+        assert status["kind"] == "simulated"
+        assert status["last_reconcile"]["ok"] is True
+        assert status["last_reconcile"]["mismatches"] == []
+        assert status["last_reconcile"]["positions"] == []
+        assert status["last_reconcile"]["orders"] == []
+        assert isinstance(status["last_reconcile"]["ts"], int)
+
+        ok, message = engine.detach_broker()
+
+        assert ok is True
+        assert message == "Broker desconectado"
+        assert engine.broker is None
+        status = engine.snapshot()["broker"]
+        assert status["connected"] is False
+        assert status["kind"] is None
+        assert status["last_reconcile"]["ok"] is True
+        assert any("Broker desconectado" in e["message"] for e in store.list_events(limit=20))
+        assert engine.detach_broker() == (False, "No hay broker conectado")
+    finally:
+        store.close()
+
+
+def test_engine_broker_reconcile_payload_in_snapshot(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        broker = connected([candle(1, 100, 101, 99, 100)])
+        broker.place_bracket(bracket(order_id="a", stop=98, target=104))
+        broker.add_candle(candle(2, 100, 101, 99, 100))
+
+        engine.attach_broker(broker)
+
+        reconcile = engine.snapshot()["broker"]["last_reconcile"]
+        assert reconcile["ok"] is False
+        assert [m["kind"] for m in reconcile["mismatches"]] == ["position_missing_locally"]
+        assert reconcile["mismatches"][0]["symbol"] == "MNQ"
+        assert reconcile["mismatches"][0]["order_id"] == "a"
+        assert reconcile["positions"] == [
+            {
+                "symbol": "MNQ",
+                "direction": "long",
+                "qty": 1,
+                "entry_price": 100.0,
+                "stop": 98.0,
+                "target": 104.0,
+                "order_id": "a",
+                "entry_ts": 2,
+            }
+        ]
+        assert reconcile["orders"] == []
+    finally:
+        store.close()
+
+
+def test_engine_loop_runs_with_broker_attached(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        engine.attach_broker(SimulatedBroker())
+        base = 1_750_000_000
+        ticks = [
+            Tick(
+                ts=base + index * 60,
+                bars={
+                    "NQ": Bar(ts=base + index * 60, open=20_000, high=20_001, low=19_999, close=20_000, volume=10),
+                    "MNQ": Bar(ts=base + index * 60, open=20_000, high=20_001, low=19_999, close=20_000, volume=10),
+                    "ES": Bar(ts=base + index * 60, open=5_000, high=5_001, low=4_999, close=5_000, volume=10),
+                },
+            )
+            for index in range(2)
+        ]
+        engine.feed = _TickFeed(ticks)
+        engine.status = "running"
+
+        asyncio.run(engine._loop())
+
+        assert engine.status == "stopped"
+        assert engine.broker is not None
+        assert engine.snapshot()["broker"]["connected"] is True
+        assert engine.session_date is not None
+        assert not any(
+            e["level"] == "ERROR" and e["category"] in ("engine", "broker")
+            for e in store.list_events(limit=50)
+        )
     finally:
         store.close()

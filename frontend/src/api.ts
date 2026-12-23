@@ -1,6 +1,9 @@
 import { authHeader, basicEncode, getAuth } from './auth';
 import type {
   BacktestResult,
+  BrokerConnectResponse,
+  BrokerDisconnectResponse,
+  BrokerStatus,
   JournalUpdate,
   OHLC,
   PresetCatalogResponse,
@@ -107,6 +110,14 @@ export const api = {
     request<any>(`/bot/${action}`, { method: 'POST' }),
   closePosition: () => request<any>('/position/close', { method: 'POST' }),
   cancelOrders: () => request<any>('/orders/cancel', { method: 'POST' }),
+  brokerStatus: () => request<BrokerStatus>('/broker/status'),
+  connectBroker: (kind = 'simulated') =>
+    request<BrokerConnectResponse>('/broker/connect', {
+      method: 'POST',
+      body: JSON.stringify({ kind }),
+    }),
+  disconnectBroker: () =>
+    request<BrokerDisconnectResponse>('/broker/disconnect', { method: 'POST' }),
   emergency: (reason: string, closePositions: boolean) =>
     request<any>('/emergency', {
       method: 'POST',

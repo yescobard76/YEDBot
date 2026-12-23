@@ -6,7 +6,10 @@ import { makePosition, makeRisk, makeSnapshot, makeTrade } from '../test/fixture
 import OperacionesBasico from './OperacionesBasico';
 
 const mocks = vi.hoisted(() => ({
-  state: { snap: null as Snapshot | null },
+  state: {
+    snap: null as Snapshot | null,
+    act: vi.fn((fn: () => Promise<unknown>) => fn().then(() => true)),
+  },
   setMode: vi.fn(),
 }));
 
@@ -53,6 +56,14 @@ describe('OperacionesBasico', () => {
     expect(screen.getByText('+$200.00')).toBeInTheDocument();
     expect(screen.getByText('-$50.00')).toBeInTheDocument();
     expect(screen.getByText('Stop Loss')).toBeInTheDocument();
+  });
+
+  it('shows the broker card with the simulated broker controls', () => {
+    render(<OperacionesBasico />);
+
+    expect(screen.getByText('Broker')).toBeInTheDocument();
+    expect(screen.getByText('Sin conexión')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Conectar broker simulado/ })).toBeInTheDocument();
   });
 
   it('opens the advanced controls', () => {

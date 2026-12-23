@@ -62,6 +62,7 @@ class TradingEngine:
             equity_source=lambda: self.equity,
         )
         self.broker: Broker | None = None
+        self.broker_last_reconcile: dict[str, Any] | None = None
         self.status = "stopped"
         self._task: asyncio.Task | None = None
         self.feed: MarketFeed | None = None
@@ -728,6 +729,7 @@ class TradingEngine:
                     )
         report = broker.connect(positions, orders)
         self.broker = broker
+        self.broker_last_reconcile = self._reconcile_payload(report)
         self._apply_broker_report(report)
         self._persist_new_trades()
         self._persist_state()
@@ -740,7 +742,70 @@ class TradingEngine:
             )
         else:
             self._emit("INFO", "broker", "Broker connected; local state matches")
+        self._broadcast(force=True)
         return report
+
+    def detach_broker(self) -> tuple[bool, str]:
+        """Disconnect the broker without touching local positions or orders."""
+        if self.broker is None:
+            return False, "No hay broker conectado"
+        self.broker = None
+        self._emit("INFO", "broker", "Broker desconectado")
+        self._persist_state()
+        self._broadcast(force=True)
+        return True, "Broker desconectado"
+
+    def broker_status(self) -> dict[str, Any]:
+        """Estado del broker para el snapshot y la API."""
+        return {
+            "connected": self.broker is not None,
+            "kind": self.broker.kind if self.broker is not None else None,
+            "last_reconcile": self.broker_last_reconcile,
+        }
+
+    @staticmethod
+    def _reconcile_payload(report: ReconcileReport) -> dict[str, Any]:
+        return {
+            "ok": report.ok,
+            "mismatches": [
+                {
+                    "kind": m.kind,
+                    "symbol": m.symbol,
+                    "order_id": m.order_id,
+                    "detail": m.detail,
+                    "fix": m.fix,
+                }
+                for m in report.mismatches
+            ],
+            "positions": [
+                {
+                    "symbol": p.symbol,
+                    "direction": p.direction,
+                    "qty": p.qty,
+                    "entry_price": p.entry_price,
+                    "stop": p.stop,
+                    "target": p.target,
+                    "order_id": p.order_id,
+                    "entry_ts": p.entry_ts,
+                }
+                for p in report.positions
+            ],
+            "orders": [
+                {
+                    "order_id": o.order_id,
+                    "symbol": o.symbol,
+                    "side": o.side,
+                    "qty": o.qty,
+                    "entry_type": o.entry_type,
+                    "entry_price": o.entry_price,
+                    "stop": o.stop,
+                    "target": o.target,
+                    "status": o.status,
+                }
+                for o in report.orders
+            ],
+            "ts": int(time.time()),
+        }
 
     def _apply_broker_report(self, report: ReconcileReport) -> None:
         """Make the engine's local state match the reconciled broker state."""
@@ -1467,6 +1532,7 @@ class TradingEngine:
             },
             "position": position,
             "orders": self.execution.orders_snapshot(),
+            "broker": self.broker_status(),
             "risk": {
                 "equity": round(equity_now, 2),
                 "day_start_equity": round(self.day_start_equity, 2),

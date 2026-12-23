@@ -46,6 +46,7 @@ from .backtest import (
     run_presets,
     run_variants,
 )
+from .broker import SimulatedBroker
 from .config import BASE_DIR, AuthConfig, Settings, load_auth_config
 from .db import IdempotencyConflict
 from .experiments import (
@@ -63,6 +64,10 @@ from .market.csv_data import (
 )
 from .schemas import (
     BacktestVariantsResponse,
+    BrokerConnectRequest,
+    BrokerConnectResponse,
+    BrokerDisconnectResponse,
+    BrokerStatus,
     ChartHistoryResponse,
     DatasetInfo,
     DatasetRange,
@@ -1112,6 +1117,54 @@ async def cancel_orders(request: Request) -> dict:
     engine = _engine(request)
     ok, message = engine.cancel_orders()
     return {"ok": ok, "message": message}
+
+
+@router.get("/broker/status", response_model=BrokerStatus)
+async def broker_status(request: Request) -> dict:
+    return _engine(request).broker_status()
+
+
+@router.post("/broker/connect", response_model=BrokerConnectResponse)
+async def broker_connect(payload: BrokerConnectRequest, request: Request) -> dict:
+    engine = _engine(request)
+    kind = (payload.kind or "simulated").strip().lower()
+    if kind != "simulated":
+        raise HTTPException(
+            status_code=400,
+            detail="Solo se puede conectar el broker simulado. Los brokers reales están bloqueados (LIVE bloqueado).",
+        )
+    if engine.settings.mode != "paper":
+        raise HTTPException(
+            status_code=400,
+            detail="LIVE bloqueado: el broker simulado solo se conecta en modo paper.",
+        )
+    if engine.broker is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Ya hay un broker conectado. Desconéctalo primero.",
+        )
+    report = engine.attach_broker(SimulatedBroker())
+    status = engine.broker_status()
+    message = "Broker simulado conectado"
+    if report.mismatches:
+        message += f" · {len(report.mismatches)} diferencia(s) corregida(s)"
+    else:
+        message += " · todo cuadra"
+    return {
+        "ok": True,
+        "message": message,
+        "broker": status,
+        "report": status["last_reconcile"],
+    }
+
+
+@router.post("/broker/disconnect", response_model=BrokerDisconnectResponse)
+async def broker_disconnect(request: Request) -> dict:
+    engine = _engine(request)
+    ok, message = engine.detach_broker()
+    if not ok:
+        raise HTTPException(status_code=400, detail=message)
+    return {"ok": True, "message": message, "broker": engine.broker_status()}
 
 
 @router.post("/emergency")

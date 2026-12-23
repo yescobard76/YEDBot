@@ -593,6 +593,68 @@ class PaperCurrent(BaseModel):
     stats: Stats
 
 
+class BrokerMismatch(BaseModel):
+    kind: str
+    symbol: str
+    order_id: str
+    detail: str
+    fix: str
+
+
+class BrokerPositionInfo(BaseModel):
+    symbol: str
+    direction: str
+    qty: int
+    entry_price: float
+    stop: float | None
+    target: float | None
+    order_id: str
+    entry_ts: int | None
+
+
+class BrokerOrderInfo(BaseModel):
+    order_id: str
+    symbol: str
+    side: str
+    qty: int
+    entry_type: str
+    entry_price: float | None
+    stop: float
+    target: float
+    status: str
+
+
+class BrokerReconcile(BaseModel):
+    ok: bool
+    mismatches: list[BrokerMismatch]
+    positions: list[BrokerPositionInfo]
+    orders: list[BrokerOrderInfo]
+    ts: int
+
+
+class BrokerStatus(BaseModel):
+    connected: bool
+    kind: str | None
+    last_reconcile: BrokerReconcile | None
+
+
+class BrokerConnectRequest(BaseModel):
+    kind: str = "simulated"
+
+
+class BrokerConnectResponse(BaseModel):
+    ok: bool
+    message: str
+    broker: BrokerStatus
+    report: BrokerReconcile
+
+
+class BrokerDisconnectResponse(BaseModel):
+    ok: bool
+    message: str
+    broker: BrokerStatus
+
+
 class Snapshot(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -609,6 +671,7 @@ class Snapshot(BaseModel):
     assessment: SnapshotAssessment
     position: Position | None
     orders: list[Order]
+    broker: BrokerStatus | None = None
     risk: SnapshotRisk
     stats: Stats
     historical_series: HistoricalSeries

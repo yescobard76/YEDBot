@@ -230,6 +230,16 @@ describe('ConfigPage', () => {
     expect(await screen.findByText(/copia previa en backups\/yedbot\.db/)).toBeInTheDocument();
   });
 
+  it('shows the simulated broker card in the advanced tab', async () => {
+    render(<ConfigPage />);
+    await screen.findByRole('button', { name: 'Estrategia' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Avanzado' }));
+
+    expect(await screen.findByText('Conectar broker simulado')).toBeInTheDocument();
+    expect(screen.getByText('Solo simulado · LIVE bloqueado')).toBeInTheDocument();
+  });
+
   it('validates the CSV path from the advanced tab', async () => {
     render(<ConfigPage />);
     await screen.findByRole('button', { name: 'Estrategia' });

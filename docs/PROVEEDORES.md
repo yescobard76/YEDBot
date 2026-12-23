@@ -7,7 +7,7 @@
 | Replay simulado | Implementado. Etiquetado como **SIMULADO** en la UI. |
 | CSV histórico | Implementado para replay y backtest. |
 | Feed en vivo | **No implementado.** `LiveFeed` lanza un error explicativo. |
-| Broker / órdenes reales | **No implementado.** LIVE está bloqueado. Hay interfaz `Broker` y `SimulatedBroker` en `server/broker.py`. |
+| Broker / órdenes reales | **No implementado.** LIVE está bloqueado. Hay interfaz `Broker` y `SimulatedBroker` en `server/broker.py`; el simulado se conecta desde la app (ver [BROKER_SIMULADO.md](BROKER_SIMULADO.md)). |
 | Ejecución paper | Implementada con slippage, comisiones, brackets y parciales. |
 
 No hay claves, endpoints ni conexiones simuladas presentadas como reales. Si falta una

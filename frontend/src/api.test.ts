@@ -107,6 +107,29 @@ describe('api client', () => {
     });
   });
 
+  it('calls the broker endpoints', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ connected: false }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.brokerStatus();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/broker/status', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    await api.connectBroker();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/broker/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'simulated' }),
+    });
+
+    await api.disconnectBroker();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/broker/disconnect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
   it('builds the websocket url from the current page', () => {
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
   });

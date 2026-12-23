@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api';
 import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
+import BrokerCard from '../components/BrokerCard';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
@@ -626,6 +627,8 @@ export default function ConfigPage() {
                   </div>
                 )}
               </div>
+
+              <BrokerCard />
 
               <div>
                 <div className="section-title">Broker y autorizaciones (solo LIVE)</div>
