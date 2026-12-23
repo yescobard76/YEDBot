@@ -651,7 +651,7 @@ class TradingEngine:
                 if order.role == "entry" and order.status == "pending":
                     orders.append(
                         BracketOrder(
-                            order_id=order.id,
+                            order_id=signal.id,
                             symbol=order.symbol,
                             side=order.side,
                             qty=order.qty,
@@ -682,10 +682,7 @@ class TradingEngine:
         ex = self.execution
         kept_orders = {o.order_id for o in report.orders}
         if ex.pending_entry is not None:
-            entry_orders = [
-                o for o in ex.pending_orders if o.role == "entry" and o.status == "pending"
-            ]
-            if not entry_orders or any(o.id not in kept_orders for o in entry_orders):
+            if ex.pending_entry.id not in kept_orders:
                 ex.seen_signals.add(ex.pending_entry.id)
                 ex.pending_entry = None
                 for order in ex.pending_orders:
@@ -700,14 +697,14 @@ class TradingEngine:
         pos = ex.position
         if broker_pos is None:
             if pos is not None:
-                self._close_local_position(pos)
+                self._drop_local_position(pos)
         elif pos is None:
             ex.position = self._position_from_broker(broker_pos)
         elif self._position_differs(pos, broker_pos):
             if pos.signal_id and pos.signal_id == broker_pos.order_id:
                 self._update_local_position(pos, broker_pos)
             else:
-                self._close_local_position(pos)
+                self._drop_local_position(pos)
                 ex.position = self._position_from_broker(broker_pos)
 
     @staticmethod
@@ -732,25 +729,33 @@ class TradingEngine:
         if broker_pos.entry_ts is not None:
             pos.entry_ts = broker_pos.entry_ts
 
-    def _close_local_position(self, pos: Position) -> None:
-        price, ts, reason = self._broker_exit(pos)
-        self.execution.close(price, ts, reason)
+    def _drop_local_position(self, pos: Position) -> None:
+        exit_fill = self._broker_exit(pos)
+        if exit_fill is not None:
+            price, ts, reason = exit_fill
+            self.execution.close(price, ts, reason)
+            return
+        self.execution.position = None
+        self._emit(
+            "WARNING",
+            "broker",
+            f"Local position {pos.symbol} {pos.direction} {pos.qty} dropped: broker has no exit fill",
+            {"order_id": pos.signal_id},
+        )
 
-    def _broker_exit(self, pos: Position) -> tuple[float, int, str]:
-        """Price, time and reason for a local position the broker already closed."""
-        if self.broker is not None:
-            for fill in reversed(self.broker.fills()):
-                if fill.order_id == pos.signal_id and fill.kind in ("stop", "target", "flatten"):
-                    reason = {
-                        "stop": "stop_loss",
-                        "target": "take_profit",
-                        "flatten": "broker_flatten",
-                    }[fill.kind]
-                    return fill.price, fill.ts, reason
-            candles = self.broker.get_candles(pos.symbol, limit=1)
-            if candles:
-                return candles[-1].close, candles[-1].ts, "broker_reconcile"
-        return self.last_price or pos.entry_price, int(time.time()), "broker_reconcile"
+    def _broker_exit(self, pos: Position) -> tuple[float, int, str] | None:
+        """Price, time and reason from the broker exit fill, if there is one."""
+        if self.broker is None:
+            return None
+        for fill in reversed(self.broker.fills()):
+            if fill.order_id == pos.signal_id and fill.kind in ("stop", "target", "flatten"):
+                reason = {
+                    "stop": "stop_loss",
+                    "target": "take_profit",
+                    "flatten": "broker_flatten",
+                }[fill.kind]
+                return fill.price, fill.ts, reason
+        return None
 
     def _position_from_broker(self, pos: BrokerPosition) -> Position:
         stop = pos.stop if pos.stop is not None else pos.entry_price

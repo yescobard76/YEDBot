@@ -610,11 +610,9 @@ def test_engine_attach_broker_clears_local_position_missing_at_broker(tmp_path) 
 
         assert [m.kind for m in report.mismatches] == ["position_missing_at_broker"]
         assert engine.execution.position is None
-        assert len(engine.execution.closed_trades) == 1
-        trade = engine.execution.closed_trades[0]
-        assert trade.exit_reason == "broker_reconcile"
-        assert trade.exit_price == 100.0
-        assert len(store.all_closed_trades()) == 1
+        assert engine.execution.closed_trades == []
+        assert store.all_closed_trades() == []
+        assert any("no exit fill" in e["message"] for e in store.list_events(limit=20))
     finally:
         store.close()
 
@@ -718,17 +716,58 @@ def test_engine_attach_broker_drops_pending_entry_missing_at_broker(tmp_path) ->
             breakout_level=100.0,
         )
         engine.execution.arm(signal)
-        order_id = engine.execution.pending_orders[0].id
         broker = connected([candle(1, 100, 101, 99, 100)])
 
         report = engine.attach_broker(broker)
 
         assert [m.kind for m in report.mismatches] == ["order_missing_at_broker"]
-        assert report.mismatches[0].order_id == order_id
+        assert report.mismatches[0].order_id == "sig-1"
         assert report.mismatches[0].symbol == "MNQ"
         assert engine.execution.pending_entry is None
         assert engine.execution.pending_orders == []
         assert "sig-1" in engine.execution.seen_signals
+    finally:
+        store.close()
+
+
+def test_engine_attach_broker_updates_engine_opened_position(tmp_path) -> None:
+    store = Store(tmp_path / "broker.db")
+    try:
+        engine = TradingEngine(store, Settings())
+        signal = Signal(
+            id="sig-1",
+            ts=1,
+            direction="long",
+            entry_price=100.0,
+            stop=98.0,
+            target=104.0,
+            qty=1,
+            risk_amount=4.0,
+            signal_type="ORB",
+            entry_reason="test",
+            reference_level=100.0,
+            breakout_level=100.0,
+        )
+        engine.execution.arm(signal)
+        engine.execution.on_bar(Bar(ts=2, open=100, high=101, low=99, close=100))
+        assert engine.execution.position is not None
+        assert engine.execution.position.signal_id == "sig-1"
+        entry_price = engine.execution.position.entry_price
+
+        broker = connected([candle(1, entry_price, entry_price + 1, entry_price - 1, entry_price)])
+        broker.place_bracket(
+            bracket(order_id="sig-1", stop=97.5, target=104, entry_price=None)
+        )
+        broker.add_candle(candle(2, entry_price, entry_price + 1, entry_price - 1, entry_price))
+        assert broker.positions()[0].order_id == "sig-1"
+
+        report = engine.attach_broker(broker)
+
+        assert [m.kind for m in report.mismatches] == ["bracket_mismatch"]
+        assert engine.execution.position is not None
+        assert engine.execution.position.signal_id == "sig-1"
+        assert engine.execution.position.stop == 97.5
+        assert engine.execution.closed_trades == []
     finally:
         store.close()
 
