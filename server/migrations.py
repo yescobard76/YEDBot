@@ -7,7 +7,9 @@ añade la idempotencia opcional de las peticiones de backtest. La versión 004
 añade el outbox que relaciona una corrida persistida con su registro de
 hipótesis en el ledger. La versión 005 guarda el ``event_id`` y el hash del
 registro exacto del ledger en ese outbox. La versión 006 añade a ``trades``
-las columnas del diario: ``notes``, ``tags`` y ``screenshot``.
+las columnas del diario: ``notes``, ``tags`` y ``screenshot``. La versión 007
+añade índices de lectura para los filtros y el orden de ``trades``, ``events``
+y ``backtest_runs``.
 
 La migración nunca renombra, reconstruye ni escribe ``backtests``. El backfill
 solo copia el índice y las métricas; ``trades``, ``equity``, ``config`` y
@@ -25,7 +27,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 BASE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS trades (
@@ -222,6 +224,33 @@ ALTER TABLE trades ADD COLUMN tags TEXT NOT NULL DEFAULT '';
 ALTER TABLE trades ADD COLUMN screenshot TEXT NOT NULL DEFAULT '';
 """
 
+# Índices de lectura: filtros de /api/trades, /api/events y /api/backtest/runs.
+# Son aditivos y no cambian filas ni columnas de bases antiguas.
+V7_INDEXES = (
+    ("trades", "CREATE INDEX IF NOT EXISTS idx_trades_mode_exit ON trades(mode, exit_ts DESC, pnl)"),
+    ("trades", "CREATE INDEX IF NOT EXISTS idx_trades_direction_exit ON trades(direction, exit_ts DESC, pnl)"),
+    ("trades", "CREATE INDEX IF NOT EXISTS idx_trades_signal_type_exit ON trades(signal_type, exit_ts DESC, pnl)"),
+    ("trades", "CREATE INDEX IF NOT EXISTS idx_trades_symbol_exit ON trades(symbol, exit_ts DESC, pnl)"),
+    (
+        "trades",
+        "CREATE INDEX IF NOT EXISTS idx_trades_signal_direction_exit "
+        "ON trades(signal_type, direction, exit_ts DESC, pnl)",
+    ),
+    ("trades", "CREATE INDEX IF NOT EXISTS idx_trades_pnl ON trades(pnl)"),
+    ("events", "CREATE INDEX IF NOT EXISTS idx_events_level_id ON events(level, id DESC)"),
+    (
+        "backtest_runs",
+        "CREATE INDEX IF NOT EXISTS idx_backtest_runs_kind_created "
+        "ON backtest_runs(kind, created_ts DESC, id DESC)",
+    ),
+    (
+        "backtest_runs",
+        "CREATE INDEX IF NOT EXISTS idx_backtest_runs_created_id "
+        "ON backtest_runs(created_ts DESC, id DESC)",
+    ),
+)
+V7_SCHEMA = "\n".join(f"{statement};" for _table, statement in V7_INDEXES)
+
 
 def migrate(conn: sqlite3.Connection, path: Path) -> None:
     """Aplica las migraciones pendientes de forma transaccional.
@@ -250,6 +279,8 @@ def migrate(conn: sqlite3.Connection, path: Path) -> None:
                 _apply_005(conn)
             if applied < 6:
                 _apply_006(conn)
+            if applied < 7:
+                _apply_007(conn)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -325,6 +356,21 @@ def _apply_006(conn: sqlite3.Connection) -> None:
         "INSERT OR IGNORE INTO schema_migrations (version, applied_ts, checksum) "
         "VALUES (?, ?, ?)",
         (6, _now_ms(), _checksum(V6_SCHEMA)),
+    )
+
+
+def _apply_007(conn: sqlite3.Connection) -> None:
+    tables = {
+        str(row[0])
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
+    for table, statement in V7_INDEXES:
+        if table in tables:
+            conn.execute(statement)
+    conn.execute(
+        "INSERT OR IGNORE INTO schema_migrations (version, applied_ts, checksum) "
+        "VALUES (?, ?, ?)",
+        (7, _now_ms(), _checksum(V7_SCHEMA)),
     )
 
 

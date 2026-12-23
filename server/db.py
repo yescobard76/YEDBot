@@ -33,6 +33,19 @@ TRADE_FIELDS = (
     "open_drawdown, contract, expiry, meta, notes, tags, screenshot"
 )
 
+# Columnas mínimas que consume ``stats.compute_stats``. Evita parsear ``meta``
+# y normalizar etiquetas en cada operación cuando solo se calculan métricas.
+STATS_TRADE_FIELDS = (
+    "entry_ts, exit_ts, pnl, fees, r_multiple, risk_amount, mfe_r, mae_r, "
+    "open_drawdown, duration_sec, direction, signal_type"
+)
+MONTECARLO_TRADE_FIELDS = "exit_ts, r_multiple, pnl, risk_amount"
+HISTORICAL_TRADE_FIELDS = (
+    "qty, gross_pnl, pnl, fees, direction, entry_price, "
+    "CASE WHEN json_valid(meta) THEN json_extract(meta, '$.signal_entry') END "
+    "AS signal_entry"
+)
+
 MAX_NOTES_LENGTH = 5000
 MAX_SCREENSHOT_LENGTH = 2000
 MAX_TAGS = 20
@@ -44,6 +57,8 @@ def _normalise_tags(value: Any, *, strict: bool = True) -> list[str]:
     if value is None:
         return []
     if isinstance(value, str):
+        if not value.strip():
+            return []
         items = value.split(",")
     elif isinstance(value, (list, tuple, set)):
         items = list(value)
@@ -322,6 +337,7 @@ class Store:
         self._lock = threading.RLock()
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._trades_version = 0
         with self._lock:
             try:
                 migrate(self._conn, self.path)
@@ -354,8 +370,19 @@ class Store:
         with self._lock:
             self._conn.execute(f"INSERT OR REPLACE INTO trades ({cols}) VALUES ({marks})", tuple(row.values()))
             self._conn.commit()
+            self._trades_version += 1
 
-    def _trade_query(self, filters: dict[str, Any] | None = None) -> tuple[str, list[Any]]:
+    def trades_version(self) -> int:
+        """Versión en memoria de las operaciones; cambia con cada escritura."""
+        return self._trades_version
+
+    def _trade_query(
+        self,
+        filters: dict[str, Any] | None = None,
+        *,
+        fields: str = TRADE_FIELDS,
+        order: bool = True,
+    ) -> tuple[str, list[Any]]:
         filters = filters or {}
         where: list[str] = []
         args: list[Any] = []
@@ -383,10 +410,11 @@ class Store:
         if filters.get("symbol"):
             where.append("symbol = ?")
             args.append(filters["symbol"])
-        sql = f"SELECT {TRADE_FIELDS} FROM trades"
+        sql = f"SELECT {fields} FROM trades"
         if where:
             sql += " WHERE " + " AND ".join(where)
-        sql += " ORDER BY exit_ts DESC"
+        if order:
+            sql += " ORDER BY exit_ts DESC"
         return sql, args
 
     def list_trades(self, filters: dict[str, Any] | None = None, limit: int = 100, offset: int = 0) -> list[dict]:
@@ -397,13 +425,56 @@ class Store:
         return [self._trade_row(r) for r in rows]
 
     def count_trades(self, filters: dict[str, Any] | None = None) -> int:
-        sql, args = self._trade_query(filters)
+        sql, args = self._trade_query(filters, fields="1", order=False)
         sql = f"SELECT COUNT(*) FROM ({sql})"
         with self._lock:
             return int(self._conn.execute(sql, args).fetchone()[0])
 
     def all_closed_trades(self, mode: str | None = None) -> list[dict]:
         return self.list_trades({"mode": mode} if mode else {}, limit=100_000)
+
+    @staticmethod
+    def _light_trade_row(row: sqlite3.Row) -> dict[str, Any]:
+        data = dict(row)
+        data["r_multiple"] = _resolve_r_multiple(
+            data.get("r_multiple"), data.get("pnl"), data.get("risk_amount")
+        )
+        return data
+
+    def _light_trades(self, fields: str, filters: dict[str, Any] | None, limit: int) -> list[dict]:
+        sql, args = self._trade_query(filters, fields=fields)
+        sql += " LIMIT ?"
+        with self._lock:
+            rows = self._conn.execute(sql, (*args, limit)).fetchall()
+        return [self._light_trade_row(r) for r in rows]
+
+    def stats_trades(self, filters: dict[str, Any] | None = None, limit: int = 100_000) -> list[dict]:
+        """Operaciones con las columnas que necesita ``compute_stats``."""
+        return self._light_trades(STATS_TRADE_FIELDS, filters, limit)
+
+    def montecarlo_trades(self, filters: dict[str, Any] | None = None, limit: int = 100_000) -> list[dict]:
+        """Operaciones con las columnas que necesita ``session_r_series``."""
+        return self._light_trades(MONTECARLO_TRADE_FIELDS, filters, limit)
+
+    def historical_trades(self, limit: int = 100_000) -> list[dict]:
+        """Operaciones con el precio de señal ya extraído de ``meta``."""
+        sql, args = self._trade_query(None, fields=HISTORICAL_TRADE_FIELDS)
+        sql += " LIMIT ?"
+        with self._lock:
+            rows = self._conn.execute(sql, (*args, limit)).fetchall()
+        return [dict(row) for row in rows]
+
+    def paper_trades_for_config(self, config_sha256: str, limit: int = 100_000) -> list[dict]:
+        """Operaciones paper cuyo ``meta.config_sha256`` coincide con la config viva."""
+        sql = (
+            f"SELECT {STATS_TRADE_FIELDS} FROM trades "
+            "WHERE mode = 'paper' AND json_valid(meta) "
+            "AND json_extract(meta, '$.config_sha256') = ? "
+            "ORDER BY exit_ts DESC LIMIT ?"
+        )
+        with self._lock:
+            rows = self._conn.execute(sql, (config_sha256, limit)).fetchall()
+        return [self._light_trade_row(r) for r in rows]
 
     def history_counts(self) -> dict[str, int]:
         """Cuenta las filas que afecta un reinicio sin modificar la base.
@@ -472,6 +543,7 @@ class Store:
                 for table in [*tables, *history_tables]:
                     self._conn.execute(f"DELETE FROM {table}")
                 self._conn.commit()
+                self._trades_version += 1
             except Exception:
                 self._conn.rollback()
                 raise
@@ -559,6 +631,7 @@ class Store:
                     (*values, str(trade_id)),
                 )
                 self._conn.commit()
+                self._trades_version += 1
         return self.get_trade(trade_id)
 
     @staticmethod

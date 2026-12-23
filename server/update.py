@@ -338,11 +338,76 @@ def cached_status(repo_dir: Path | str | None = None) -> dict[str, Any] | None:
     return result
 
 
+def _read_head_commit(repo: Path) -> str | None:
+    """Lee el commit de HEAD sin lanzar git; ``None`` si no puede resolverlo."""
+    git_path = repo / ".git"
+    if git_path.is_dir():
+        git_dir = git_path
+    elif git_path.is_file():
+        try:
+            pointer = git_path.read_text(encoding="utf-8").strip()
+        except OSError:
+            return None
+        if not pointer.startswith("gitdir:"):
+            return None
+        raw = pointer[len("gitdir:"):].strip()
+        if not raw:
+            return None
+        git_dir = Path(raw)
+        if not git_dir.is_absolute():
+            git_dir = (repo / git_dir).resolve()
+    else:
+        return None
+    try:
+        head = (git_dir / "HEAD").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    if head.startswith("ref:"):
+        ref = head[len("ref:"):].strip()
+        if not ref.startswith("refs/"):
+            return None
+        common = git_dir
+        try:
+            commondir = (git_dir / "commondir").read_text(encoding="utf-8").strip()
+        except OSError:
+            commondir = ""
+        if commondir:
+            common = (git_dir / commondir).resolve()
+        sha = ""
+        for base in (git_dir, common):
+            try:
+                sha = (base / ref).read_text(encoding="utf-8").strip()
+            except OSError:
+                continue
+            if sha:
+                break
+        if not sha:
+            try:
+                lines = (common / "packed-refs").read_text(encoding="utf-8").splitlines()
+            except OSError:
+                lines = []
+            for line in lines:
+                if not line or line.startswith(("#", "^")):
+                    continue
+                parts = line.split()
+                if len(parts) == 2 and parts[1] == ref:
+                    sha = parts[0]
+                    break
+    else:
+        sha = head
+    if len(sha) < 7 or any(char not in "0123456789abcdefABCDEF" for char in sha):
+        return None
+    return sha[:7]
+
+
 def local_commit(repo_dir: Path | str | None = None) -> str | None:
     """Commit local (corto) sin consultar GitHub."""
     repo = Path(repo_dir or BASE_DIR).resolve()
     if not (repo / ".git").exists():
         return None
+    direct = _read_head_commit(repo)
+    if direct is not None:
+        return direct
     code, out, _ = _run_git(["rev-parse", "--short", "HEAD"], repo)
     if code != 0:
         return None

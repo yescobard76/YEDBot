@@ -278,13 +278,16 @@ def historical_series(trades: list[dict], settings) -> dict[str, Any]:
         direction = 1.0 if trade.get("direction") == "long" else -1.0
         # Precio armado: cierre de la vela del toque (meta.signal_entry). El
         # open siguiente se obtiene del fill registrado, que ya lleva su tick.
-        meta = trade.get("meta") or {}
-        if isinstance(meta, str):
-            try:
-                meta = json.loads(meta)
-            except json.JSONDecodeError:
-                meta = {}
-        signal_price = meta.get("signal_entry") if isinstance(meta, dict) else None
+        if "signal_entry" in trade:
+            signal_price = trade.get("signal_entry")
+        else:
+            meta = trade.get("meta") or {}
+            if isinstance(meta, str):
+                try:
+                    meta = json.loads(meta)
+                except json.JSONDecodeError:
+                    meta = {}
+            signal_price = meta.get("signal_entry") if isinstance(meta, dict) else None
         entry_effect = 0.0
         if signal_price is not None and trade.get("entry_price") is not None:
             next_open = float(trade["entry_price"]) - direction * slip_price
