@@ -12,6 +12,16 @@ const mocks = vi.hoisted(() => ({
     refresh: vi.fn(),
   },
   bot: vi.fn().mockResolvedValue({ ok: true }),
+  updateStatus: vi.fn().mockResolvedValue({
+    ok: true,
+    available: false,
+    changes: [],
+    change_count: 0,
+    can_apply: false,
+    blocked_reason: null,
+    error: null,
+  }),
+  applyUpdate: vi.fn(),
 }));
 
 vi.mock('../store', () => ({
@@ -19,7 +29,7 @@ vi.mock('../store', () => ({
 }));
 
 vi.mock('../api', () => ({
-  api: { bot: mocks.bot },
+  api: { bot: mocks.bot, updateStatus: mocks.updateStatus, applyUpdate: mocks.applyUpdate },
 }));
 
 describe('TopBar', () => {

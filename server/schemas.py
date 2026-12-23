@@ -724,3 +724,39 @@ class BacktestVariantsResponse(BaseModel):
     backtest_run_id: str | None = None
     variants: list[BacktestVariant]
     data_source: Literal["csv", "synthetic"]
+
+
+class UpdateStatus(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool
+    available: bool
+    current_commit: str | None
+    current_commit_full: str | None
+    latest_commit: str | None
+    latest_commit_full: str | None
+    behind: int
+    ahead: int
+    changes: list[str]
+    change_count: int
+    branch: str | None
+    dirty: bool
+    can_apply: bool
+    reason: str | None
+    blocked_reason: str | None
+    engine_busy: bool
+    checked_at: int
+    cached: bool
+    error: str | None
+
+
+class UpdateApplyResult(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    ok: bool
+    updated: bool
+    previous_commit: str | None = None
+    current_commit: str | None = None
+    changes: list[str] | None = None
+    change_count: int | None = None
+    message: str

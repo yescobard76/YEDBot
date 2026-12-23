@@ -688,3 +688,35 @@ export interface TradesResponse {
   limit: number;
   offset: number;
 }
+
+export interface UpdateStatus {
+  ok: boolean;
+  available: boolean;
+  current_commit: string | null;
+  current_commit_full: string | null;
+  latest_commit: string | null;
+  latest_commit_full: string | null;
+  behind: number;
+  ahead: number;
+  changes: string[];
+  change_count: number;
+  branch: string | null;
+  dirty: boolean;
+  can_apply: boolean;
+  reason: string | null;
+  blocked_reason: string | null;
+  engine_busy: boolean;
+  checked_at: number;
+  cached: boolean;
+  error: string | null;
+}
+
+export interface UpdateApplyResult {
+  ok: boolean;
+  updated: boolean;
+  previous_commit?: string;
+  current_commit?: string;
+  changes?: string[];
+  change_count?: number;
+  message: string;
+}
