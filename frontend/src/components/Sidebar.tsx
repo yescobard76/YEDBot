@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon, IconName } from '../icons';
 import { PageKey } from '../App';
 import { useApp } from '../store';
 import { BASIC_PAGES, ModeSwitch, useUIMode } from '../mode';
+import { ThemeSwitch } from '../theme';
 import { shortcutsForMode } from './ShortcutsHelp';
-import { useI18n } from '../i18n';
+import { LanguageSwitch, useI18n } from '../i18n';
 
 const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'inicio', label: 'Inicio', icon: 'dashboard' },
@@ -17,12 +18,25 @@ const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'consola', label: 'Consola', icon: 'console' },
 ];
 
-export default function Sidebar({ page, onNavigate }: { page: PageKey; onNavigate: (p: PageKey) => void }) {
+export default function Sidebar({
+  page,
+  onNavigate,
+  drawerOpen = false,
+  onCloseDrawer,
+}: {
+  page: PageKey;
+  onNavigate: (p: PageKey) => void;
+  drawerOpen?: boolean;
+  onCloseDrawer?: () => void;
+}) {
   const { snap, wsState } = useApp();
   const { mode } = useUIMode();
   const { t } = useI18n();
   const [version, setVersion] = useState<string | null>(null);
   const running = snap?.status === 'running';
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onCloseDrawer);
+  onCloseRef.current = onCloseDrawer;
 
   useEffect(() => {
     let alive = true;
@@ -38,60 +52,113 @@ export default function Sidebar({ page, onNavigate }: { page: PageKey; onNavigat
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    closeRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current?.();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.querySelector<HTMLElement>('.menu-btn')?.focus();
+    };
+  }, [drawerOpen]);
+
   const items = mode === 'basico' ? NAV.filter((item) => (BASIC_PAGES as readonly string[]).includes(item.key)) : NAV;
   const shortcuts = shortcutsForMode(mode);
   const shortcutFor = (key: PageKey) => shortcuts.find((item) => item.page === key)?.key;
 
   return (
-    <aside className="sidebar" aria-label={t('Barra lateral')}>
-      <div className="brand">
-        <div className="brand-mark" aria-hidden="true">YED</div>
-        <div className="brand-name">{t('Terminal')}</div>
-      </div>
-      <nav className="nav" aria-label={t('Secciones')}>
-        {items.map((item) => {
-          const shortcut = shortcutFor(item.key);
-          const label = t(item.label);
-          return (
-            <div className="nav-item-wrap" key={item.key}>
-              <button
-                type="button"
-                className={`nav-item ${page === item.key ? 'active' : ''}`}
-                onClick={() => onNavigate(item.key)}
-                title={shortcut ? `${label} (${shortcut})` : label}
-                aria-label={label}
-                aria-current={page === item.key ? 'page' : undefined}
-                aria-keyshortcuts={shortcut}
-              >
-                <Icon name={item.icon} size={18} />
-                <span className="nav-label">{label}</span>
-              </button>
-              {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut}</kbd>}
-            </div>
-          );
-        })}
-      </nav>
-      <div className="sidebar-mode">
-        <span className="sidebar-mode-label">{t('Vista')}</span>
-        <ModeSwitch vertical />
-      </div>
-      <div className="sidebar-foot">
-        <span
-          className={`dot ${running ? 'green pulse' : 'red'}`}
-          role="img"
-          aria-label={running ? t('Motor en marcha') : t('Motor detenido')}
-          title={running ? t('Motor en marcha') : t('Motor detenido')}
-        />
-        <span
-          className={`dot ${wsState === 'open' ? 'green' : 'amber'}`}
-          role="img"
-          aria-label={`WebSocket: ${wsState}`}
-          title={`WebSocket: ${wsState}`}
-        />
-        <span className="sidebar-version" title={version ? t('Versión {version}', { version }) : undefined}>
-          {version ? `v${version}` : 'v—'}
-        </span>
-      </div>
-    </aside>
+    <>
+      {drawerOpen && <div className="sidebar-backdrop" aria-hidden="true" onClick={() => onCloseRef.current?.()} />}
+      <aside id="sidebar-nav" className={`sidebar ${drawerOpen ? 'open' : ''}`} aria-label={t('Barra lateral')}>
+        <div className="brand">
+          <div className="brand-id">
+            <div className="brand-mark" aria-hidden="true">YED</div>
+            <div className="brand-name">{t('Terminal')}</div>
+          </div>
+          {drawerOpen && onCloseDrawer && (
+            <button
+              ref={closeRef}
+              type="button"
+              className="btn ghost icon sidebar-close"
+              aria-label={t('Cerrar menú')}
+              onClick={() => onCloseRef.current?.()}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
+        </div>
+        <nav className="nav" aria-label={t('Secciones')}>
+          {items.map((item) => {
+            const shortcut = shortcutFor(item.key);
+            const label = t(item.label);
+            return (
+              <div className="nav-item-wrap" key={item.key}>
+                <button
+                  type="button"
+                  className={`nav-item ${page === item.key ? 'active' : ''}`}
+                  onClick={() => {
+                    onNavigate(item.key);
+                    onCloseRef.current?.();
+                  }}
+                  title={shortcut ? `${label} (${shortcut})` : label}
+                  aria-label={label}
+                  aria-current={page === item.key ? 'page' : undefined}
+                  aria-keyshortcuts={shortcut}
+                >
+                  <Icon name={item.icon} size={18} />
+                  <span className="nav-label">{label}</span>
+                </button>
+                {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut}</kbd>}
+              </div>
+            );
+          })}
+        </nav>
+        <div
+          className="sidebar-mode"
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest('button')) onCloseRef.current?.();
+          }}
+        >
+          <span className="sidebar-mode-label">{t('Vista')}</span>
+          <ModeSwitch vertical />
+        </div>
+        {drawerOpen && (
+          <div className="sidebar-theme">
+            <span className="sidebar-mode-label">{t('Tema')}</span>
+            <ThemeSwitch showLabels />
+          </div>
+        )}
+        {drawerOpen && (
+          <div className="sidebar-theme">
+            <span className="sidebar-mode-label">{t('Idioma de la interfaz')}</span>
+            <LanguageSwitch showLabels />
+          </div>
+        )}
+        <div className="sidebar-foot">
+          <span
+            className={`dot ${running ? 'green pulse' : 'red'}`}
+            role="img"
+            aria-label={running ? t('Motor en marcha') : t('Motor detenido')}
+            title={running ? t('Motor en marcha') : t('Motor detenido')}
+          />
+          <span
+            className={`dot ${wsState === 'open' ? 'green' : 'amber'}`}
+            role="img"
+            aria-label={`WebSocket: ${wsState}`}
+            title={`WebSocket: ${wsState}`}
+          />
+          <span className="sidebar-version" title={version ? t('Versión {version}', { version }) : undefined}>
+            {version ? `v${version}` : 'v—'}
+          </span>
+        </div>
+      </aside>
+    </>
   );
 }

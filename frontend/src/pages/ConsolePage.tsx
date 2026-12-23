@@ -89,20 +89,18 @@ export default function ConsolePage() {
               <button type="button" className={`seg-btn ${filter === 'alerts' ? 'active' : ''}`} aria-pressed={filter === 'alerts'} onClick={() => setFilter('alerts')}>{t('Alertas ({count})', { count: counts.alerts })}</button>
               <button type="button" className={`seg-btn ${filter === 'errors' ? 'active' : ''}`} aria-pressed={filter === 'errors'} onClick={() => setFilter('errors')}>{t('Errores ({count})', { count: counts.errors })}</button>
             </div>
-            <div className="hstack">
+            <div className="hstack console-filters">
               <input
-                className="input"
+                className="input console-search"
                 type="search"
                 aria-label={t('Buscar eventos')}
                 placeholder={t('Buscar en mensajes…')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                style={{ width: 200 }}
               />
               <select
-                className="select"
+                className="select console-category"
                 aria-label={t('Categoría')}
-                style={{ width: 160 }}
                 value={onlyCategory}
                 onChange={(e) => setOnlyCategory(e.target.value)}
               >
@@ -115,24 +113,26 @@ export default function ConsolePage() {
           </div>
           <div className="console-feed">
             {filtered.length ? (
-              <table className="table">
-                <thead>
-                  <tr><th>{t('Hora')}</th><th>{t('Nivel')}</th><th>{t('Categoría')}</th><th>{t('Mensaje')}</th></tr>
-                </thead>
-                <tbody>
-                  {filtered.map((e) => {
-                    const level = displayLevel(e);
-                    return (
-                      <tr key={e.id}>
-                        <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
-                        <td><span className={`event-level ${level}`}>● {level}</span></td>
-                        <td className="muted">{t(CATEGORY_LABEL[e.category] || e.category)}</td>
-                        <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr><th>{t('Hora')}</th><th>{t('Nivel')}</th><th>{t('Categoría')}</th><th>{t('Mensaje')}</th></tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((e) => {
+                      const level = displayLevel(e);
+                      return (
+                        <tr key={e.id}>
+                          <td className="mono" title={dateTimeET(Math.floor(e.ts / 1000))}>{timeET(Math.floor(e.ts / 1000))}</td>
+                          <td><span className={`event-level ${level}`}>● {level}</span></td>
+                          <td className="muted">{t(CATEGORY_LABEL[e.category] || e.category)}</td>
+                          <td className="event-message" title={e.message} style={{ color: level === 'ERROR' ? 'var(--red-text)' : undefined }}>{e.message}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <Empty
                 title={t('Sin eventos para este filtro')}

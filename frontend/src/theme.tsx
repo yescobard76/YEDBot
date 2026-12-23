@@ -107,7 +107,7 @@ export function ThemeSwitch({ showLabels = false }: { showLabels?: boolean }) {
           type="button"
           className={theme === option.value ? 'active' : ''}
           aria-pressed={theme === option.value}
-          aria-label={t(option.title)}
+          aria-label={showLabels ? `${t(option.label)} · ${t(option.title)}` : t(option.title)}
           title={t(option.title)}
           onClick={() => setTheme(option.value)}
         >

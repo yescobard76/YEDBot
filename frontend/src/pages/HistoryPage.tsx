@@ -233,42 +233,39 @@ export default function HistoryPage() {
         <div className="chart-toolbar">
           <div className="chart-toolbar-left">
             <select
-              className="select"
+              className="select filter-period"
               aria-label={t('Periodo')}
               value={period}
               onChange={(e) => {
                 setPeriod(e.target.value);
                 setPage(0);
               }}
-              style={{ width: 160 }}
             >
               {PERIODS.map((p) => (
                 <option key={p.value} value={p.value}>{t(p.label)}</option>
               ))}
             </select>
             <select
-              className="select"
+              className="select filter-direction"
               aria-label={t('Dirección')}
               value={direction}
               onChange={(e) => {
                 setDirection(e.target.value);
                 setPage(0);
               }}
-              style={{ width: 140 }}
             >
               <option value="all">{t('Todas')}</option>
               <option value="long">{t('Largas')}</option>
               <option value="short">{t('Cortas')}</option>
             </select>
             <select
-              className="select"
+              className="select filter-result"
               aria-label={t('Resultado')}
               value={result}
               onChange={(e) => {
                 setResult(e.target.value);
                 setPage(0);
               }}
-              style={{ width: 130 }}
             >
               <option value="all">{t('Todos')}</option>
               <option value="win">{t('Ganadoras')}</option>
@@ -276,14 +273,13 @@ export default function HistoryPage() {
               <option value="be">Breakeven</option>
             </select>
             <select
-              className="select"
+              className="select filter-signal"
               aria-label={t('Tipo de señal')}
               value={signal}
               onChange={(e) => {
                 setSignal(e.target.value);
                 setPage(0);
               }}
-              style={{ width: 180 }}
             >
               <option value="all">{t('Todas las señales')}</option>
               {SIGNALS.filter((s) => s !== 'all').map((s) => (

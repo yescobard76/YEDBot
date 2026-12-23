@@ -99,4 +99,52 @@ describe('Sidebar', () => {
     expect(await screen.findByText('v—')).toBeInTheDocument();
     expect(screen.queryByText('v1.1')).not.toBeInTheDocument();
   });
+
+  it('shows the drawer controls and closes from the close button', () => {
+    const onClose = vi.fn();
+    render(
+      <UIModeProvider>
+        <Sidebar page="inicio" onNavigate={vi.fn()} drawerOpen onCloseDrawer={onClose} />
+      </UIModeProvider>,
+    );
+
+    expect(document.querySelector('.sidebar')).toHaveClass('open');
+    const close = screen.getByRole('button', { name: 'Cerrar menú' });
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the drawer when navigating, clicking the backdrop or pressing Escape', () => {
+    const onNavigate = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <UIModeProvider>
+        <Sidebar page="inicio" onNavigate={onNavigate} drawerOpen onCloseDrawer={onClose} />
+      </UIModeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Inicio' }));
+    expect(onNavigate).toHaveBeenCalledWith('inicio');
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const backdrop = document.querySelector('.sidebar-backdrop');
+    expect(backdrop).not.toBeNull();
+    fireEvent.click(backdrop as Element);
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('offers the theme switch inside the open drawer', () => {
+    render(
+      <UIModeProvider>
+        <Sidebar page="inicio" onNavigate={vi.fn()} drawerOpen onCloseDrawer={vi.fn()} />
+      </UIModeProvider>,
+    );
+
+    expect(screen.getByRole('group', { name: 'Tema de la interfaz' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tema claro/ })).toBeInTheDocument();
+  });
 });
