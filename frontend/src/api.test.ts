@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, wsUrl } from './api';
+import { setAuth } from './auth';
 
 function jsonResponse(body: unknown, ok = true, status = 200) {
   return {
@@ -114,5 +115,57 @@ describe('api client', () => {
     expect(fetchMock).toHaveBeenLastCalledWith('/api/journal/weekly', {
       headers: { 'Content-Type': 'application/json' },
     });
+  });
+});
+
+describe('api auth', () => {
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the bearer token when auth is stored', async () => {
+    setAuth({ kind: 'token', token: 'tok' });
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'running' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.status();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/status', {
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+    });
+  });
+
+  it('sends basic auth when auth is stored', async () => {
+    setAuth({ kind: 'basic', user: 'yoanis', password: 'pw' });
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'running' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.status();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/status', {
+      headers: { 'Content-Type': 'application/json', Authorization: 'Basic eW9hbmlzOnB3' },
+    });
+  });
+
+  it('throws AuthError on 401', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ detail: 'Authentication required' }, false, 401)),
+    );
+
+    await expect(api.status()).rejects.toMatchObject({
+      name: 'AuthError',
+      status: 401,
+      message: 'Authentication required',
+    });
+  });
+
+  it('adds auth to the websocket url', () => {
+    setAuth({ kind: 'token', token: 'a b' });
+    expect(wsUrl()).toBe('ws://localhost:3000/api/ws?token=a%20b');
+
+    setAuth({ kind: 'basic', user: 'yoanis', password: 'pw' });
+    expect(wsUrl()).toBe('ws://localhost:3000/api/ws?auth=eW9hbmlzOnB3');
   });
 });

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, wsUrl } from './api';
+import { Auth, getAuth, setAuth } from './auth';
 import { EventItem, OHLC, Snapshot } from './types';
 
 interface Toast {
@@ -18,6 +19,10 @@ interface AppState {
   act: (fn: () => Promise<any>, success?: string) => Promise<boolean>;
   toast: Toast | null;
   dismissToast: () => void;
+  auth: Auth | null;
+  authRequired: boolean;
+  login: (auth: Auth) => Promise<boolean>;
+  logout: () => void;
 }
 
 const Ctx = createContext<AppState>({
@@ -30,6 +35,10 @@ const Ctx = createContext<AppState>({
   act: async () => false,
   toast: null,
   dismissToast: () => {},
+  auth: null,
+  authRequired: false,
+  login: async () => false,
+  logout: () => {},
 });
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -39,6 +48,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [wsState, setWsState] = useState<'connecting' | 'open' | 'closed'>('connecting');
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [auth, setAuthState] = useState<Auth | null>(() => getAuth());
+  const [authRequired, setAuthRequired] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   const mergeEvents = useCallback((incoming: EventItem[]) => {
@@ -57,11 +68,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       mergeEvents(data.events || []);
       setError(null);
     } catch (e: any) {
+      if (e?.status === 401) {
+        setAuthRequired(true);
+        return;
+      }
       setError(e?.message || 'No se pudo contactar con el motor');
     }
   }, [mergeEvents]);
 
   useEffect(() => {
+    if (authRequired) return;
     refresh();
     let socket: WebSocket | null = null;
     let retry: number | null = null;
@@ -112,7 +128,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (poll) window.clearInterval(poll);
       socket?.close();
     };
-  }, [refresh, mergeEvents]);
+  }, [refresh, mergeEvents, authRequired]);
 
   const sessionDate = snap?.session.date;
   useEffect(() => {
@@ -163,6 +179,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [refresh, showToast],
   );
 
+  const login = useCallback(
+    async (next: Auth) => {
+      setAuth(next);
+      setAuthState(next);
+      try {
+        const data = (await api.status()) as Snapshot;
+        setSnap(data);
+        mergeEvents(data.events || []);
+        setError(null);
+        setAuthRequired(false);
+        return true;
+      } catch {
+        setAuth(null);
+        setAuthState(null);
+        return false;
+      }
+    },
+    [mergeEvents],
+  );
+
+  const logout = useCallback(() => {
+    setAuth(null);
+    setAuthState(null);
+    setSnap(null);
+    setChartHistory([]);
+    setEvents([]);
+    setError(null);
+    setAuthRequired(true);
+  }, []);
+
   return (
     <Ctx.Provider
       value={{
@@ -175,6 +221,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         act,
         toast,
         dismissToast,
+        auth,
+        authRequired,
+        login,
+        logout,
       }}
     >
       {children}

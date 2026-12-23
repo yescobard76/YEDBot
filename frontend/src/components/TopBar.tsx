@@ -17,7 +17,7 @@ function FeedBadge({ data }: { data: any }) {
 }
 
 export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
-  const { snap, act, refresh, wsState } = useApp();
+  const { snap, act, refresh, wsState, auth, logout } = useApp();
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -86,6 +86,11 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           >
             <Icon name="help" size={14} />
           </button>
+          {auth && logout && (
+            <button type="button" className="btn sm ghost" title="Cerrar sesión" onClick={logout}>
+              Salir
+            </button>
+          )}
           <span
             className={`dot ${wsState === 'open' ? 'green' : wsState === 'connecting' ? 'amber' : 'red'}`}
             style={{ marginLeft: 2 }}

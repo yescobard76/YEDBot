@@ -1,3 +1,4 @@
+import { authHeader, basicEncode, getAuth } from './auth';
 import type {
   BacktestResult,
   JournalUpdate,
@@ -10,10 +11,22 @@ import type {
 
 const BASE = '/api';
 
+export class AuthError extends Error {
+  status = 401;
+
+  constructor(message = 'Authentication required') {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const auth = getAuth();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (auth) headers.Authorization = authHeader(auth);
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { ...headers, ...((options?.headers as Record<string, string>) || {}) },
   });
   if (!res.ok) {
     let message = `Error ${res.status}`;
@@ -23,7 +36,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       /* respuesta no JSON */
     }
-    throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
+    const text = typeof message === 'string' ? message : JSON.stringify(message);
+    if (res.status === 401) throw new AuthError(text);
+    throw new Error(text);
   }
   return (await res.json()) as T;
 }
@@ -102,5 +117,9 @@ export const api = {
 
 export function wsUrl(): string {
   const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  return `${proto}://${window.location.host}/api/ws`;
+  const base = `${proto}://${window.location.host}/api/ws`;
+  const auth = getAuth();
+  if (!auth) return base;
+  if (auth.kind === 'token') return `${base}?token=${encodeURIComponent(auth.token)}`;
+  return `${base}?auth=${encodeURIComponent(basicEncode(`${auth.user}:${auth.password}`))}`;
 }

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import csv
 import io
 import json
 import os
+import secrets
 import shutil
 import sqlite3
 import time
@@ -15,7 +18,18 @@ from pathlib import Path
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+    WebSocketException,
+    status as http_status,
+)
+from fastapi.requests import HTTPConnection
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -31,7 +45,7 @@ from .backtest import (
     run_presets,
     run_variants,
 )
-from .config import BASE_DIR, Settings
+from .config import BASE_DIR, AuthConfig, Settings, load_auth_config
 from .db import IdempotencyConflict
 from .experiments import (
     ExperimentLedger,
@@ -65,7 +79,66 @@ from .schemas import (
 from .timeutil import et_date_str, local_dt
 from .validation import ValidationReportError, load_forward_validation
 
-router = APIRouter()
+def _unauthorized() -> HTTPException:
+    cfg = load_auth_config()
+    challenge = 'Basic realm="YEDBot"' if cfg.basic_enabled else "Bearer"
+    return HTTPException(
+        status_code=401,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": challenge},
+    )
+
+
+def _basic_ok(header: str, cfg: AuthConfig) -> bool:
+    scheme, _, value = header.partition(" ")
+    if scheme.lower() != "basic" or not value.strip():
+        return False
+    try:
+        decoded = base64.b64decode(value.strip(), validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return False
+    user, sep, password = decoded.partition(":")
+    if not sep:
+        return False
+    return secrets.compare_digest(
+        user.encode("utf-8"), cfg.user.encode("utf-8")
+    ) and secrets.compare_digest(password.encode("utf-8"), cfg.password.encode("utf-8"))
+
+
+def _token_ok(candidate: str, cfg: AuthConfig) -> bool:
+    return secrets.compare_digest(candidate.encode("utf-8"), cfg.token.encode("utf-8"))
+
+
+def _authorized(connection: HTTPConnection) -> bool:
+    cfg = load_auth_config()
+    if not cfg.enabled:
+        return True
+    authorization = connection.headers.get("authorization", "")
+    if cfg.token_enabled:
+        scheme, _, value = authorization.partition(" ")
+        if scheme.lower() == "bearer" and value.strip() and _token_ok(value.strip(), cfg):
+            return True
+        token = connection.query_params.get("token", "")
+        if token and _token_ok(token, cfg):
+            return True
+    if cfg.basic_enabled:
+        if authorization and _basic_ok(authorization, cfg):
+            return True
+        auth = connection.query_params.get("auth", "")
+        if auth and _basic_ok(f"Basic {auth}", cfg):
+            return True
+    return False
+
+
+def require_auth(connection: HTTPConnection) -> None:
+    if _authorized(connection):
+        return
+    if isinstance(connection, WebSocket):
+        raise WebSocketException(code=http_status.WS_1008_POLICY_VIOLATION)
+    raise _unauthorized()
+
+
+router = APIRouter(dependencies=[Depends(require_auth)])
 ET = ZoneInfo("America/New_York")
 
 DEFAULT_COMPARE_METRICS = ("net_profit", "profit_factor", "max_drawdown_pct", "avg_r")
