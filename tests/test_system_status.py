@@ -314,3 +314,52 @@ def test_local_commit_reads_git_without_network(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(update, "_run_git", lambda *args, **kwargs: (1, "", "error"))
     assert update.local_commit(repo) is None
     assert update.local_commit(tmp_path / "no-repo") is None
+
+
+def test_local_commit_reads_head_file_without_git(tmp_path, monkeypatch) -> None:
+    repo = tmp_path / "repo"
+    (repo / ".git" / "refs" / "heads").mkdir(parents=True)
+    (repo / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (repo / ".git" / "refs" / "heads" / "main").write_text(
+        "0123456789abcdef0123456789abcdef01234567\n", encoding="utf-8"
+    )
+    calls = []
+    monkeypatch.setattr(
+        update,
+        "_run_git",
+        lambda *args, **kwargs: calls.append(args) or (1, "", "error"),
+    )
+
+    assert update.local_commit(repo) == "0123456"
+    assert calls == []
+
+
+def test_local_commit_reads_detached_head(tmp_path, monkeypatch) -> None:
+    repo = tmp_path / "repo"
+    (repo / ".git").mkdir(parents=True)
+    (repo / ".git" / "HEAD").write_text(
+        "abcdef0123456789abcdef0123456789abcdef01\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(update, "_run_git", lambda *args, **kwargs: (1, "", "error"))
+
+    assert update.local_commit(repo) == "abcdef0"
+
+
+def test_local_commit_reads_worktree_packed_refs(tmp_path, monkeypatch) -> None:
+    common = tmp_path / "common"
+    (common / "refs" / "heads").mkdir(parents=True)
+    (common / "packed-refs").write_text(
+        "# pack-refs with: peeled fully-peeled sorted\n"
+        "fedcba9876543210fedcba9876543210fedcba98 refs/heads/main\n",
+        encoding="utf-8",
+    )
+    worktree_git = common / "worktrees" / "wt"
+    worktree_git.mkdir(parents=True)
+    (worktree_git / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (worktree_git / "commondir").write_text("../..\n", encoding="utf-8")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".git").write_text(f"gitdir: {worktree_git}\n", encoding="utf-8")
+    monkeypatch.setattr(update, "_run_git", lambda *args, **kwargs: (1, "", "error"))
+
+    assert update.local_commit(repo) == "fedcba9"

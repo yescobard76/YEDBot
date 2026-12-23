@@ -26,6 +26,7 @@ from .execution import ExecutionEngine
 from .experiments import ExperimentError, assert_parity, identity_from_feed
 from .market.feed import MarketFeed, build_feed
 from .models import Bar, Position
+from .montecarlo import session_r_series
 from .risk import RiskManager
 from .stats import compute_stats, historical_series
 from .strategy.strategy import PHASE_ORDER, Assess, ORBStrategy
@@ -100,7 +101,10 @@ class TradingEngine:
         self.day_realized = 0.0
         self.trades_today = 0
         self.consecutive_losses = 0
-        self._stats_cache: tuple[int, dict] = (0, {})
+        self._stats_cache: dict[tuple[int, float, str], dict] = {}
+        self._montecarlo_cache: dict[tuple[int, str], tuple[list[list[float]], int]] = {}
+        self._historical_cache: dict[tuple[int, float, float, float, int], dict] = {}
+        self._paper_cache: dict[tuple[int, str, float], dict] = {}
         self.started_at = int(time.time())
         self.config_sha256 = self._config_file_sha256()
         self._prop_closed_day: str | None = None
@@ -574,7 +578,7 @@ class TradingEngine:
             self.trades_today += 1
             self.consecutive_losses = self.consecutive_losses + 1 if trade.pnl < 0 else 0
             self.store.insert_equity(trade.exit_ts, round(self.equity, 2), trade.mode)
-            self._stats_cache = (0, {})
+            self._stats_cache.clear()
             if self.execution.position is None:
                 self._entry_phases = []
                 self._entry_signal_id = None
@@ -1062,7 +1066,10 @@ class TradingEngine:
         self._persisted.clear()
         self._traded_signals.clear()
         self._rejected.clear()
-        self._stats_cache = (0, {})
+        self._stats_cache.clear()
+        self._montecarlo_cache.clear()
+        self._historical_cache.clear()
+        self._paper_cache.clear()
         self._restored_day = None
         self._has_run = False
         self._entry_phases = []
@@ -1382,11 +1389,33 @@ class TradingEngine:
         }
 
     def stats(self) -> dict:
-        trades = self.store.all_closed_trades()
-        cached_count, cached = self._stats_cache
-        if cached_count != len(trades) or not cached:
-            cached = compute_stats(trades, self.settings.risk.initial_capital)
-            self._stats_cache = (len(trades), cached)
+        return self.stats_for_filters({}, "all")
+
+    def stats_for_filters(self, filters: dict[str, Any], cache_key: str) -> dict:
+        """Estadísticas cacheadas por versión de datos, capital y filtro."""
+        capital = self.settings.risk.initial_capital
+        key = (self.store.trades_version(), capital, cache_key)
+        cached = self._stats_cache.get(key)
+        if cached is None:
+            trades = self.store.stats_trades(filters)
+            cached = compute_stats(trades, capital)
+            if len(self._stats_cache) >= 16:
+                self._stats_cache.clear()
+            self._stats_cache[key] = cached
+        return cached
+
+    def montecarlo_sessions(
+        self, filters: dict[str, Any], cache_key: str
+    ) -> tuple[list[list[float]], int]:
+        """Series de R por sesión cacheadas por versión de datos y filtro."""
+        key = (self.store.trades_version(), cache_key)
+        cached = self._montecarlo_cache.get(key)
+        if cached is None:
+            rows = self.store.montecarlo_trades(filters)
+            cached = (session_r_series(rows), len(rows))
+            if len(self._montecarlo_cache) >= 8:
+                self._montecarlo_cache.clear()
+            self._montecarlo_cache[key] = cached
         return cached
 
     @staticmethod
@@ -1404,20 +1433,38 @@ class TradingEngine:
         tienen ese hash y nunca se suman a esta tarjeta.
         """
         sha = self.config_sha256
-        current = (
-            [
-                trade
-                for trade in self.store.all_closed_trades("paper")
-                if (trade.get("meta") or {}).get("config_sha256") == sha
-            ]
-            if sha
-            else []
+        capital = self.settings.risk.initial_capital
+        key = (self.store.trades_version(), sha or "", capital)
+        cached = self._paper_cache.get(key)
+        if cached is None:
+            current = self.store.paper_trades_for_config(sha) if sha else []
+            cached = {
+                "config_sha256": sha,
+                "trades": len(current),
+                "stats": compute_stats(current, capital),
+            }
+            if len(self._paper_cache) >= 8:
+                self._paper_cache.clear()
+            self._paper_cache[key] = cached
+        return cached
+
+    def historical_series_data(self) -> dict[str, Any]:
+        """Serie histórica cacheada por versión de datos y costes de ejecución."""
+        execution = self.settings.execution
+        key = (
+            self.store.trades_version(),
+            float(execution.tick_size),
+            float(execution.tick_value),
+            float(execution.point_value),
+            int(execution.slippage_ticks),
         )
-        return {
-            "config_sha256": sha,
-            "trades": len(current),
-            "stats": compute_stats(current, self.settings.risk.initial_capital),
-        }
+        cached = self._historical_cache.get(key)
+        if cached is None:
+            cached = historical_series(self.store.historical_trades(), self.settings)
+            if len(self._historical_cache) >= 8:
+                self._historical_cache.clear()
+            self._historical_cache[key] = cached
+        return cached
 
     def _blocked_reason(self) -> str | None:
         if self.risk.emergency:
@@ -1578,9 +1625,7 @@ class TradingEngine:
                 "initial_capital": self.settings.risk.initial_capital,
             },
             "stats": stats,
-            "historical_series": historical_series(
-                self.store.all_closed_trades(), self.settings
-            ),
+            "historical_series": self.historical_series_data(),
             "config_sha256": self.config_sha256,
             "config_broken": self.config_broken,
             "paper_current": self.paper_current(),

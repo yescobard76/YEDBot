@@ -33,6 +33,21 @@ V2_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "db" / "v2_real_yedb
 V2_TABLES = {"schema_migrations", "backtest_runs", "backtest_results"}
 BASE_TABLES = ("trades", "events", "equity", "kv", "backtests")
 V3_COLUMNS = {"idempotency_key", "idempotency_fingerprint"}
+V7_INDEXES = {
+    "trades": {
+        "idx_trades_mode_exit",
+        "idx_trades_direction_exit",
+        "idx_trades_signal_type_exit",
+        "idx_trades_symbol_exit",
+        "idx_trades_signal_direction_exit",
+        "idx_trades_pnl",
+    },
+    "events": {"idx_events_level_id"},
+    "backtest_runs": {
+        "idx_backtest_runs_kind_created",
+        "idx_backtest_runs_created_id",
+    },
+}
 
 
 def _rows(conn: sqlite3.Connection, table: str) -> list[dict]:
@@ -49,6 +64,10 @@ def _tables(conn: sqlite3.Connection) -> set[str]:
         row[0]
         for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
     }
+
+
+def _index_names(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f"PRAGMA index_list({table})")}
 
 
 def _unique_columns(conn: sqlite3.Connection, table: str) -> set[tuple[str, ...]]:
@@ -155,6 +174,8 @@ def test_migrates_v1_database_with_backtests(tmp_path: Path) -> None:
         assert store._conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[
             0
         ] >= 1
+        for table, expected in V7_INDEXES.items():
+            assert expected <= _index_names(store._conn, table), table
 
         # Los lectores actuales siguen devolviendo el payload completo legacy;
         # el bloque plano del ledger siempre está presente y es null sin outbox.
@@ -206,7 +227,7 @@ def test_migration_creates_pre_migration_backup(tmp_path: Path) -> None:
     finally:
         store.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v6-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v7-*.db"))
     assert len(backups) == 1, backups
 
     with closing(sqlite3.connect(backups[0])) as backup:
@@ -269,7 +290,9 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
 
         assert [row[0] for row in store._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5, 6]
+        )] == [1, 2, 3, 4, 5, 6, 7]
+        for table, expected in V7_INDEXES.items():
+            assert expected <= _index_names(store._conn, table), table
         assert "backtest_ledger_outbox" in _tables(store._conn)
         assert {"ledger_event_id", "ledger_event_sha256"} <= _columns(
             store._conn, "backtest_ledger_outbox"
@@ -319,7 +342,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
     finally:
         store.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v6-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v7-*.db"))
     assert len(backups) == 1, backups
     with closing(sqlite3.connect(backups[0])) as backup:
         assert _tables(backup) >= V2_TABLES
@@ -371,9 +394,95 @@ def test_migrates_v4_outbox_to_v5_preserving_the_existing_row(tmp_path: Path) ->
         assert row["ledger_event_sha256"] is None
         assert [item[0] for item in store._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5, 6]
+        )] == [1, 2, 3, 4, 5, 6, 7]
     finally:
         store.close()
+
+
+def test_migrates_v6_database_adds_read_indexes(tmp_path: Path) -> None:
+    db_path = tmp_path / "v6.db"
+    store = Store(db_path)
+    try:
+        store.insert_trade(
+            {
+                "id": "v6-trade",
+                "mode": "paper",
+                "signal_id": "sig-v6",
+                "symbol": "MNQ",
+                "direction": "long",
+                "qty": 1,
+                "entry_ts": 1_700_000_000,
+                "entry_price": 20_000.0,
+                "exit_ts": 1_700_000_600,
+                "exit_price": 20_050.0,
+                "stop": 19_980.0,
+                "target": 20_100.0,
+                "pnl": 100.0,
+                "gross_pnl": 101.24,
+                "fees": 1.24,
+                "r_multiple": 1.0,
+                "risk_amount": 100.0,
+                "signal_type": "ORB",
+                "entry_reason": "v6",
+                "exit_reason": "take_profit",
+                "duration_sec": 600,
+                "meta": {"config_sha256": "a" * 64},
+            }
+        )
+        store.insert_event("INFO", "system", "evento v6")
+        store.save_backtest(
+            {
+                "id": "v6-backtest",
+                "created_ts": 1_700_000_000_000,
+                "label": "Backtest v6",
+                "data_source": "csv",
+                "metrics": {
+                    "trades": 1,
+                    "net_profit": 100.0,
+                    "max_drawdown_pct": 1.0,
+                },
+                "trades": [],
+                "equity": [],
+            },
+            kind="single",
+            label="Backtest v6",
+        )
+        for names in V7_INDEXES.values():
+            for name in names:
+                store._conn.execute(f"DROP INDEX {name}")
+        store._conn.execute("DELETE FROM schema_migrations WHERE version = 7")
+        store._conn.commit()
+        before = {
+            table: _rows(store._conn, table)
+            for table in ("trades", "events", "backtest_runs", "backtest_results")
+        }
+    finally:
+        store.close()
+
+    migrated = Store(db_path)
+    try:
+        assert [row[0] for row in migrated._conn.execute(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        )] == [1, 2, 3, 4, 5, 6, 7]
+        for table, expected in V7_INDEXES.items():
+            assert expected <= _index_names(migrated._conn, table), table
+        for table, rows in before.items():
+            assert _rows(migrated._conn, table) == rows, table
+        plan = " ".join(
+            str(row[3])
+            for row in migrated._conn.execute(
+                "EXPLAIN QUERY PLAN SELECT id FROM trades "
+                "WHERE signal_type = ? AND direction = ? "
+                "ORDER BY exit_ts DESC LIMIT 10",
+                ("ORB", "long"),
+            )
+        )
+        assert "idx_trades_signal_direction_exit" in plan
+    finally:
+        migrated.close()
+
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v7-*.db"))
+    assert len(backups) == 1, backups
 
 
 def test_migration_rolls_back_on_invalid_legacy_json(tmp_path: Path) -> None:

@@ -65,7 +65,6 @@ from .montecarlo import (
     DEFAULT_BLOCK_SESSIONS,
     DEFAULT_HORIZON_SESSIONS,
     DEFAULT_SIMULATIONS,
-    session_r_series,
     simulate,
 )
 from .schemas import (
@@ -1465,9 +1464,8 @@ async def weekly_review(request: Request, week_of: str | None = None) -> dict:
         hour=0, minute=0, second=0, microsecond=0
     )
     end = start + timedelta(days=7)
-    rows = engine.store.list_trades(
-        {"date_from": int(start.timestamp()), "date_to": int(end.timestamp()) - 1},
-        limit=100_000,
+    rows = engine.store.stats_trades(
+        {"date_from": int(start.timestamp()), "date_to": int(end.timestamp()) - 1}
     )
     from .stats import compute_stats
 
@@ -1495,10 +1493,9 @@ async def weekly_review(request: Request, week_of: str | None = None) -> dict:
 async def stats(request: Request, period: str | None = None) -> dict:
     engine = _engine(request)
     if period:
-        from .stats import compute_stats
-
-        rows = engine.store.list_trades(_filters(period, None, None, None, None, None), limit=100_000)
-        return compute_stats(rows, engine.settings.risk.initial_capital)
+        filters = _filters(period, None, None, None, None, None)
+        cache_key = f"{period}:{et_date_str(int(time.time()))}"
+        return engine.stats_for_filters(filters, cache_key)
     return engine.stats()
 
 
@@ -1507,12 +1504,12 @@ async def stats_montecarlo(payload: MonteCarloRequest, request: Request) -> dict
     """Simula con bloques de sesiones la probabilidad de tocar pérdida u objetivo."""
     engine = _engine(request)
     if payload.period:
-        rows = engine.store.list_trades(
-            _filters(payload.period, None, None, None, None, None), limit=100_000
-        )
+        filters = _filters(payload.period, None, None, None, None, None)
+        cache_key = f"{payload.period}:{et_date_str(int(time.time()))}"
     else:
-        rows = engine.store.all_closed_trades()
-    sessions = session_r_series(rows)
+        filters = {}
+        cache_key = "all"
+    sessions, trade_count = engine.montecarlo_sessions(filters, cache_key)
     if len(sessions) < MIN_MONTE_CARLO_SESSIONS:
         raise HTTPException(
             status_code=400,
@@ -1532,7 +1529,7 @@ async def stats_montecarlo(payload: MonteCarloRequest, request: Request) -> dict
         block_sessions=payload.block_sessions,
         trailing=payload.trailing,
     )
-    return {**result.as_dict(), "sessions": len(sessions), "trades": len(rows)}
+    return {**result.as_dict(), "sessions": len(sessions), "trades": trade_count}
 
 
 def _archive_reset_database(store: Any) -> str:
