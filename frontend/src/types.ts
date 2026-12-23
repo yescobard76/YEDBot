@@ -436,6 +436,7 @@ export interface Snapshot {
   config: Record<string, unknown>;
   settings: Record<string, any>;
   config_sha256: string | null;
+  config_broken?: { error: string; backup: string | null } | null;
   paper_current: {
     config_sha256: string | null;
     trades: number;

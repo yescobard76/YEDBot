@@ -620,6 +620,7 @@ class Snapshot(BaseModel):
     config: dict[str, Any]
     settings: dict[str, Any]
     config_sha256: str | None
+    config_broken: dict[str, Any] | None = None
     paper_current: PaperCurrent
 
 

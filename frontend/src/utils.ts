@@ -220,6 +220,7 @@ export function exitReasonLabel(reason: string): string {
     take_profit: 'Take Profit',
     stop_loss: 'Stop Loss',
     session_close: 'Cierre de sesión',
+    feed_change: 'Cambio de datos',
     manual: 'Cierre manual',
     emergency: 'Emergencia',
     daily_loss_limit: 'Límite de pérdida diaria',

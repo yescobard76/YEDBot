@@ -14,11 +14,12 @@ import traceback
 import uuid
 from collections import deque
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from . import notify
 from .broker import BracketOrder, Broker, Position as BrokerPosition, ReconcileReport
-from .config import CONFIG_PATH, Settings, apply_settings, save_settings
+from .config import BASE_DIR, CONFIG_PATH, Settings, apply_settings, save_settings
 from .db import Store
 from .execution import ExecutionEngine
 from .experiments import ExperimentError, assert_parity, identity_from_feed
@@ -31,21 +32,30 @@ from .timeutil import et_date, et_date_str, et_hm, et_minutes, hm_to_minutes, lo
 
 RECENT_TRADE_LIMIT = 200
 CHART_HISTORY_LIMIT = 6000
+BROADCAST_MIN_INTERVAL = 0.1
+PERSIST_MIN_INTERVAL = 1.0
 
 
 class TradingEngine:
-    def __init__(self, store: Store, settings: Settings) -> None:
+    def __init__(
+        self,
+        store: Store,
+        settings: Settings,
+        config_broken: dict[str, str | None] | None = None,
+    ) -> None:
         self.store = store
         self.settings = settings
+        self.config_broken = config_broken
         # La equity debe existir antes de ExecutionEngine: equity_source la lee.
         self.equity = settings.risk.initial_capital
         self.day_start_equity = self.equity
         self.events: deque[dict] = deque(maxlen=400)
         self._subs: set[asyncio.Queue] = set()
-        self.risk = RiskManager(settings)
-        self.strategy = ORBStrategy(settings)
+        self.settings = self._disable_missing_news(settings)
+        self.risk = RiskManager(self.settings)
+        self.strategy = ORBStrategy(self.settings)
         self.execution = ExecutionEngine(
-            settings,
+            self.settings,
             self._emit,
             mode="paper",
             # M2: equity de la cuenta (restaurada de la DB), no la de la sesión.
@@ -92,15 +102,52 @@ class TradingEngine:
         self.started_at = int(time.time())
         self.config_sha256 = self._config_file_sha256()
         self._prop_closed_day: str | None = None
+        self._last_broadcast = 0.0
+        self._broadcast_force = True
+        self._last_persist = 0.0
+        self._persist_signature: tuple | None = None
         self._restore()
         for ev in reversed(self.store.list_events(limit=60)):
             self.events.append(ev)
+        if self.config_broken:
+            detail = " ".join(
+                str(self.config_broken.get("error") or "archivo inválido").split()
+            )[:200]
+            backup = self.config_broken.get("backup")
+            suffix = f" Se guardó una copia en {backup}." if backup else ""
+            self._emit(
+                "ERROR",
+                "config",
+                f"Configuración inválida ({detail}). Se usaron los valores de fábrica.{suffix}",
+            )
         # El servicio arranca con el motor detenido. El kv puede conservar el
         # `running` de la ejecución anterior; persistir aquí deja el estado
         # coherente desde el arranque, antes de que la UI consulte el perfil.
         self._persist_state()
 
     # ------------------------------------------------------------------- setup
+    def _disable_missing_news(self, settings: Settings) -> Settings:
+        """Sin calendario de noticias el motor arranca con el filtro apagado."""
+        news = settings.news
+        if not (news.filter_enabled or news.slippage_extra_ticks > 0):
+            return settings
+        path = Path(news.calendar_path)
+        if not path.is_absolute():
+            path = BASE_DIR / path
+        if path.is_file():
+            return settings
+        updated = settings.model_copy(deep=True)
+        updated.news.filter_enabled = False
+        updated.news.slippage_extra_ticks = 0
+        updated.news.calendar_sha256 = ""
+        self._emit(
+            "WARNING",
+            "config",
+            f"Calendario de noticias no disponible ({path}): filtro de noticias desactivado",
+            {"calendar_path": str(path)},
+        )
+        return updated
+
     def _build_feed(self) -> None:
         try:
             self.feed = build_feed(self.settings)
@@ -231,6 +278,9 @@ class TradingEngine:
             self._emit("ERROR", "config", str(exc))
             return False, str(exc)
         self.status = "running"
+        reset_pacing = getattr(self.feed, "reset_pacing", None)
+        if reset_pacing is not None:
+            reset_pacing()
         self.config_sha256 = self._config_file_sha256()
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._loop(), name="yedbot-engine")
@@ -309,6 +359,9 @@ class TradingEngine:
             # A daily-loss pause still reads bars so a new session can clear
             # the brake and resume automatically.
             if self.status != "running" and not (self.status == "paused" and self.risk.daily_brake):
+                reset_pacing = getattr(self.feed, "reset_pacing", None)
+                if reset_pacing is not None:
+                    reset_pacing()
                 await asyncio.sleep(0.15)
                 continue
             try:
@@ -341,6 +394,10 @@ class TradingEngine:
         self.chart_history.append(bar.as_dict())
 
     def _process(self, tick) -> None:
+        persisted_before = len(self._persisted)
+        session_before = self.session_date
+        status_before = self.status
+        position_before = self.execution.position.id if self.execution.position else None
         nq_bar = tick.bars["NQ"]
         mnq_bar = tick.bars["MNQ"]
         es_bar = tick.bars["ES"]
@@ -365,7 +422,15 @@ class TradingEngine:
             self._evaluate(nq_bar.ts)
 
         self._session_guard(mnq_bar)
-        self._persist_state()
+        position_after = self.execution.position.id if self.execution.position else None
+        changed = (
+            len(self._persisted) != persisted_before
+            or self.session_date != session_before
+            or self.status != status_before
+            or position_after != position_before
+        )
+        self._broadcast_force = changed
+        self._persist_state(force=changed)
         self._broadcast()
 
     def _new_session(self, day, first_bar: Bar) -> None:
@@ -811,9 +876,17 @@ class TradingEngine:
 
     async def update_settings(self, patch: dict, force: bool = False) -> tuple[bool, str]:
         critical = {"strategy", "risk", "execution", "orb", "smt", "mode"}
-        if self.execution.position and critical.intersection(patch.keys()) and not force:
+        feed_patch = patch.get("feed") if isinstance(patch, dict) else None
+        feed_data_change = isinstance(feed_patch, dict) and any(
+            key in feed_patch for key in ("provider", "csv_path", "start_date")
+        )
+        if (
+            self.execution.position
+            and (critical.intersection(patch.keys()) or feed_data_change)
+            and not force
+        ):
             return False, (
-                "Hay una posición abierta. Los cambios de estrategia/riesgo no se aplican "
+                "Hay una posición abierta. Los cambios de estrategia/riesgo/datos no se aplican "
                 "a una operación en curso sin confirmación explícita."
             )
         try:
@@ -841,6 +914,13 @@ class TradingEngine:
         except Exception as exc:  # noqa: BLE001
             return False, f"Configuración inválida: {exc}"
         prop_changed = new.prop != self.settings.prop
+        if candidate is not None and self.execution.position:
+            # El feed nuevo trae otras velas: cerrar al último precio real
+            # antes de soltar los datos viejos, nunca al open del feed nuevo.
+            price = self.last_price or self.execution.position.entry_price
+            ts = self.last_tick_ts or self.execution.position.entry_ts
+            self.execution.close(price, ts, "feed_change")
+            self._persist_new_trades()
         self.settings = new
         self.execution.set_settings(new, new_news)
         self.risk.settings = new
@@ -850,9 +930,8 @@ class TradingEngine:
         self.strategy = new_strategy
         save_settings(new)
         self.config_sha256 = self._config_file_sha256()
+        self.config_broken = None
         if candidate is not None:
-            was_running = self.status == "running"
-            self.status = "paused"
             self.feed = candidate
             self.feed_error = None
             self.nq.clear()
@@ -864,10 +943,9 @@ class TradingEngine:
             self._last_received_wall = 0.0
             self.assess = Assess()
             self._reset_timeline()
-            if was_running:
-                self.status = "running"
             self._emit("INFO", "config", f"Proveedor de datos: {self.feed.label}")
         self._emit("INFO", "config", "Configuración actualizada")
+        self._persist_state()
         self._broadcast()
         return True, "Configuración guardada"
 
@@ -977,7 +1055,46 @@ class TradingEngine:
                     pass
         notify.event(level, category, message)
 
-    def _persist_state(self) -> None:
+    def _state_signature(self) -> tuple:
+        pos = self.execution.position
+        return (
+            self.session_date,
+            round(self.day_realized, 2),
+            self.trades_today,
+            self.consecutive_losses,
+            round(self.day_start_equity, 2),
+            round(self.equity, 2),
+            self.execution.last_exit_ts,
+            pos.id if pos else None,
+            pos.qty if pos else None,
+            pos.entry_price if pos else None,
+            pos.stop if pos else None,
+            pos.target if pos else None,
+            self.status,
+            self.risk.emergency,
+            self.risk.emergency_reason,
+            self.risk.emergency_ts,
+            self.risk.daily_brake,
+            self.risk.daily_brake_reason,
+            self.risk.prop_floor,
+            round(self.risk.prop_peak, 2),
+            round(self.risk.prop_best_day_pnl, 2),
+            self.risk.prop_failed,
+            self.risk.prop_failed_reason,
+            self.risk.prop_day,
+            round(self.risk.prop_last_balance, 2),
+            round(self.risk.prop_day_start_balance, 2),
+        )
+
+    def _persist_state(self, force: bool = True) -> None:
+        signature = self._state_signature()
+        now = time.monotonic()
+        if (
+            not force
+            and signature == self._persist_signature
+            and now - self._last_persist < PERSIST_MIN_INTERVAL
+        ):
+            return
         state = {
             "session_date": self.session_date,
             "day_realized": round(self.day_realized, 2),
@@ -1005,7 +1122,9 @@ class TradingEngine:
         try:
             self.store.set_kv("engine_state", state)
         except Exception:  # noqa: BLE001
-            pass
+            return
+        self._persist_signature = signature
+        self._last_persist = now
 
     # ----------------------------------------------------------------- pub/sub
     def subscribe(self) -> asyncio.Queue:
@@ -1016,9 +1135,16 @@ class TradingEngine:
     def unsubscribe(self, q: asyncio.Queue) -> None:
         self._subs.discard(q)
 
-    def _broadcast(self) -> None:
+    def _broadcast(self, force: bool | None = None) -> None:
+        if force is None:
+            force = self._broadcast_force
+            self._broadcast_force = True
         if not self._subs:
             return
+        now = time.monotonic()
+        if not force and now - self._last_broadcast < BROADCAST_MIN_INTERVAL:
+            return
+        self._last_broadcast = now
         payload = {"type": "snapshot", "data": self.snapshot()}
         for q in list(self._subs):
             try:
@@ -1377,6 +1503,7 @@ class TradingEngine:
                 self.store.all_closed_trades(), self.settings
             ),
             "config_sha256": self.config_sha256,
+            "config_broken": self.config_broken,
             "paper_current": self.paper_current(),
             "day_stats": day_stats,
             "recent_trades": self.store.list_trades(limit=6),
