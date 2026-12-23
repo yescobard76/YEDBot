@@ -15,6 +15,7 @@
 - [DATOS_Y_REINICIO.md](DATOS_Y_REINICIO.md) — persistencia, reset, diagnóstico y dataset Massive.
 - [OPS.md](OPS.md) — health check, watchdog, backup y alertas.
 - [SEGURIDAD.md](SEGURIDAD.md) — login, acceso desde el teléfono y qué protege el servidor.
+- [REMOTE.md](REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale o Cloudflare Tunnel.
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) — protocolo de backtest pre-registrado.
 - [AJUSTES_FRECUENCIA_SL.md](AJUSTES_FRECUENCIA_SL.md) — ajustes de frecuencia y stop loss.
 - [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — hook de auto-push.
