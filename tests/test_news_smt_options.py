@@ -61,6 +61,25 @@ def test_calendar_digest_is_empty_when_news_is_off() -> None:
     assert settings.news.calendar_sha256 == ""
 
 
+def test_load_settings_keeps_config_when_calendar_is_missing(tmp_path, monkeypatch) -> None:
+    import json
+
+    from server.config import load_settings
+
+    config_path = tmp_path / "config.json"
+    payload = Settings().model_dump()
+    payload["news"]["filter_enabled"] = True
+    payload["news"]["calendar_path"] = "missing.csv"
+    config_path.write_text(json.dumps(payload), encoding="utf-8")
+    before = config_path.read_bytes()
+    monkeypatch.setattr("server.config.CONFIG_PATH", config_path)
+    loaded = load_settings()
+    assert loaded.news.filter_enabled is True
+    assert loaded.news.calendar_path == "missing.csv"
+    assert config_path.read_bytes() == before
+    assert not (tmp_path / "config.json.broken").exists()
+
+
 def test_calendar_digest_changes_config_identity(tmp_path) -> None:
     from server.experiments import config_sha256
 
@@ -201,10 +220,13 @@ def test_news_filter_allows_entry_outside_quarantine_window() -> None:
 
 
 def test_news_filter_missing_calendar_fails() -> None:
-    with pytest.raises(ValidationError):
-        Settings(news={"filter_enabled": True, "calendar_path": "missing.csv"})
-    with pytest.raises(ValidationError):
-        Settings(news={"slippage_extra_ticks": 2, "calendar_path": "missing.csv"})
+    settings = Settings(news={"filter_enabled": True, "calendar_path": "missing.csv"})
+    assert settings.news.calendar_sha256 == ""
+    with pytest.raises(FileNotFoundError):
+        ORBStrategy(settings)
+    slippage = Settings(news={"slippage_extra_ticks": 2, "calendar_path": "missing.csv"})
+    with pytest.raises(FileNotFoundError):
+        ExecutionEngine(slippage)
 
 
 def test_news_bar_adds_extra_slippage() -> None:

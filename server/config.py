@@ -346,7 +346,8 @@ class NewsConfig(BaseModel):
         if not path.is_absolute():
             path = BASE_DIR / path
         if not path.is_file():
-            raise ValueError(f"No existe el calendario de noticias: {path}")
+            self.calendar_sha256 = ""
+            return self
         self.calendar_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         return self
 
