@@ -189,7 +189,7 @@ def compute_code_hash(
     roots = list(code_roots) if code_roots else [root / "server", root / "tests"]
     files: list[Path] = []
     for raw_root in roots:
-        base = _resolve(root, raw_root)
+        base = _resolve(root, raw_root).resolve()
         if not base.exists():
             raise FileNotFoundError(f"No existe la raíz de código: {base}")
         files.extend(
@@ -197,14 +197,24 @@ def compute_code_hash(
             for path in base.rglob("*.py")
             if "__pycache__" not in path.parts
         )
-    unique = {path.resolve() for path in files}
+    unique: dict[str, Path] = {}
+    for path in files:
+        if path.is_symlink():
+            path = path.resolve()
+        unique.setdefault(os.path.normcase(str(path)), path)
     if not unique:
         raise ValueError("No hay archivos .py para calcular el hash del código")
-    ordered = sorted(unique, key=lambda path: _display(root, path))
+    relative_by_path: dict[Path, str] = {}
+    for path in unique.values():
+        try:
+            relative_by_path[path] = path.relative_to(root).as_posix()
+        except ValueError:
+            relative_by_path[path] = str(path)
+    ordered = sorted(unique.values(), key=relative_by_path.__getitem__)
     digest = hashlib.sha256()
     digest.update(b"yed-code-tree-v1\0")
     for path in ordered:
-        relative = _display(root, path).encode("utf-8")
+        relative = relative_by_path[path].encode("utf-8")
         data = path.read_bytes()
         digest.update(len(relative).to_bytes(4, "big"))
         digest.update(relative)

@@ -48,14 +48,24 @@ def build_opening_range(bars: list[Bar], cfg: ORBConfig, tick_size: float = 0.25
     day = et_date(bars[-1].ts, cfg.timezone)
     start_ts = timestamp_for(day, cfg.start, cfg.timezone)
     end_ts = timestamp_for(day, cfg.end, cfg.timezone)
-    window = [b for b in bars if start_ts <= b.ts < end_ts]
-    if not window:
+    count = 0
+    high = low = close = 0.0
+    for bar in bars:
+        if start_ts <= bar.ts < end_ts:
+            if count == 0:
+                high = bar.high
+                low = bar.low
+            else:
+                if bar.high > high:
+                    high = bar.high
+                if bar.low < low:
+                    low = bar.low
+            close = bar.close
+            count += 1
+    if count == 0:
         return None
-    high = max(b.high for b in window)
-    low = min(b.low for b in window)
-    close = window[-1].close
     expected_bars = int((end_ts - start_ts) // 60)
-    complete = bars[-1].ts >= end_ts and len(window) == expected_bars
+    complete = bars[-1].ts >= end_ts and count == expected_bars
     # Redondeo al tick del instrumento para que los niveles sean operables.
     high = round(round(high / tick_size) * tick_size, 4)
     low = round(round(low / tick_size) * tick_size, 4)
@@ -69,6 +79,6 @@ def build_opening_range(bars: list[Bar], cfg: ORBConfig, tick_size: float = 0.25
         mid=round((high + low) / 2, 4),
         width=round(width, 4),
         width_pct=round(width / close * 100, 3) if close else 0.0,
-        bars=len(window),
+        bars=count,
         complete=complete,
     )
