@@ -36,6 +36,7 @@ export function makeStats(overrides: Partial<Stats> = {}): Stats {
     by_direction: [],
     by_signal: [],
     by_weekday: [],
+    by_day: [],
     distribution: { wins: 0, losses: 0, breakeven: 0 },
     ...overrides,
   };

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { AreaChart, BarsChart, Card, Donut, Empty, Metric, Pill } from '../components/ui';
+import PnlCalendar from '../components/PnlCalendar';
 import { Icon } from '../icons';
 import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
@@ -503,6 +504,7 @@ export default function StatsPage() {
 
         {tab === 'mes' && (
           <div className="stats-tab-panel">
+            <PnlCalendar days={s.by_day ?? []} />
             <Card title={t('Resultado mensual')} noBody>
               {s.monthly.length ? (
                 <div className="table-wrap">
