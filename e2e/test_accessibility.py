@@ -5,6 +5,8 @@ Run with: python -m pytest e2e -q
 
 from __future__ import annotations
 
+import urllib.request
+
 from axe_playwright_python.sync_playwright import Axe
 
 from support import (
@@ -21,6 +23,11 @@ from support import (
 
 SERIOUS_IMPACTS = {"serious", "critical"}
 THEMES = [("Tema oscuro", "dark"), ("Tema claro", "light")]
+
+
+def _warm_update_cache(base_url: str) -> None:
+    with urllib.request.urlopen(f"{base_url}/api/update/status", timeout=25) as response:
+        response.read()
 
 
 def _set_theme(page, label: str, resolved: str) -> None:
@@ -49,6 +56,7 @@ def _serious_violations(page, axe: Axe) -> list[str]:
 def test_pages_have_no_serious_accessibility_violations(dashboard: Dashboard) -> None:
     page = dashboard.page
     page.emulate_media(reduced_motion="reduce")
+    _warm_update_cache(dashboard.base_url)
     dashboard.open()
     axe = Axe()
 
@@ -85,6 +93,7 @@ def test_pages_have_no_serious_accessibility_violations(dashboard: Dashboard) ->
 def test_shortcuts_dialog_has_no_serious_accessibility_violations(dashboard: Dashboard) -> None:
     page = dashboard.page
     page.emulate_media(reduced_motion="reduce")
+    _warm_update_cache(dashboard.base_url)
     dashboard.open()
     page.locator('button[aria-label="Atajos de teclado"]').click()
     page.get_by_role("dialog").wait_for(state="visible", timeout=5000)
