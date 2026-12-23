@@ -14,6 +14,7 @@ from .api import protect_http, router
 from .config import BASE_DIR, last_config_error, load_settings
 from .db import Store
 from .engine import TradingEngine
+from .notify_api import router as notify_router
 from .security import add_security_headers, allowed_origins, install_log_redaction
 
 DIST = BASE_DIR / "frontend" / "dist"
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     app.middleware("http")(protect_http)
     app.middleware("http")(add_security_headers)
     app.include_router(router, prefix="/api")
+    app.include_router(notify_router, prefix="/api")
 
     if DIST.exists():
         app.mount("/", StaticFiles(directory=str(DIST), html=True), name="dashboard")

@@ -125,7 +125,9 @@ Restaurar:
 ## Alertas
 
 `server/notify.py` envía alertas al entrar, salir, parar, tocar el límite de pérdida diaria
-y ante errores. Está apagado si no hay ninguna variable de entorno configurada.
+y ante errores. Se puede configurar desde el dashboard en **Configuración → Avanzado →
+Notificaciones** (ver [NOTIFICACIONES.md](NOTIFICACIONES.md)); si no hay configuración
+guardada, se usan las variables de entorno. Está apagado si no hay nada configurado.
 
 Telegram:
 

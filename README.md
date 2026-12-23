@@ -78,8 +78,10 @@ error del motor:
 La preferencia se guarda en el navegador. Funciona igual en modo Básico y en modo
 Avanzado. Solo avisa de cambios nuevos: al abrir la página no repite alertas viejas.
 
-También hay alertas externas por Telegram o ntfy desde el servidor. Se activan con
-`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` o `NTFY_URL` (ver [docs/OPS.md](docs/OPS.md)).
+También hay alertas externas por Telegram o ntfy desde el servidor. Se configuran en
+**Configuración → Avanzado → Notificaciones** (con botón **Probar**) o con las variables
+`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` o `NTFY_URL`. Más detalle en
+[docs/NOTIFICACIONES.md](docs/NOTIFICACIONES.md).
 
 ## Informe en HTML, CSV y diario
 
