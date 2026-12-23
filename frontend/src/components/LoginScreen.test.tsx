@@ -5,7 +5,7 @@ import LoginScreen from './LoginScreen';
 
 describe('LoginScreen', () => {
   it('submits user and password', async () => {
-    const onLogin = vi.fn().mockResolvedValue(true);
+    const onLogin = vi.fn().mockResolvedValue('ok');
     render(<LoginScreen onLogin={onLogin} />);
 
     fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'yoanis' } });
@@ -16,7 +16,7 @@ describe('LoginScreen', () => {
   });
 
   it('submits a token', async () => {
-    const onLogin = vi.fn().mockResolvedValue(true);
+    const onLogin = vi.fn().mockResolvedValue('ok');
     render(<LoginScreen onLogin={onLogin} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Token' }));
@@ -27,7 +27,7 @@ describe('LoginScreen', () => {
   });
 
   it('shows an error when login fails', async () => {
-    const onLogin = vi.fn().mockResolvedValue(false);
+    const onLogin = vi.fn().mockResolvedValue('auth');
     render(<LoginScreen onLogin={onLogin} />);
 
     fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'yoanis' } });
@@ -35,6 +35,20 @@ describe('LoginScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText('No se pudo entrar. Revisa los datos.')).toBeInTheDocument();
+  });
+
+  it('shows a connection error when the server is down', async () => {
+    const onLogin = vi.fn().mockResolvedValue('network');
+    render(<LoginScreen onLogin={onLogin} />);
+
+    fireEvent.change(screen.getByLabelText('Usuario'), { target: { value: 'yoanis' } });
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'pw' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(
+      await screen.findByText('No se pudo conectar con el servidor. Revisa que el motor esté encendido.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No se pudo entrar. Revisa los datos.')).not.toBeInTheDocument();
   });
 
   it('asks for the user before sending', () => {

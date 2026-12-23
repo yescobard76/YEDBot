@@ -45,6 +45,26 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function health(): Promise<{ version: string }> {
+  const auth = getAuth();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (auth) headers.Authorization = authHeader(auth);
+  const res = await fetch(`${BASE}/health`, { headers });
+  let body: any = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* respuesta no JSON */
+  }
+  if (res.status === 401) {
+    throw new AuthError(typeof body?.detail === 'string' ? body.detail : 'Authentication required');
+  }
+  if (!body || typeof body.version !== 'string') {
+    throw new Error(typeof body?.detail === 'string' ? body.detail : `Error ${res.status}`);
+  }
+  return body as { version: string };
+}
+
 async function download(path: string): Promise<Blob> {
   const auth = getAuth();
   const headers: Record<string, string> = {};
@@ -78,6 +98,7 @@ export function saveBlob(blob: Blob, filename: string): void {
 
 export const api = {
   status: () => request<any>('/status'),
+  health,
   config: () => request<any>('/config'),
   saveConfig: (patch: any, force = false) =>
     request<any>('/config', { method: 'PUT', body: JSON.stringify({ patch, force }) }),
@@ -130,7 +151,7 @@ export const api = {
     request<any>('/backtest/run', { method: 'POST', body: JSON.stringify(payload) }),
   latestBacktest: () => request<{ result: BacktestResult | null }>('/backtest/latest'),
   presetCatalog: () => request<PresetCatalogResponse>('/backtest/presets'),
-  presets: (payload: { days: number; presets?: string[]; overrides?: any; start_date?: string; idempotency_key?: string }) =>
+  presets: (payload: { days: number; presets?: string[]; overrides?: any; start_date?: string; idempotency_key?: string; persist?: boolean }) =>
     request<PresetComparisonResponse>('/backtest/presets', { method: 'POST', body: JSON.stringify(payload) }),
   validateCsv: (path?: string, seriesMode = 'adjusted', excludeRollSessions = true) =>
     request<any>('/data/validate', {

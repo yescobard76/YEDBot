@@ -407,11 +407,11 @@ export default function HistoryPage() {
             </div>
             <div>
               <div className="section-title">Motivo de entrada</div>
-              <p style={{ margin: 0, fontSize: 11.5, color: '#9aa9bd', lineHeight: 1.5 }}>{detail.entry_reason}</p>
+              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.5 }}>{detail.entry_reason}</p>
             </div>
             <div>
               <div className="section-title">Motivo de salida</div>
-              <p style={{ margin: 0, fontSize: 11.5, color: '#9aa9bd' }}>{exitReasonLabel(detail.exit_reason)} ({detail.exit_reason})</p>
+              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)' }}>{exitReasonLabel(detail.exit_reason)} ({detail.exit_reason})</p>
             </div>
             <div>
               <div className="section-title">Diario</div>

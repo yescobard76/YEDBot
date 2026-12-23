@@ -63,6 +63,14 @@ export default function InicioBasico() {
   const enPositivo = risk.daily_pnl > 0;
   const enNegativo = risk.daily_pnl < 0;
   const limiteContratos = snap.settings?.risk?.max_contracts;
+  const tpRr = Number(snap.settings?.strategy?.tp_rr ?? snap.config?.tp_rr);
+  const tpRrTexto =
+    Number.isFinite(tpRr) && tpRr > 0
+      ? `${Number.isInteger(tpRr) ? tpRr : Number(tpRr.toFixed(2))} ${tpRr === 1 ? 'vez' : 'veces'} el riesgo`
+      : 'según tu configuración';
+  const orStart = snap.settings?.orb?.start ?? session.or_start ?? '09:00';
+  const orEnd = snap.settings?.orb?.end ?? session.or_end ?? '10:00';
+  const zona = session.timezone === 'America/New_York' ? 'Nueva York' : session.timezone || 'Nueva York';
 
   return (
     <div className="basic">
@@ -217,7 +225,7 @@ export default function InicioBasico() {
             <span className="basic-step">1</span>
             <div>
               <strong>Mide la primera hora</strong>
-              <p>Guarda el máximo y el mínimo de 09:00 a 10:00 de Nueva York. Ese es su rango de referencia.</p>
+              <p>Guarda el máximo y el mínimo de {orStart} a {orEnd} de {zona}. Ese es su rango de referencia.</p>
             </div>
           </li>
           <li>
@@ -231,7 +239,7 @@ export default function InicioBasico() {
             <span className="basic-step">3</span>
             <div>
               <strong>Gestiona el riesgo por ti</strong>
-              <p>Coloca stop y objetivo (3 veces el riesgo) y cierra la posición al final de la sesión.</p>
+              <p>Coloca stop y objetivo ({tpRrTexto}) y cierra la posición al final de la sesión.</p>
             </div>
           </li>
         </ol>

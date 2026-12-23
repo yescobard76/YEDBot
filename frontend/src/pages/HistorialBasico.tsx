@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useApp } from '../store';
@@ -24,39 +24,49 @@ export default function HistorialBasico() {
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [error, setError] = useState(false);
+  const requestId = useRef(0);
+  const loadedRef = useRef(false);
 
-  const cargar = (offset: number) => {
+  const cargar = (offset: number, silent = false) => {
     const first = offset === 0;
+    const id = ++requestId.current;
     if (first) {
-      setLoading(true);
-      setError(false);
+      if (!silent) {
+        setLoading(true);
+        setError(false);
+      }
     } else {
       setMore(true);
     }
     api
       .trades({ period: 'all', limit: LIMIT, offset })
       .then((res) => {
+        if (id !== requestId.current) return;
         const items = res.items || [];
         setTotal(res.total || 0);
         setItems((prev) => (first ? items : [...prev, ...items]));
         setError(false);
       })
       .catch(() => {
-        if (first) {
+        if (id !== requestId.current) return;
+        if (first && !silent) {
           setItems([]);
           setTotal(0);
           setError(true);
         }
       })
       .finally(() => {
+        if (id !== requestId.current) return;
         setLoading(false);
         setMore(false);
       });
   };
 
+  const tradeCount = snap?.stats?.trades;
   useEffect(() => {
-    cargar(0);
-  }, []);
+    cargar(0, loadedRef.current);
+    loadedRef.current = true;
+  }, [tradeCount]);
 
   const grupos = useMemo(() => {
     const map = new Map<string, Trade[]>();

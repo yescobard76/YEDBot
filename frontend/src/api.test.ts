@@ -111,6 +111,29 @@ describe('api client', () => {
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
   });
 
+  it('sends persist: false when comparing presets without saving', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ comparison: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.presets({ days: 3, presets: ['baseline'], start_date: '2025-12-15', persist: false });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/backtest/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ days: 3, presets: ['baseline'], start_date: '2025-12-15', persist: false }),
+    });
+  });
+
+  it('reads the version from /api/health even when degraded', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'degraded', version: '1.0.0' }, false, 503));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.health()).resolves.toMatchObject({ version: '1.0.0' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/health', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
   it('sends journal updates and reads the weekly review', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 'trade-1' }));
     vi.stubGlobal('fetch', fetchMock);
@@ -180,6 +203,24 @@ describe('api auth', () => {
       status: 401,
       message: 'Authentication required',
     });
+  });
+
+  it('sends auth to /api/health and throws AuthError on 401', async () => {
+    setAuth({ kind: 'token', token: 'tok' });
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ version: '1.0.0' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.health();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/health', {
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ detail: 'Authentication required' }, false, 401)),
+    );
+    await expect(api.health()).rejects.toMatchObject({ name: 'AuthError', status: 401 });
   });
 
   it('downloads CSV exports with auth', async () => {

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Auth } from '../auth';
+import type { LoginResult } from '../store';
 
-export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Promise<boolean> }) {
+export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Promise<LoginResult> }) {
   const [mode, setMode] = useState<'basic' | 'token'>('basic');
   const [user, setUser] = useState('');
   const [password, setPassword] = useState('');
@@ -22,9 +23,10 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
     const auth: Auth = mode === 'token' ? { kind: 'token', token: token.trim() } : { kind: 'basic', user: user.trim(), password };
     setBusy(true);
     setError('');
-    const ok = await onLogin(auth);
+    const result = await onLogin(auth);
     setBusy(false);
-    if (!ok) setError('No se pudo entrar. Revisa los datos.');
+    if (result === 'auth') setError('No se pudo entrar. Revisa los datos.');
+    else if (result === 'network') setError('No se pudo conectar con el servidor. Revisa que el motor esté encendido.');
   };
 
   return (

@@ -239,9 +239,10 @@ export default function StatsPage() {
           days: 3,
           presets: ['baseline'],
           start_date: start,
+          persist: false,
         });
         if (probe.sample.status !== 'activity') continue;
-        const result = await api.presets({ days: 3, start_date: start });
+        const result = await api.presets({ days: 3, start_date: start, persist: false });
         setPresetDays(3);
         setPresetStartDate(start);
         setPresetComparison(result);
