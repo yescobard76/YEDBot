@@ -6,6 +6,8 @@ import type {
   BrokerStatus,
   JournalUpdate,
   MarketStatus,
+  MonteCarloRequest,
+  MonteCarloResponse,
   OHLC,
   PresetCatalogResponse,
   PresetComparisonResponse,
@@ -231,6 +233,11 @@ export const api = {
   events: (level?: string, limit = 200) =>
     request<any>(`/events?level=${encodeURIComponent(level || 'all')}&limit=${limit}`),
   stats: (period?: string) => request<any>(`/stats${period ? `?period=${period}` : ''}`),
+  monteCarlo: (payload: MonteCarloRequest) =>
+    request<MonteCarloResponse>('/stats/montecarlo', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   previewResetStats: (deleteBacktests = false, archive = false) => {
     const qs = new URLSearchParams({
       delete_backtests: deleteBacktests ? 'true' : 'false',

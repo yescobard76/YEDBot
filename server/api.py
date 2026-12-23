@@ -61,6 +61,13 @@ from .market.csv_data import (
     inspect_csv,
     refuse_holdout_sessions,
 )
+from .montecarlo import (
+    DEFAULT_BLOCK_SESSIONS,
+    DEFAULT_HORIZON_SESSIONS,
+    DEFAULT_SIMULATIONS,
+    session_r_series,
+    simulate,
+)
 from .schemas import (
     BacktestVariantsResponse,
     BrokerConnectRequest,
@@ -73,6 +80,7 @@ from .schemas import (
     EventsResponse,
     JournalUpdate,
     MarketStatus,
+    MonteCarloResponse,
     OrdersResponse,
     PresetCatalogResponse,
     PresetSample,
@@ -413,6 +421,31 @@ class LegacyRepairRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     dry_run: bool = True
+
+
+MIN_MONTE_CARLO_SESSIONS = 5
+MAX_MONTE_CARLO_SIMULATIONS = 20_000
+MAX_MONTE_CARLO_HORIZON = 250
+MAX_MONTE_CARLO_BLOCK = 250
+
+
+class MonteCarloRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    risk_per_trade: float = Field(gt=0)
+    max_loss: float = Field(gt=0)
+    profit_target: float = Field(gt=0)
+    horizon_sessions: int = Field(
+        default=DEFAULT_HORIZON_SESSIONS, ge=1, le=MAX_MONTE_CARLO_HORIZON
+    )
+    simulations: int = Field(
+        default=DEFAULT_SIMULATIONS, ge=1, le=MAX_MONTE_CARLO_SIMULATIONS
+    )
+    block_sessions: int = Field(
+        default=DEFAULT_BLOCK_SESSIONS, ge=1, le=MAX_MONTE_CARLO_BLOCK
+    )
+    trailing: bool = False
+    period: str | None = None
 
 
 class PresetEquityPoint(BaseModel):
@@ -1467,6 +1500,39 @@ async def stats(request: Request, period: str | None = None) -> dict:
         rows = engine.store.list_trades(_filters(period, None, None, None, None, None), limit=100_000)
         return compute_stats(rows, engine.settings.risk.initial_capital)
     return engine.stats()
+
+
+@router.post("/stats/montecarlo", response_model=MonteCarloResponse)
+async def stats_montecarlo(payload: MonteCarloRequest, request: Request) -> dict:
+    """Simula con bloques de sesiones la probabilidad de tocar pérdida u objetivo."""
+    engine = _engine(request)
+    if payload.period:
+        rows = engine.store.list_trades(
+            _filters(payload.period, None, None, None, None, None), limit=100_000
+        )
+    else:
+        rows = engine.store.all_closed_trades()
+    sessions = session_r_series(rows)
+    if len(sessions) < MIN_MONTE_CARLO_SESSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Se necesitan al menos {MIN_MONTE_CARLO_SESSIONS} sesiones con operaciones cerradas "
+                f"para simular. Hay {len(sessions)}."
+            ),
+        )
+    result = await asyncio.to_thread(
+        simulate,
+        sessions,
+        risk_per_trade=payload.risk_per_trade,
+        max_loss=payload.max_loss,
+        profit_target=payload.profit_target,
+        simulations=payload.simulations,
+        horizon_sessions=payload.horizon_sessions,
+        block_sessions=payload.block_sessions,
+        trailing=payload.trailing,
+    )
+    return {**result.as_dict(), "sessions": len(sessions), "trades": len(rows)}
 
 
 def _archive_reset_database(store: Any) -> str:

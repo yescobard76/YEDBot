@@ -257,6 +257,37 @@ export interface Stats {
   distribution: { wins: number; losses: number; breakeven: number };
 }
 
+export interface MonteCarloRequest {
+  risk_per_trade: number;
+  max_loss: number;
+  profit_target: number;
+  horizon_sessions?: number;
+  simulations?: number;
+  block_sessions?: number;
+  trailing?: boolean;
+  period?: string;
+}
+
+export interface MonteCarloResponse {
+  simulations: number;
+  horizon_sessions: number;
+  block_sessions: number;
+  risk_per_trade: number;
+  max_loss: number;
+  profit_target: number;
+  p_max_loss: number;
+  p_target: number;
+  p_neither: number;
+  expected_max_drawdown: number;
+  expected_max_drawdown_r: number;
+  p95_max_drawdown: number;
+  worst_max_drawdown: number;
+  expected_final_pnl: number;
+  mean_trades: number;
+  sessions: number;
+  trades: number;
+}
+
 export interface EventItem {
   id: number;
   ts: number;

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { AreaChart, BarsChart, Card, Donut, Empty, Metric, Pill } from '../components/ui';
 import PnlCalendar from '../components/PnlCalendar';
+import MonteCarloCard from '../components/MonteCarloCard';
 import { Icon } from '../icons';
 import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
@@ -553,6 +554,10 @@ export default function StatsPage() {
           </div>
         )}
       </Card>
+
+      <div style={{ marginTop: 12, marginBottom: 12 }}>
+        <MonteCarloCard snap={snap} period={period} />
+      </div>
 
       <Card
         title={<><Icon name="chart" size={14} /> Backtesting</>}

@@ -178,6 +178,27 @@ describe('api client', () => {
     });
   });
 
+  it('posts the Monte Carlo simulation payload', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ p_max_loss: 0.1 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const payload = {
+      risk_per_trade: 250,
+      max_loss: 500,
+      profit_target: 1000,
+      horizon_sessions: 60,
+      simulations: 2000,
+      period: '30d',
+    };
+    await api.monteCarlo(payload);
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/stats/montecarlo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  });
+
   it('reads the version from /api/health even when degraded', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 'degraded', version: '1.0.0' }, false, 503));
     vi.stubGlobal('fetch', fetchMock);
