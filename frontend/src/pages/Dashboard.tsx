@@ -135,7 +135,17 @@ export default function Dashboard() {
           <Metric
             label={t('Profit Factor (registrado)')}
             value={stats.trades ? (stats.profit_factor === null ? '∞' : num(stats.profit_factor)) : '—'}
-            tone={stats.trades && stats.profit_factor !== null && stats.profit_factor >= 1 ? 'pos' : stats.trades ? 'neg' : 'neutral'}
+            tone={
+              stats.trades
+                ? stats.profit_factor === null
+                  ? stats.net_profit > 0
+                    ? 'pos'
+                    : 'neutral'
+                  : stats.profit_factor >= 1
+                    ? 'pos'
+                    : 'neg'
+                : 'neutral'
+            }
             sub={t('Neto registrado {net} · {ops}', { net: moneySigned(stats.net_profit), ops: opsLabel(stats.trades) })}
           />
         </Card>
