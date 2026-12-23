@@ -14,6 +14,39 @@ import type {
   WeeklyReview,
 } from './types';
 
+export interface NotifyStatus {
+  enabled: boolean;
+  provider: 'off' | 'telegram' | 'ntfy';
+  configured: boolean;
+  source: 'config' | 'env' | 'none';
+  telegram: {
+    configured: boolean;
+    chat_id: string;
+    token_masked: string;
+    token_set: boolean;
+  };
+  ntfy: {
+    configured: boolean;
+    url: string;
+    token_masked: string;
+    token_set: boolean;
+  };
+}
+
+export interface NotifyConfigInput {
+  provider: 'off' | 'telegram' | 'ntfy';
+  telegram_bot_token?: string;
+  telegram_chat_id?: string;
+  ntfy_url?: string;
+  ntfy_token?: string;
+}
+
+export interface NotifyTestResult {
+  ok: boolean;
+  message: string;
+  error: string | null;
+}
+
 const BASE = '/api';
 
 export class AuthError extends Error {
@@ -118,6 +151,13 @@ export const api = {
     }),
   disconnectBroker: () =>
     request<BrokerDisconnectResponse>('/broker/disconnect', { method: 'POST' }),
+  notifyStatus: () => request<NotifyStatus>('/notify/status'),
+  saveNotifyConfig: (payload: NotifyConfigInput) =>
+    request<{ ok: boolean; message: string; status: NotifyStatus }>('/notify/config', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  testNotify: () => request<NotifyTestResult>('/notify/test', { method: 'POST' }),
   emergency: (reason: string, closePositions: boolean) =>
     request<any>('/emergency', {
       method: 'POST',

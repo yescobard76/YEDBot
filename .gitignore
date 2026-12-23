@@ -13,6 +13,8 @@ data/*.db-shm
 data/config.json
 !data/config.json
 data/config.json.broken
+data/notify.json
+profiles/*/notify.json
 data/bars.csv
 data/forward/
 data/real/

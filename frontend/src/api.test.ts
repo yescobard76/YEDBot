@@ -130,6 +130,37 @@ describe('api client', () => {
     });
   });
 
+  it('calls the notify endpoints', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ enabled: false }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.notifyStatus();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/notify/status', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    await api.saveNotifyConfig({
+      provider: 'telegram',
+      telegram_bot_token: '123',
+      telegram_chat_id: '999',
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/notify/config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        provider: 'telegram',
+        telegram_bot_token: '123',
+        telegram_chat_id: '999',
+      }),
+    });
+
+    await api.testNotify();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/notify/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
   it('builds the websocket url from the current page', () => {
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
   });

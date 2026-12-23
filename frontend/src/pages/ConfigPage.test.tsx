@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     previewResetStats: vi.fn(),
     resetStats: vi.fn(),
     validateCsv: vi.fn(),
+    notifyStatus: vi.fn(),
   },
 }));
 
@@ -140,6 +141,14 @@ describe('ConfigPage', () => {
       counts: { MNQ: 100 },
       aligned: true,
     });
+    mocks.api.notifyStatus.mockResolvedValue({
+      enabled: false,
+      provider: 'off',
+      configured: false,
+      source: 'none',
+      telegram: { configured: false, chat_id: '', token_masked: '', token_set: false },
+      ntfy: { configured: false, url: '', token_masked: '', token_set: false },
+    });
   });
 
   it('shows a load error and retries', async () => {
@@ -238,6 +247,17 @@ describe('ConfigPage', () => {
 
     expect(await screen.findByText('Conectar broker simulado')).toBeInTheDocument();
     expect(screen.getByText('Solo simulado · LIVE bloqueado')).toBeInTheDocument();
+  });
+
+  it('shows the notifications card in the advanced tab', async () => {
+    render(<ConfigPage />);
+    await screen.findByRole('button', { name: 'Estrategia' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Avanzado' }));
+
+    expect(await screen.findByText('Notificaciones')).toBeInTheDocument();
+    expect(await screen.findByText('Las notificaciones están apagadas.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Guardar notificaciones/ })).toBeInTheDocument();
   });
 
   it('validates the CSV path from the advanced tab', async () => {
