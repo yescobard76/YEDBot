@@ -87,7 +87,7 @@ export default function MarketSessionCard() {
   if (!status) {
     return (
       <Card title={title} className={styles.card}>
-        {error ? (
+        {error !== null ? (
           <div className={styles.error} role="alert">
             <span>{error || t('No se pudo cargar la sesión.')}</span>
             <button type="button" className="btn sm" onClick={load}>

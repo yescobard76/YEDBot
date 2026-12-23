@@ -83,7 +83,15 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
           <Metric
             label="Profit Factor"
             value={stats.profit_factor === null ? '∞' : num(Number(stats.profit_factor))}
-            tone={stats.profit_factor !== null && Number(stats.profit_factor) >= 1 ? 'pos' : 'neg'}
+            tone={
+              stats.profit_factor === null
+                ? Number(stats.net_profit) > 0
+                  ? 'pos'
+                  : 'neutral'
+                : Number(stats.profit_factor) >= 1
+                  ? 'pos'
+                  : 'neg'
+            }
             sub={t('{count} ganadoras', { count: Number(stats.wins || 0) })}
           />
           <Metric label="Win rate" value={pct(Number(stats.win_rate || 0), 1)} sub={t('{count} operaciones', { count: trades })} />
