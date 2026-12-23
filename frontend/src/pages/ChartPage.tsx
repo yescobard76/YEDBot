@@ -16,6 +16,7 @@ export default function ChartPage() {
   const [tf, setTf] = useState(15);
   const [showVwap, setShowVwap] = useState(false);
   const [showAtr, setShowAtr] = useState(false);
+  const [scrollToLast, setScrollToLast] = useState(0);
   const bars = useMemo(() => mergeBars(chartHistory, snap?.chart.bars ?? []), [chartHistory, snap?.chart.bars]);
   if (!snap) return null;
 
@@ -109,16 +110,27 @@ export default function ChartPage() {
                   ATR
                 </label>
               </div>
-              <div className="legend">
-                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORH {or ? num(or.high) : '—'}</span>
-                <span className="legend-item" style={{ color: 'var(--chart-mid)' }}><span className="legend-line" /> 50% {or ? num(or.mid) : '—'}</span>
-                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORL {or ? num(or.low) : '—'}</span>
-                {snap.position && (
-                  <>
-                    <span className="legend-item" style={{ color: 'var(--red)' }}><span className="legend-line" /> SL {num(snap.position.stop)}</span>
-                    <span className="legend-item" style={{ color: 'var(--green)' }}><span className="legend-line" /> TP {num(snap.position.target)}</span>
-                  </>
-                )}
+              <div className="chart-toolbar-right">
+                <div className="legend">
+                  <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORH {or ? num(or.high) : '—'}</span>
+                  <span className="legend-item" style={{ color: 'var(--chart-mid)' }}><span className="legend-line" /> 50% {or ? num(or.mid) : '—'}</span>
+                  <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORL {or ? num(or.low) : '—'}</span>
+                  {snap.position && (
+                    <>
+                      <span className="legend-item" style={{ color: 'var(--red)' }}><span className="legend-line" /> SL {num(snap.position.stop)}</span>
+                      <span className="legend-item" style={{ color: 'var(--green)' }}><span className="legend-line" /> TP {num(snap.position.target)}</span>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => setScrollToLast((value) => value + 1)}
+                  disabled={!bars.length}
+                  title={t('Desplaza el gráfico a la vela más reciente')}
+                >
+                  <Icon name="chevronRight" size={13} /> {t('Ir a la última vela')}
+                </button>
               </div>
             </div>
             <CandleChart
@@ -132,6 +144,7 @@ export default function ChartPage() {
               showVwap={showVwap}
               showAtr={showAtr}
               height={430}
+              scrollToLastRequest={scrollToLast}
             />
           </Card>
 

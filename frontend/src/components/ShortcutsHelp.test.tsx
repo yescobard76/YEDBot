@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import ShortcutsHelp, {
   ADVANCED_SHORTCUTS,
   BASIC_SHORTCUTS,
+  CHART_SHORTCUTS,
   shortcutsForMode,
 } from './ShortcutsHelp';
 
@@ -47,6 +48,24 @@ describe('ShortcutsHelp', () => {
     }
     expect(screen.queryByText(/En modo avanzado hay 7 páginas/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/^[1-7]$/)).toHaveLength(7);
+  });
+
+  it('lists the chart shortcuts in advanced mode only', () => {
+    const { rerender } = render(<ShortcutsHelp open mode="avanzado" onClose={vi.fn()} />);
+
+    expect(CHART_SHORTCUTS).toHaveLength(5);
+    expect(screen.getByText('En el gráfico')).toBeInTheDocument();
+    expect(screen.getByText('Mover el cursor una vela')).toBeInTheDocument();
+    expect(screen.getByText('← / →')).toBeInTheDocument();
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByText('End')).toBeInTheDocument();
+    expect(screen.getByText('+ / −')).toBeInTheDocument();
+    expect(screen.getByText('Quitar el cursor')).toBeInTheDocument();
+    expect(screen.getAllByText('Esc')).toHaveLength(2);
+
+    rerender(<ShortcutsHelp open mode="basico" onClose={vi.fn()} />);
+    expect(screen.queryByText('En el gráfico')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mover el cursor una vela')).not.toBeInTheDocument();
   });
 
   it('does not render the dialog when closed and closes with Escape', () => {

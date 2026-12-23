@@ -26,6 +26,14 @@ export const BASIC_SHORTCUTS: ShortcutItem[] = [
   { key: '3', page: 'historial', label: 'Historial' },
 ];
 
+export const CHART_SHORTCUTS: Array<{ keys: string; label: string }> = [
+  { keys: '← / →', label: 'Mover el cursor una vela' },
+  { keys: 'Home', label: 'Ir a la primera vela' },
+  { keys: 'End', label: 'Ir a la última vela' },
+  { keys: '+ / −', label: 'Acercar / alejar' },
+  { keys: 'Esc', label: 'Quitar el cursor' },
+];
+
 export function shortcutsForMode(mode: UIMode): ShortcutItem[] {
   return mode === 'basico' ? BASIC_SHORTCUTS : ADVANCED_SHORTCUTS;
 }
@@ -70,6 +78,19 @@ export default function ShortcutsHelp({
           <p className="shortcuts-note">{t('En modo avanzado hay 7 páginas: teclas 1 a 7.')}</p>
         )}
       </div>
+      {mode === 'avanzado' && (
+        <div className="shortcuts-section">
+          <div className="section-title">{t('En el gráfico')}</div>
+          <div className="shortcuts-list">
+            {CHART_SHORTCUTS.map((item) => (
+              <div className="shortcut-row" key={item.keys}>
+                <span>{t(item.label)}</span>
+                <kbd className="kbd">{item.keys}</kbd>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="shortcuts-section">
         <div className="section-title">{t('General')}</div>
         <div className="shortcuts-list">
