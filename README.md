@@ -120,6 +120,19 @@ data/                 config.json y yedbot.db (generados, fuera de git)
 docs/                 arquitectura, estrategia y proveedores
 ```
 
+### Other folders
+
+| Folder | What it is |
+|---|---|
+| `server/forward/` | Forward test harness: windows, capture, ledger and panel. |
+| `scripts/` | One-off scripts for forward runs, audits and sync. |
+| `research/` | Research scripts and studies. |
+| `reports/` | Saved reports and results from research and audits. |
+| `profiles/` | Isolated configs per profile. DB and logs stay local. |
+| `data/forward/` | Local forward state (ledgers, trades, signals). Not in git. |
+
+All docs: [docs/README.md](docs/README.md).
+
 ## 5. Persistencia y reinicio
 
 SQLite en `data/yedbot.db` guarda operaciones cerradas, eventos, curva de equity, el

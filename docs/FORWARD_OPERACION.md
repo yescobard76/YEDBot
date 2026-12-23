@@ -1,5 +1,7 @@
 # Operación del blindaje forward
 
+> **STALE:** Old runbook for an old forward setup. Do not use it to start a new forward.
+
 > **Aviso de vigencia (2026-11-25):** este runbook describe el arnés forward
 > P2/filtro del 2026-11-24, no el plan vigente original vs P1
 > (`docs/FORWARD_ORIGINAL_VS_P1.md`). No lo uses para crear la ventana actual:
