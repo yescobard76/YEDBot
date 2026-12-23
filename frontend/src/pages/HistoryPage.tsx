@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, saveBlob } from '../api';
 import { Card, Empty, Metric, Modal, Pill, SkeletonTable } from '../components/ui';
 import { Icon } from '../icons';
@@ -6,7 +6,7 @@ import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
 import { Trade, TradesResponse, WeeklyReview } from '../types';
 import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from '../utils';
-import { useI18n } from '../i18n';
+import { Lang, TFunction, useI18n } from '../i18n';
 
 const PERIODS = [
   { value: 'today', label: 'Hoy' },
@@ -17,6 +17,88 @@ const PERIODS = [
 ];
 
 const SIGNALS = ['all', 'ORB', 'ORB+SMT', 'ORB+Retest', 'ORB+SMT+Retest'];
+const SIGNAL_OPTIONS = SIGNALS.filter((signal) => signal !== 'all');
+
+const HistoryTable = React.memo(function HistoryTable({
+  items,
+  loading,
+  lang,
+  t,
+  onOpen,
+}: {
+  items: Trade[];
+  loading: boolean;
+  lang: Lang;
+  t: TFunction;
+  onOpen: (trade: Trade) => void;
+}) {
+  return (
+    <div className="table-wrap" aria-busy={loading}>
+      {loading && !items.length ? (
+        <SkeletonTable rows={6} cols={6} label={t('Cargando operaciones…')} />
+      ) : items.length ? (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{t('Fecha y hora (ET)')}</th><th>{t('Instrumento')}</th><th>{t('Dirección')}</th><th>{t('Cant.')}</th>
+              <th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th>
+              <th>{t('Duración')}</th><th>{t('Tipo de señal')}</th><th>{t('Motivo salida')}</th><th>{t('Diario')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((trade) => (
+              <tr
+                key={trade.id}
+                className="clickable"
+                tabIndex={0}
+                aria-haspopup="dialog"
+                onClick={() => onOpen(trade)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onOpen(trade);
+                  }
+                }}
+              >
+                <td className="mono">
+                  <div>{dateTimeET(trade.exit_ts)}</div>
+                  <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{t('Entrada {date}', { date: dateTimeET(trade.entry_ts) })}</div>
+                </td>
+                <td className="strong">{trade.symbol}</td>
+                <td><Pill tone={trade.direction === 'long' ? 'success' : 'danger'} className="direction">{trade.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
+                <td>{trade.qty}</td>
+                <td className="mono">{num(trade.entry_price)}</td>
+                <td className="mono">{num(trade.exit_price)}</td>
+                <td className="mono neg">{num(trade.stop)}</td>
+                <td className="mono pos">{num(trade.target)}</td>
+                <td className={`result ${trade.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(trade.pnl)}</td>
+                <td className={trade.r_multiple >= 0 ? 'pos' : 'neg'}>{num(trade.r_multiple)}</td>
+                <td className="mono">{duration(trade.duration_sec)}</td>
+                <td><span className="chip">{trade.signal_type}</span></td>
+                <td className="muted">{exitReasonLabel(trade.exit_reason, lang)}</td>
+                <td>
+                  <div className="hstack" style={{ gap: 4, flexWrap: 'wrap' }}>
+                    {(trade.tags || []).map((tag) => (
+                      <span key={tag} className="chip">{tag}</span>
+                    ))}
+                    {trade.notes ? <span className="chip">{t('Nota')}</span> : null}
+                    {!trade.tags?.length && !trade.notes ? <span className="muted">—</span> : null}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <Empty
+          title={t('Sin operaciones en el periodo')}
+          text={t('Prueba con otro periodo o quita los filtros. Las operaciones aparecen aquí cuando el bot las cierra.')}
+          icon="history"
+        />
+      )}
+    </div>
+  );
+});
 
 export default function HistoryPage() {
   const { snap, act } = useApp();
@@ -118,14 +200,14 @@ export default function HistoryPage() {
       return { message: t('Informe descargado') };
     });
 
-  const openDetail = (trade: Trade) => {
+  const openDetail = useCallback((trade: Trade) => {
     setDetail(trade);
     setNotes(trade.notes || '');
     setTagsText((trade.tags || []).join(', '));
     setScreenshot(trade.screenshot || '');
     setSaveError(null);
     setSaved(false);
-  };
+  }, []);
 
   const saveJournal = async () => {
     if (!detail) return;
@@ -155,10 +237,13 @@ export default function HistoryPage() {
     }
   };
 
-  const items = data?.items || [];
+  const items = useMemo(() => data?.items ?? [], [data]);
   const total = data?.total || 0;
   const pages = Math.max(1, Math.ceil(total / limit));
-  const maxHistogram = weekly ? Math.max(...weekly.r_histogram.map((b) => b.count), 1) : 1;
+  const maxHistogram = useMemo(
+    () => (weekly ? Math.max(...weekly.r_histogram.map((b) => b.count), 1) : 1),
+    [weekly],
+  );
 
   return (
     <div>
@@ -282,8 +367,8 @@ export default function HistoryPage() {
               }}
             >
               <option value="all">{t('Todas las señales')}</option>
-              {SIGNALS.filter((s) => s !== 'all').map((s) => (
-                <option key={s} value={s}>{s}</option>
+              {SIGNAL_OPTIONS.map((signalOption) => (
+                <option key={signalOption} value={signalOption}>{signalOption}</option>
               ))}
             </select>
             {hasFilters && (
@@ -295,70 +380,7 @@ export default function HistoryPage() {
           <span className="card-sub">{loading ? t('Cargando…') : t('{count} operaciones', { count: total })}</span>
         </div>
 
-        <div className="table-wrap" aria-busy={loading}>
-          {loading && !items.length ? (
-            <SkeletonTable rows={6} cols={6} label={t('Cargando operaciones…')} />
-          ) : items.length ? (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t('Fecha y hora (ET)')}</th><th>{t('Instrumento')}</th><th>{t('Dirección')}</th><th>{t('Cant.')}</th>
-                  <th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th>
-                  <th>{t('Duración')}</th><th>{t('Tipo de señal')}</th><th>{t('Motivo salida')}</th><th>{t('Diario')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((trade) => (
-                  <tr
-                    key={trade.id}
-                    className="clickable"
-                    tabIndex={0}
-                    aria-haspopup="dialog"
-                    onClick={() => openDetail(trade)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        openDetail(trade);
-                      }
-                    }}
-                  >
-                    <td className="mono">
-                      <div>{dateTimeET(trade.exit_ts)}</div>
-                      <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{t('Entrada {date}', { date: dateTimeET(trade.entry_ts) })}</div>
-                    </td>
-                    <td className="strong">{trade.symbol}</td>
-                    <td><Pill tone={trade.direction === 'long' ? 'success' : 'danger'} className="direction">{trade.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
-                    <td>{trade.qty}</td>
-                    <td className="mono">{num(trade.entry_price)}</td>
-                    <td className="mono">{num(trade.exit_price)}</td>
-                    <td className="mono neg">{num(trade.stop)}</td>
-                    <td className="mono pos">{num(trade.target)}</td>
-                    <td className={`result ${trade.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(trade.pnl)}</td>
-                    <td className={trade.r_multiple >= 0 ? 'pos' : 'neg'}>{num(trade.r_multiple)}</td>
-                    <td className="mono">{duration(trade.duration_sec)}</td>
-                    <td><span className="chip">{trade.signal_type}</span></td>
-                    <td className="muted">{exitReasonLabel(trade.exit_reason, lang)}</td>
-                    <td>
-                      <div className="hstack" style={{ gap: 4, flexWrap: 'wrap' }}>
-                        {(trade.tags || []).map((tag) => (
-                          <span key={tag} className="chip">{tag}</span>
-                        ))}
-                        {trade.notes ? <span className="chip">{t('Nota')}</span> : null}
-                        {!trade.tags?.length && !trade.notes ? <span className="muted">—</span> : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <Empty
-              title={t('Sin operaciones en el periodo')}
-              text={t('Prueba con otro periodo o quita los filtros. Las operaciones aparecen aquí cuando el bot las cierra.')}
-              icon="history"
-            />
-          )}
-        </div>
+        <HistoryTable items={items} loading={loading} lang={lang} t={t} onOpen={openDetail} />
 
         <nav className="pagination" aria-label={t('Paginación')}>
           <span>{t('Mostrando {from}–{to} de {total}', { from: items.length ? page * limit + 1 : 0, to: page * limit + items.length, total })}</span>

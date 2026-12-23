@@ -51,7 +51,7 @@ const SHORT_LABEL: Record<string, string> = {
   trade_exit: 'Salida',
 };
 
-export default function CandleChart({
+function CandleChart({
   bars,
   focusStart = null,
   timeframe,
@@ -499,7 +499,7 @@ export default function CandleChart({
   const activeIndex = crosshairTime !== null ? agg.findIndex((b) => b.t === crosshairTime) : -1;
   const activeBar = activeIndex >= 0 ? agg[activeIndex] : agg[agg.length - 1];
   const showCrosshair = activeIndex >= 0;
-  const hasVolume = agg.some((b) => Number.isFinite(b.v) && b.v > 0);
+  const hasVolume = useMemo(() => agg.some((b) => Number.isFinite(b.v) && b.v > 0), [agg]);
 
   const ensureVisible = (index: number) => {
     const chart = chartRef.current;
@@ -660,3 +660,5 @@ export default function CandleChart({
     </div>
   );
 }
+
+export default React.memo(CandleChart);

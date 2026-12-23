@@ -27,6 +27,9 @@ type Tab = 'resumen' | 'rendimiento' | 'direccion' | 'hora' | 'mes';
 
 const ACTIVE_WINDOW_SEARCH_LIMIT = 3;
 
+const formatMoney0 = (v: number) => `$${num(v, 0)}`;
+const formatPct2 = (v: number) => `${num(v, 2)}%`;
+
 const SAMPLE_TITLES: Record<string, string> = {
   activity: 'Muestra con actividad',
   no_trades: 'Muestra sin operaciones',
@@ -193,6 +196,37 @@ export default function StatsPage() {
     }
     return Array.from(buckets.entries()).map(([label, value]) => ({ label, value }));
   }, [s]);
+  const dailyItems = useMemo(() => (s?.daily ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
+  const weekdayItems = useMemo(() => (s?.by_weekday ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
+  const signalItems = useMemo(() => (s?.by_signal ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
+  const directionItems = useMemo(() => (s?.by_direction ?? []).map((d) => ({ label: d.label, value: d.pnl })), [s]);
+  const hourItems = useMemo(() => (s?.by_hour ?? []).map((h) => ({ label: h.label, value: h.pnl })), [s]);
+  const donutSegments = useMemo(
+    () => [
+      { label: t('Ganadoras'), value: s?.wins ?? 0, color: '#18c37e' },
+      { label: t('Perdedoras'), value: s?.losses ?? 0, color: '#f6465d' },
+      { label: 'Breakeven', value: s?.breakeven ?? 0, color: '#637389' },
+    ],
+    [s, t],
+  );
+  const byDay = useMemo(() => s?.by_day ?? [], [s]);
+  const btEquityPoints = useMemo(
+    () => (bt?.equity ?? []).map((p) => ({ ts: p.ts, value: p.equity })),
+    [bt],
+  );
+  const btDaysItems = useMemo(
+    () => (bt?.days_detail ?? []).map((d) => ({ label: d.date.slice(5), value: d.pnl })),
+    [bt],
+  );
+  const defaultPresets = useMemo<PresetCatalogEntry[]>(
+    () =>
+      presetCatalog
+        ? presetCatalog.default
+            .map((key) => presetCatalog.presets.find((preset) => preset.key === key))
+            .filter((preset): preset is PresetCatalogEntry => Boolean(preset))
+        : [],
+    [presetCatalog],
+  );
 
   const runBacktest = async (compare: boolean) => {
     savedBacktestRequest.current += 1;
@@ -292,11 +326,6 @@ export default function StatsPage() {
     });
   const presetSample = presetComparison?.sample;
   const presetStale = Boolean(presetComparison && presetResultKey !== presetInputKey);
-  const defaultPresets: PresetCatalogEntry[] = presetCatalog
-    ? presetCatalog.default
-        .map((key) => presetCatalog.presets.find((preset) => preset.key === key))
-        .filter((preset): preset is PresetCatalogEntry => Boolean(preset))
-    : [];
   const catalogOrigin = presetCatalog ? sampleOrigin(presetCatalog.sample, t) : null;
   const provenance = bt?.dataset?.id ? bt.dataset : variants[0]?.dataset;
   const contractText = provenance
@@ -401,24 +430,20 @@ export default function StatsPage() {
         {tab === 'resumen' && (
           <div className="grid cols-2 stats-tab-panel">
             <Card title={t('Curva de equity')} actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
-              {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={(v) => `$${num(v, 0)}`} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title={t('Sin curva todavía')} text={t('Se dibuja cuando haya operaciones cerradas.')} />}
+              {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={formatMoney0} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title={t('Sin curva todavía')} text={t('Se dibuja cuando haya operaciones cerradas.')} />}
             </Card>
             <Card title="Drawdown" actions={<span className="card-sub neg">{pct(s.max_drawdown_pct, 2)}</span>}>
-              {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={(v) => `${num(v, 2)}%`} /> : <Empty title={t('Sin drawdown registrado')} text={t('Aparece cuando la curva baja desde un máximo.')} />}
+              {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={formatPct2} /> : <Empty title={t('Sin drawdown registrado')} text={t('Aparece cuando la curva baja desde un máximo.')} />}
             </Card>
             <Card title={t('Distribución de resultados')}>
               <Donut
-                segments={[
-                  { label: t('Ganadoras'), value: s.wins, color: '#18c37e' },
-                  { label: t('Perdedoras'), value: s.losses, color: '#f6465d' },
-                  { label: 'Breakeven', value: s.breakeven, color: '#637389' },
-                ]}
+                segments={donutSegments}
                 centerLabel={pct(s.win_rate, 1)}
                 centerSub="WIN RATE"
               />
             </Card>
             <Card title={t('Resultados diarios')} actions={<span className="card-sub">{t('P&L por sesión')}</span>}>
-              <BarsChart items={s.daily.map((d) => ({ label: d.label, value: d.pnl }))} height={150} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
+              <BarsChart items={dailyItems} height={150} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
             </Card>
           </div>
         )}
@@ -426,16 +451,16 @@ export default function StatsPage() {
         {tab === 'rendimiento' && (
           <div className="grid cols-2 stats-tab-panel">
             <Card title={t('Resultado diario')}>
-              <BarsChart items={s.daily.map((d) => ({ label: d.label, value: d.pnl }))} height={170} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
+              <BarsChart items={dailyItems} height={170} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
             </Card>
             <Card title={t('Resultado semanal')}>
               <BarsChart items={weekly} height={170} showEvery={Math.max(1, Math.ceil(weekly.length / 8))} />
             </Card>
             <Card title={t('Resultados por día de la semana')}>
-              <BarsChart items={s.by_weekday.map((d) => ({ label: d.label, value: d.pnl }))} height={150} />
+              <BarsChart items={weekdayItems} height={150} />
             </Card>
             <Card title={t('Tipos de señal')}>
-              <BarsChart items={s.by_signal.map((d) => ({ label: d.label, value: d.pnl }))} height={150} />
+              <BarsChart items={signalItems} height={150} />
             </Card>
             <Card title={t('Rachas')} className="span-2">
               <div className="grid cols-4">
@@ -470,7 +495,7 @@ export default function StatsPage() {
               ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
             </Card>
             <Card title={t('Distribución de P&L')}>
-              <BarsChart items={s.by_direction.map((d) => ({ label: d.label, value: d.pnl }))} height={180} />
+              <BarsChart items={directionItems} height={180} />
             </Card>
           </div>
         )}
@@ -478,7 +503,7 @@ export default function StatsPage() {
         {tab === 'hora' && (
           <div className="grid cols-2 stats-tab-panel">
             <Card title={t('P&L por hora (ET)')}>
-              <BarsChart items={s.by_hour.map((h) => ({ label: h.label, value: h.pnl }))} height={200} />
+              <BarsChart items={hourItems} height={200} />
             </Card>
             <Card title={t('Detalle por hora')}>
               {s.by_hour.length ? (
@@ -504,7 +529,7 @@ export default function StatsPage() {
 
         {tab === 'mes' && (
           <div className="stats-tab-panel">
-            <PnlCalendar days={s.by_day ?? []} />
+            <PnlCalendar days={byDay} />
             <Card title={t('Resultado mensual')} noBody>
               {s.monthly.length ? (
                 <div className="table-wrap">
@@ -624,12 +649,12 @@ export default function StatsPage() {
             <div className="grid cols-2">
               <div>
                 <div className="section-title">{t('Curva de equity')}</div>
-                <AreaChart points={(bt.equity || []).map((p) => ({ ts: p.ts, value: p.equity }))} height={180} formatValue={(v) => `$${num(v, 0)}`} />
+                <AreaChart points={btEquityPoints} height={180} formatValue={formatMoney0} />
                 {backtestPeriod && <div className="chart-period mono">{backtestPeriod}</div>}
               </div>
               <div>
                 <div className="section-title">{t('Resultado por sesión')}</div>
-                <BarsChart items={(bt.days_detail || []).map((d) => ({ label: d.date.slice(5), value: d.pnl }))} height={150} showEvery={2} />
+                <BarsChart items={btDaysItems} height={150} showEvery={2} />
               </div>
             </div>
           </>

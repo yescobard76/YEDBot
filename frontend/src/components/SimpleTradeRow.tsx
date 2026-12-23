@@ -31,7 +31,7 @@ const LONG_DATE: Record<Lang, Intl.DateTimeFormat> = {
   }),
 };
 
-export default function SimpleTradeRow({ trade, withYear = false }: { trade: Trade; withYear?: boolean }) {
+function SimpleTradeRow({ trade, withYear = false }: { trade: Trade; withYear?: boolean }) {
   const { lang, t } = useI18n();
   const date = (withYear ? LONG_DATE : SHORT_DATE)[lang];
   return (
@@ -51,3 +51,5 @@ export default function SimpleTradeRow({ trade, withYear = false }: { trade: Tra
     </div>
   );
 }
+
+export default React.memo(SimpleTradeRow);

@@ -38,9 +38,13 @@ vi.mock('./mode', () => ({
 vi.mock('./components/Sidebar', () => ({ default: () => <div>sidebar</div> }));
 vi.mock('./components/TopBar', () => ({ default: () => <div>topbar</div> }));
 
-vi.mock('./pages/InicioBasico', async () => {
+vi.mock('./pages/InicioBasico', () => ({ default: () => <div>inicio-basico-page</div> }));
+vi.mock('./pages/OperacionesBasico', () => ({ default: () => <div>operaciones-basico-page</div> }));
+vi.mock('./pages/HistorialBasico', () => ({ default: () => <div>historial-basico-page</div> }));
+
+vi.mock('./pages/Dashboard', async () => {
   await mocks.gate;
-  return { default: () => <div>inicio-basico-page</div> };
+  return { default: () => <div>dashboard-page</div> };
 });
 
 describe('App · carga diferida', () => {
@@ -52,18 +56,26 @@ describe('App · carga diferida', () => {
     mocks.mode.mode = 'basico';
   });
 
-  it('shows the page fallback while the page chunk loads', async () => {
+  it('renders basic pages eagerly without the loading fallback', () => {
+    render(<App />);
+
+    expect(screen.getByText('inicio-basico-page')).toBeInTheDocument();
+    expect(screen.queryByText('Cargando página…')).not.toBeInTheDocument();
+  });
+
+  it('shows the page fallback while an advanced page chunk loads', async () => {
+    mocks.mode.mode = 'avanzado';
     render(<App />);
 
     expect(screen.getByText('Cargando página…')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByText('inicio-basico-page')).not.toBeInTheDocument();
+    expect(screen.queryByText('dashboard-page')).not.toBeInTheDocument();
 
     await act(async () => {
       mocks.release();
     });
 
-    expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
+    expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
     expect(screen.queryByText('Cargando página…')).not.toBeInTheDocument();
   });
 });

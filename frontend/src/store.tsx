@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, wsUrl } from './api';
 import { Auth, getAuth, setAuth } from './auth';
 import { EventItem, OHLC, Snapshot } from './types';
@@ -59,6 +59,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const mergeEvents = useCallback((incoming: EventItem[]) => {
     if (!incoming.length) return;
     setEvents((prev) => {
+      if (prev.length) {
+        let newest = -Infinity;
+        for (const event of incoming) if (event.id > newest) newest = event.id;
+        if (newest <= prev[0].id) return prev;
+      }
       const known = new Set(prev.map((e) => e.id));
       const fresh = incoming.filter((e) => !known.has(e.id));
       if (!fresh.length) return prev;
@@ -220,27 +225,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAuthRequired(true);
   }, []);
 
-  return (
-    <Ctx.Provider
-      value={{
-        snap,
-        chartHistory,
-        events,
-        wsState,
-        error,
-        refresh,
-        act,
-        toast,
-        dismissToast,
-        auth,
-        authRequired,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </Ctx.Provider>
+  const value = useMemo<AppState>(
+    () => ({
+      snap,
+      chartHistory,
+      events,
+      wsState,
+      error,
+      refresh,
+      act,
+      toast,
+      dismissToast,
+      auth,
+      authRequired,
+      login,
+      logout,
+    }),
+    [snap, chartHistory, events, wsState, error, refresh, act, toast, dismissToast, auth, authRequired, login, logout],
   );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useApp() {

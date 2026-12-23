@@ -12,6 +12,9 @@ import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 import type { Snapshot } from '../types';
 import { TFunction, useI18n } from '../i18n';
+import { sameEquityCurve, sameTrades, useStableValue } from '../hooks';
+
+const formatMoney0 = (v: number) => `$${num(v, 0)}`;
 
 function estadoActual(
   running: boolean,
@@ -71,10 +74,12 @@ export default function InicioBasico() {
     button.focus({ preventScroll: true });
   };
 
+  const equityCurve = useStableValue(snap?.stats.equity_curve ?? [], sameEquityCurve);
   const equityPoints = useMemo(
-    () => (snap?.stats.equity_curve || []).map((p) => ({ ts: p.ts, value: p.equity })),
-    [snap?.stats.equity_curve],
+    () => equityCurve.map((p) => ({ ts: p.ts, value: p.equity })),
+    [equityCurve],
   );
+  const recentTrades = useStableValue(snap?.recent_trades ?? [], sameTrades);
   const currentPaper = useCurrentPaper(snap);
 
   if (!snap) return null;
@@ -228,9 +233,9 @@ export default function InicioBasico() {
           actions={<button type="button" className="btn ghost sm" onClick={() => setMode('avanzado')}>{t('Ver detalle')}</button>}
           noBody
         >
-          {snap.recent_trades.length ? (
+          {recentTrades.length ? (
             <div className="trade-list">
-              {snap.recent_trades.slice(0, 6).map((trade) => (
+              {recentTrades.slice(0, 6).map((trade) => (
                 <SimpleTradeRow key={trade.id} trade={trade} />
               ))}
             </div>
@@ -241,7 +246,7 @@ export default function InicioBasico() {
 
         <Card title={t('Histórico de la cuenta')} actions={<span className="card-sub">{t('{count} operaciones · todas las configs', { count: stats.trades })}</span>}>
           {equityPoints.length > 1 ? (
-            <AreaChart points={equityPoints} height={120} formatValue={(v) => `$${num(v, 0)}`} />
+            <AreaChart points={equityPoints} height={120} formatValue={formatMoney0} />
           ) : (
             <Empty title={t('Aún sin curva')} text={t('Se dibuja al cerrar operaciones.')} />
           )}
