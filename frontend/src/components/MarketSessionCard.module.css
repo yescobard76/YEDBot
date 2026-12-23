@@ -1,0 +1,92 @@
+.card.card {
+  border-color: rgba(63, 140, 255, 0.2);
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.dotOpen {
+  background: var(--green);
+  box-shadow: 0 0 0 4px rgba(24, 195, 126, 0.14), 0 0 12px rgba(24, 195, 126, 0.55);
+}
+
+.dotClosed {
+  background: var(--amber);
+  box-shadow: 0 0 0 4px rgba(243, 168, 59, 0.12);
+}
+
+.dotInfo {
+  background: var(--blue);
+  box-shadow: 0 0 0 4px rgba(63, 140, 255, 0.12);
+}
+
+.state {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sep {
+  opacity: 0.55;
+}
+
+.loading {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--red-text);
+}
+
+@media (max-width: 560px) {
+  .body {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    box-shadow: none;
+  }
+}

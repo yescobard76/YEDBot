@@ -5,6 +5,7 @@ import type {
   BrokerDisconnectResponse,
   BrokerStatus,
   JournalUpdate,
+  MarketStatus,
   OHLC,
   PresetCatalogResponse,
   PresetComparisonResponse,
@@ -185,6 +186,7 @@ export const api = {
   status: () => request<any>('/status'),
   health,
   systemStatus: () => request<SystemStatus>('/system/status'),
+  marketStatus: () => request<MarketStatus>('/market/status'),
   config: () => request<any>('/config'),
   saveConfig: (patch: any, force = false) =>
     request<any>('/config', { method: 'PUT', body: JSON.stringify({ patch, force }) }),

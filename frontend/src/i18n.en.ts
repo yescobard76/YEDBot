@@ -1304,4 +1304,17 @@ export const EN: Record<string, string> = {
   "Hay dos tipos. Para avisos en pantalla, notificación del navegador y sonido, pulsa la campana Alertas en la barra superior. Para avisos por Telegram o ntfy, ve a Configuración → Avanzado → Notificaciones, elige el proveedor, completa los datos, pulsa Guardar notificaciones y luego Probar. Los avisos salen al abrir o cerrar una operación, al detener el motor o si hay un error. El token se guarda solo en tu equipo.": "There are two kinds. For on-screen alerts, browser notifications and sound, press the Alerts bell in the top bar. For Telegram or ntfy alerts, go to Settings → Advanced → Notifications, choose the provider, fill in the details, press Save notifications and then Test. Alerts are sent when a trade opens or closes, when the engine stops or if there is an error. The token is saved only on your machine.",
   "¿Dudas? Abre la Ayuda": "Questions? Open Help",
   "Atajos": "Shortcuts",
+  // Market session card.
+  "Mercado abierto": "Market open",
+  "Mercado cerrado": "Market closed",
+  "Mercado cerrado · abre en {time}": "Market closed · opens in {time}",
+  "Sesión: {start}–{end} ET": "Session: {start}–{end} ET",
+  "Hora ET: {time}": "ET time: {time}",
+  "menos de 1 min": "less than 1 min",
+  "Cargando sesión…": "Loading session…",
+  "No se pudo cargar la sesión.": "Could not load the session.",
+  "Abierto": "Open",
+  "Cerrado": "Closed",
+  "Replay": "Replay",
+  "CSV": "CSV",
 };

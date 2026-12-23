@@ -887,3 +887,13 @@ class SystemStatus(BaseModel):
     storage: SystemStorageInfo
     update: SystemUpdateInfo
     checks: dict[str, Literal["ok", "warning"]]
+
+
+class MarketStatus(BaseModel):
+    now_et: str
+    session_start: str
+    session_end: str
+    is_open: bool
+    next_open: str
+    feed_kind: Literal["simulated", "csv", "live"]
+    state: Literal["open", "closed", "replay", "csv"]

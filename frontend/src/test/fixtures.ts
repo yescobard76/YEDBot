@@ -1,4 +1,4 @@
-import type { EventItem, Order, Position, Snapshot, Stats, SystemStatus, Trade, WeeklyReview } from '../types';
+import type { EventItem, MarketStatus, Order, Position, Snapshot, Stats, SystemStatus, Trade, WeeklyReview } from '../types';
 
 export function makeStats(overrides: Partial<Stats> = {}): Stats {
   return {
@@ -274,6 +274,19 @@ export function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
       trades: 0,
       stats: makeStats(),
     },
+    ...overrides,
+  };
+}
+
+export function makeMarketStatus(overrides: Partial<MarketStatus> = {}): MarketStatus {
+  return {
+    now_et: '2025-06-03T10:30:00-04:00',
+    session_start: '09:00',
+    session_end: '16:00',
+    is_open: true,
+    next_open: '2025-06-04T09:00:00-04:00',
+    feed_kind: 'live',
+    state: 'open',
     ...overrides,
   };
 }
