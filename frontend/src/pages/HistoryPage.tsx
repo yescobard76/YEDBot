@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { Card, Empty, Metric, Modal, Pill } from '../components/ui';
+import { Card, Empty, Metric, Modal, Pill, SkeletonTable } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { Trade, TradesResponse, WeeklyReview } from '../types';
@@ -132,7 +132,7 @@ export default function HistoryPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Historial de operaciones</h1>
-          <p className="page-sub">Registro persistente en SQLite de todas las ejecuciones del motor.</p>
+          <p className="page-sub">Todas las operaciones cerradas, con filtros y exportación.</p>
         </div>
         <div className="page-actions">
           <a className="btn primary" href={`/api/trades/export.csv?${query}`}>
@@ -220,7 +220,7 @@ export default function HistoryPage() {
               }}
               style={{ width: 140 }}
             >
-              <option value="all">Todas las direcciones</option>
+              <option value="all">Todas</option>
               <option value="long">Largas</option>
               <option value="short">Cortas</option>
             </select>
@@ -234,7 +234,7 @@ export default function HistoryPage() {
               }}
               style={{ width: 130 }}
             >
-              <option value="all">Todos los resultados</option>
+              <option value="all">Todos</option>
               <option value="win">Ganadoras</option>
               <option value="loss">Perdedoras</option>
               <option value="be">Breakeven</option>
@@ -249,13 +249,13 @@ export default function HistoryPage() {
               }}
               style={{ width: 180 }}
             >
-              <option value="all">Todos los tipos de señal</option>
+              <option value="all">Todas las señales</option>
               {SIGNALS.filter((s) => s !== 'all').map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
             {hasFilters && (
-              <button className="btn ghost sm" onClick={clearFilters}>
+              <button type="button" className="btn ghost sm" onClick={clearFilters}>
                 Limpiar filtros
               </button>
             )}
@@ -263,8 +263,10 @@ export default function HistoryPage() {
           <span className="card-sub">{loading ? 'Cargando…' : `${total} operaciones`}</span>
         </div>
 
-        <div className="table-wrap">
-          {items.length ? (
+        <div className="table-wrap" aria-busy={loading}>
+          {loading && !items.length ? (
+            <SkeletonTable rows={6} cols={6} label="Cargando operaciones…" />
+          ) : items.length ? (
             <table className="table">
               <thead>
                 <tr>
@@ -275,7 +277,19 @@ export default function HistoryPage() {
               </thead>
               <tbody>
                 {items.map((t) => (
-                  <tr key={t.id} className="clickable" onClick={() => openDetail(t)}>
+                  <tr
+                    key={t.id}
+                    className="clickable"
+                    tabIndex={0}
+                    aria-haspopup="dialog"
+                    onClick={() => openDetail(t)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openDetail(t);
+                      }
+                    }}
+                  >
                     <td className="mono">
                       <div>{dateTimeET(t.exit_ts)}</div>
                       <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>Entrada {dateTimeET(t.entry_ts)}</div>
@@ -307,25 +321,25 @@ export default function HistoryPage() {
             </table>
           ) : (
             <Empty
-              title={loading ? 'Cargando operaciones…' : 'Sin operaciones en el periodo'}
-              text="Cambia el periodo o ajusta los filtros. Si no hay operaciones cerradas, aparecerán aquí. No se inventan resultados."
+              title="Sin operaciones en el periodo"
+              text="Prueba con otro periodo o quita los filtros. Las operaciones aparecen aquí cuando el bot las cierra."
               icon="history"
             />
           )}
         </div>
 
-        <div className="pagination">
+        <nav className="pagination" aria-label="Paginación">
           <span>Mostrando {items.length ? page * limit + 1 : 0}–{page * limit + items.length} de {total}</span>
           <div className="hstack">
-            <button className="btn sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+            <button type="button" className="btn sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
               <Icon name="chevronLeft" size={12} /> Anterior
             </button>
             <span>Página {page + 1} / {pages}</span>
-            <button className="btn sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+            <button type="button" className="btn sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
               Siguiente <Icon name="chevronRight" size={12} />
             </button>
           </div>
-        </div>
+        </nav>
       </Card>
 
       <Modal open={!!detail} title="Detalle de la operación" onClose={() => setDetail(null)} width={640}>

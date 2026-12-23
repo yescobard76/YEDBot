@@ -101,4 +101,15 @@ describe('TopBar', () => {
     rerender(<TopBar />);
     expect(screen.getByText('SIN CONEXIÓN')).toBeInTheDocument();
   });
+
+  it('labels icon buttons and opens the keyboard shortcuts help', () => {
+    const onOpenHelp = vi.fn();
+    render(<TopBar onOpenHelp={onOpenHelp} />);
+
+    expect(screen.getByRole('button', { name: 'Pausar motor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Detener motor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actualizar estado' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Atajos de teclado' }));
+    expect(onOpenHelp).toHaveBeenCalledTimes(1);
+  });
 });

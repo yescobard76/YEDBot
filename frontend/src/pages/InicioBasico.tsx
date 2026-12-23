@@ -76,24 +76,25 @@ export default function InicioBasico() {
         </div>
         <div className="basic-head-actions">
           {running ? (
-            <button className="btn" onClick={() => act(() => api.bot('pause'), 'Bot pausado')}>
+            <button type="button" className="btn" onClick={() => act(() => api.bot('pause'), 'Bot pausado')}>
               <Icon name="pause" size={14} /> Pausar
             </button>
           ) : (
             <button
+              type="button"
               className="btn primary"
               onClick={() => act(() => api.bot(paused ? 'resume' : 'start'), paused ? 'Bot reanudado' : 'Bot iniciado')}
             >
               <Icon name="play" size={14} /> {paused ? 'Reanudar' : 'Empezar'}
             </button>
           )}
-          <button className="btn danger" onClick={() => act(() => api.bot('stop'), 'Bot detenido')} disabled={!running && !paused}>
+          <button type="button" className="btn danger" onClick={() => act(() => api.bot('stop'), 'Bot detenido')} disabled={!running && !paused}>
             <Icon name="stop" size={13} /> Detener
           </button>
         </div>
       </div>
 
-      <section className={`basic-hero ${estado.tono}`}>
+      <section className={`basic-hero ${estado.tono}`} aria-label="Estado del bot">
         <div className="basic-hero-main">
           <span className={`basic-hero-dot ${running ? 'on' : ''}`} />
           <div>
@@ -112,7 +113,7 @@ export default function InicioBasico() {
 
       <div className="grid cols-3 basic-metrics">
         <Card bodyClass="tight">
-          <Metric label="Tu dinero (histórico)" value={`$${num(risk.equity)}`} size="lg" sub={`Todas las configs · empezaste con $${num(risk.initial_capital, 0)}`} />
+          <Metric label="Tu dinero (histórico)" value={`$${num(risk.equity)}`} size="lg" sub={`Con todas las configuraciones · empezaste con $${num(risk.initial_capital, 0)}`} />
         </Card>
         <Card bodyClass="tight">
           <Metric
@@ -137,9 +138,7 @@ export default function InicioBasico() {
                     : 'neutral'
                 : 'neutral'
             }
-            sub={`${currentPaper.trades} operaciones · SHA ${
-              currentPaper.configSha256 ? currentPaper.configSha256.slice(0, 12) : 'sin hash'
-            }…`}
+            sub={`${currentPaper.trades} operaciones · misma configuración`}
           />
         </Card>
       </div>
@@ -181,8 +180,8 @@ export default function InicioBasico() {
 
       <div className="basic-columns">
         <Card
-          title="Historial reciente (todas las configs)"
-          actions={<button className="btn ghost sm" onClick={() => setMode('avanzado')}>Ver detalle</button>}
+          title="Últimas operaciones"
+          actions={<button type="button" className="btn ghost sm" onClick={() => setMode('avanzado')}>Ver detalle</button>}
           noBody
         >
           {snap.recent_trades.length ? (
@@ -241,12 +240,16 @@ export default function InicioBasico() {
             <strong>¿Quieres ver el gráfico, las fases y la configuración?</strong>
             <span>Eso está en el modo avanzado. Puedes volver aquí cuando quieras.</span>
           </div>
-          <button className="btn primary" onClick={() => setMode('avanzado')}>
+          <button type="button" className="btn primary" onClick={() => setMode('avanzado')}>
             <Icon name="chart" size={14} /> Ver modo avanzado
           </button>
         </div>
       </Card>
 
+      <p className="basic-tip">
+        Atajos: <kbd className="kbd">1</kbd> Inicio · <kbd className="kbd">2</kbd> Operaciones · <kbd className="kbd">3</kbd> Historial ·{' '}
+        <kbd className="kbd">?</kbd> Ayuda
+      </p>
       <p className="basic-foot">
         Modo simulado: el bot no envía órdenes a ningún broker. Los resultados pasados no garantizan resultados futuros.
       </p>

@@ -452,7 +452,7 @@ export default function CandleChart({
   drawRef.current = draw;
 
   return (
-    <div className="chart-shell" ref={wrapRef} style={{ height }}>
+    <div className="chart-shell" ref={wrapRef} style={{ height }} role="group" aria-label="Gráfico de velas MNQ">
       <div ref={chartContainerRef} style={{ position: 'absolute', inset: 0 }} />
       <canvas ref={canvasRef} className="chart-overlay" style={{ width: '100%', height: '100%' }} />
       <div

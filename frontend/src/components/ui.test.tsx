@@ -12,6 +12,7 @@ import {
   Metric,
   Modal,
   Pill,
+  SkeletonRows,
   StatusRow,
   Toggle,
 } from './ui';
@@ -133,5 +134,13 @@ describe('ui components', () => {
     expect(screen.getByText(/Motor de trading/)).toBeInTheDocument();
     expect(screen.getByText(/Operativo/)).toBeInTheDocument();
     expect(screen.getByText('Modo paper')).toBeInTheDocument();
+  });
+
+  it('renders skeleton rows with a status label', () => {
+    render(<SkeletonRows rows={3} label="Cargando lista…" />);
+
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText('Cargando lista…')).toBeInTheDocument();
+    expect(document.querySelectorAll('.skeleton-row')).toHaveLength(3);
   });
 });

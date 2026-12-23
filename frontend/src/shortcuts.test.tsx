@@ -1,0 +1,120 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Snapshot } from './types';
+import { makeSnapshot } from './test/fixtures';
+import App from './App';
+
+const mocks = vi.hoisted(() => ({
+  state: {
+    snap: null as Snapshot | null,
+    toast: null,
+    dismissToast: vi.fn(),
+    error: null as string | null,
+    refresh: vi.fn(),
+  },
+  mode: { mode: 'avanzado' as 'basico' | 'avanzado', setMode: vi.fn() },
+}));
+
+vi.mock('./store', () => ({
+  useApp: () => mocks.state,
+}));
+
+vi.mock('./mode', () => ({
+  BASIC_PAGES: ['inicio', 'operaciones', 'historial'],
+  useUIMode: () => mocks.mode,
+}));
+
+vi.mock('./components/Sidebar', () => ({
+  default: ({ page }: { page: string }) => <span data-testid="page">{page}</span>,
+}));
+
+vi.mock('./components/TopBar', () => ({
+  default: ({ onOpenHelp }: { onOpenHelp?: () => void }) => (
+    <button type="button" onClick={onOpenHelp}>Abrir ayuda</button>
+  ),
+}));
+
+vi.mock('./pages/Dashboard', () => ({ default: () => <div>dashboard-page</div> }));
+vi.mock('./pages/InicioBasico', () => ({ default: () => <div>inicio-basico-page</div> }));
+vi.mock('./pages/OperacionesBasico', () => ({ default: () => <div>operaciones-basico-page</div> }));
+vi.mock('./pages/HistorialBasico', () => ({ default: () => <div>historial-basico-page</div> }));
+vi.mock('./pages/ChartPage', () => ({ default: () => <div>chart-page</div> }));
+vi.mock('./pages/TradesPage', () => ({ default: () => <div>trades-page</div> }));
+vi.mock('./pages/HistoryPage', () => ({ default: () => <div>history-page</div> }));
+vi.mock('./pages/StatsPage', () => ({ default: () => <div>stats-page</div> }));
+vi.mock('./pages/ConfigPage', () => ({ default: () => <div>config-page</div> }));
+vi.mock('./pages/ConsolePage', () => ({ default: () => <div>console-page</div> }));
+
+describe('App · atajos de teclado', () => {
+  beforeEach(() => {
+    mocks.state.snap = makeSnapshot();
+    mocks.state.toast = null;
+    mocks.state.error = null;
+    mocks.mode.mode = 'avanzado';
+  });
+
+  it('navigates between the seven advanced pages with number keys', () => {
+    render(<App />);
+    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '2' });
+    expect(screen.getByText('chart-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '5' });
+    expect(screen.getByText('stats-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '7' });
+    expect(screen.getByText('console-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '1' });
+    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+  });
+
+  it('uses the three basic pages in basic mode and ignores the rest', () => {
+    mocks.mode.mode = 'basico';
+    render(<App />);
+
+    fireEvent.keyDown(window, { key: '2' });
+    expect(screen.getByText('operaciones-basico-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '3' });
+    expect(screen.getByText('historial-basico-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '5' });
+    expect(screen.getByText('historial-basico-page')).toBeInTheDocument();
+  });
+
+  it('ignores shortcuts while typing in a field', () => {
+    render(
+      <>
+        <App />
+        <input aria-label="Campo de prueba" />
+      </>,
+    );
+
+    fireEvent.keyDown(screen.getByLabelText('Campo de prueba'), { key: '2' });
+    expect(screen.getByText('dashboard-page')).toBeInTheDocument();
+  });
+
+  it('opens the shortcuts help with ? and closes it with Escape', () => {
+    render(<App />);
+
+    fireEvent.keyDown(window, { key: '?' });
+    const dialog = screen.getByRole('dialog', { name: 'Atajos de teclado' });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByText('Ir a una página')).toBeInTheDocument();
+    expect(screen.getByText('Cerrar ventanas y esta ayuda')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Atajos de teclado' })).not.toBeInTheDocument();
+  });
+
+  it('opens the shortcuts help from the top bar button', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir ayuda' }));
+    expect(screen.getByRole('dialog', { name: 'Atajos de teclado' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('dialog', { name: 'Atajos de teclado' })).not.toBeInTheDocument();
+  });
+});

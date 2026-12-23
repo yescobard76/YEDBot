@@ -6,9 +6,9 @@ import { Card, Empty, Pill } from './ui';
 
 export function PhaseList({ phases }: { phases: Snapshot['assessment']['phases'] }) {
   return (
-    <div className="phases">
+    <div className="phases" role="list">
       {phases.map((phase) => (
-        <div className="phase" key={phase.key}>
+        <div className="phase" key={phase.key} role="listitem">
           <span className={`phase-icon ${phase.status}`}>
             {phase.status === 'confirmed' ? (
               <Icon name="check" size={11} strokeWidth={3} />
@@ -87,7 +87,7 @@ export function PositionPanel({ snap }: { snap: Snapshot }) {
       actions={pos ? <Pill tone={pos.direction === 'long' ? 'success' : 'danger'} dot>{pos.direction === 'long' ? 'Larga' : 'Corta'}</Pill> : <Pill tone="muted">Sin posición</Pill>}
     >
       {!pos ? (
-        <Empty title="Sin posición abierta" text="El motor abrirá una operación cuando se confirmen todas las fases." icon="trades" />
+        <Empty title="Sin posición abierta" text="El bot abrirá una operación cuando se confirmen todas las fases." icon="trades" />
       ) : (
         <>
           <div className="hstack" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
