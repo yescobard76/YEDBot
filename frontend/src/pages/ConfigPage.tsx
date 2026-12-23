@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
 import BackupCard from '../components/BackupCard';
@@ -11,6 +11,8 @@ import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
 import { LanguageSwitch, useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
+import { applyConfigFilter, normalizeSearch } from '../configFilter';
+import styles from './ConfigPage.module.css';
 
 type Tab = 'estrategia' | 'riesgo' | 'horarios' | 'instrumentos' | 'avanzado';
 
@@ -33,7 +35,7 @@ function Num({
 }) {
   const id = useId();
   return (
-    <div className="field">
+    <div className="field" data-config-field data-config-text={`${label} ${hint ?? ''}`}>
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -53,7 +55,7 @@ function Num({
 function Text({ label, value, onChange, hint, placeholder }: { label: string; value: any; onChange: (v: string) => void; hint?: string; placeholder?: string }) {
   const id = useId();
   return (
-    <div className="field">
+    <div className="field" data-config-field data-config-text={`${label} ${hint ?? ''} ${placeholder ?? ''}`}>
       <label htmlFor={id}>{label}</label>
       <input id={id} className="input" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       {hint && <span className="hint">{hint}</span>}
@@ -64,7 +66,7 @@ function Text({ label, value, onChange, hint, placeholder }: { label: string; va
 function Time({ label, value, onChange, hint }: { label: string; value: any; onChange: (v: string) => void; hint?: string }) {
   const id = useId();
   return (
-    <div className="field">
+    <div className="field" data-config-field data-config-text={`${label} ${hint ?? ''}`}>
       <label htmlFor={id}>{label}</label>
       <input id={id} className="input" type="time" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
       {hint && <span className="hint">{hint}</span>}
@@ -87,7 +89,11 @@ function Select({
 }) {
   const id = useId();
   return (
-    <div className="field">
+    <div
+      className="field"
+      data-config-field
+      data-config-text={`${label} ${hint ?? ''} ${options.map((o) => o.label).join(' ')}`}
+    >
       <label htmlFor={id}>{label}</label>
       <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
@@ -95,6 +101,15 @@ function Select({
         ))}
       </select>
       {hint && <span className="hint">{hint}</span>}
+    </div>
+  );
+}
+
+function FilterToggle(props: React.ComponentProps<typeof Toggle>) {
+  const label = typeof props.label === 'string' ? props.label : '';
+  return (
+    <div data-config-field data-config-text={`${label} ${props.hint ?? ''}`}>
+      <Toggle {...props} />
     </div>
   );
 }
@@ -131,6 +146,12 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
   const [csvReport, setCsvReport] = useState<any>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [csvChecking, setCsvChecking] = useState(false);
+  const [query, setQuery] = useState('');
+  const [resultCount, setResultCount] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchRootRef = useRef<HTMLDivElement>(null);
+  const normalizedQuery = normalizeSearch(query);
+  const searching = normalizedQuery.length > 0;
 
   const loadConfig = () => {
     setError(null);
@@ -161,6 +182,12 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
       cancelled = true;
     };
   }, [statsResetOpen, deleteBacktests, archiveBackup]);
+
+  useLayoutEffect(() => {
+    const root = searchRootRef.current;
+    if (!root) return;
+    setResultCount(applyConfigFilter(root, normalizedQuery));
+  }, [normalizedQuery, tab, lang, settings]);
 
   if (!settings) {
     return (
@@ -214,6 +241,11 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
     setSettings((prev: any) => ({ ...prev, [key]: value }));
     setDirty(true);
     setMessage(null);
+  };
+
+  const clearSearch = () => {
+    setQuery('');
+    searchInputRef.current?.focus();
   };
 
   const save = async (force = false) => {
@@ -328,6 +360,64 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
         </div>
       </div>
 
+      <div className={styles.searchBar} role="search" aria-label={t('Buscador de ajustes')}>
+        <div className={styles.searchField}>
+          <span className={styles.searchIcon} aria-hidden="true">
+            <Icon name="search" size={15} />
+          </span>
+          <label htmlFor="config-search" className="sr-only">
+            {t('Buscar ajuste')}
+          </label>
+          <input
+            ref={searchInputRef}
+            id="config-search"
+            type="search"
+            className={`input ${styles.searchInput}`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && query) {
+                event.preventDefault();
+                clearSearch();
+              }
+            }}
+            placeholder={t('Buscar ajuste…')}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="config-search-status"
+          />
+          {query && (
+            <button
+              type="button"
+              className={styles.clearButton}
+              aria-label={t('Limpiar búsqueda')}
+              onClick={clearSearch}
+            >
+              <Icon name="x" size={14} />
+            </button>
+          )}
+        </div>
+        <div className={styles.searchMeta}>
+          <p
+            id="config-search-status"
+            className={searching && resultCount > 0 ? styles.searchCount : styles.searchHint}
+            role="status"
+            aria-live="polite"
+          >
+            {searching
+              ? resultCount > 0
+                ? resultCount === 1
+                  ? t('1 ajuste encontrado')
+                  : t('{count} ajustes encontrados', { count: resultCount })
+                : ''
+              : t('Filtra los ajustes de esta página mientras escribes.')}
+          </p>
+          {searching && resultCount > 0 && (
+            <span className={styles.searchHint}>{t('Se muestran resultados de todas las pestañas.')}</span>
+          )}
+        </div>
+      </div>
+
       {message && <div className="banner success" role="status" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{translateServerMessage(message, lang)}</div></div>}
       {error && (
         <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
@@ -344,30 +434,52 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
       )}
 
       <Card noBody>
-        <div className="tab-row" role="group" aria-label={t('Secciones de configuración')}>
-          {[
-            ['estrategia', 'Estrategia'],
-            ['riesgo', 'Riesgo'],
-            ['horarios', 'Horarios'],
-            ['instrumentos', 'Instrumentos'],
-            ['avanzado', 'Avanzado'],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`tab ${tab === key ? 'active' : ''}`}
-              aria-pressed={tab === key}
-              onClick={() => setTab(key as Tab)}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
+        {!searching && (
+          <div className="tab-row" role="group" aria-label={t('Secciones de configuración')}>
+            {[
+              ['estrategia', 'Estrategia'],
+              ['riesgo', 'Riesgo'],
+              ['horarios', 'Horarios'],
+              ['instrumentos', 'Instrumentos'],
+              ['avanzado', 'Avanzado'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={`tab ${tab === key ? 'active' : ''}`}
+                aria-pressed={tab === key}
+                onClick={() => setTab(key as Tab)}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        )}
 
-        <div style={{ padding: 16 }}>
-          {tab === 'estrategia' && (
+        <div
+          ref={searchRootRef}
+          className={`${styles.searchRoot} ${searching ? styles.searching : ''}`}
+          style={{ padding: 16 }}
+        >
+          {searching && resultCount === 0 && (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon} aria-hidden="true">
+                <Icon name="search" size={22} />
+              </span>
+              <div role="status" aria-live="polite">
+                <p className={styles.emptyTitle}>{t('Sin resultados')}</p>
+                <p className={styles.emptyText}>
+                  {t('No hay ajustes que coincidan con «{query}». Prueba con otra palabra.', { query: query.trim() })}
+                </p>
+              </div>
+              <button type="button" className="btn sm" onClick={clearSearch}>
+                {t('Limpiar')}
+              </button>
+            </div>
+          )}
+          {(searching || tab === 'estrategia') && (
             <div className="vstack" style={{ gap: 18 }}>
-              <div>
+              <div data-config-section data-config-title={t('Ruptura y entrada')} data-config-keywords="estrategia strategy ruptura breakout entrada entry">
                 <div className="section-title">{t('Ruptura y entrada')}</div>
                 <div className="form-grid cols-3">
                   <Select label={t('Temporalidad de confirmación')} value={settings.strategy.confirm_tf}
@@ -409,13 +521,13 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   <Num label={t('Multiplicador ATR')} value={settings.strategy.atr_sl_mult} onChange={(v) => set('strategy', 'atr_sl_mult', v)} step={0.1} />
                 </div>
                 <div style={{ marginTop: 6 }}>
-                  <Toggle label={t('Exigir cierre de vela para confirmar ruptura')} checked={settings.strategy.require_close_breakout} onChange={(v) => set('strategy', 'require_close_breakout', v)} hint={t('Si se desactiva, una ruptura por mecha también se acepta.')} />
-                  <Toggle label={t('Exigir cierre de recuperación tras el retesteo')} checked={settings.strategy.require_recovery_close} onChange={(v) => set('strategy', 'require_recovery_close', v)} hint={t('Independiente del disparador: si se desactiva, basta el rechazo dentro de la tolerancia.')} />
-                  <Toggle label={t('Permitir reentrada tras una ruptura falsa')} checked={settings.strategy.allow_reentry_after_false_breakout} onChange={(v) => set('strategy', 'allow_reentry_after_false_breakout', v)} />
+                  <FilterToggle label={t('Exigir cierre de vela para confirmar ruptura')} checked={settings.strategy.require_close_breakout} onChange={(v) => set('strategy', 'require_close_breakout', v)} hint={t('Si se desactiva, una ruptura por mecha también se acepta.')} />
+                  <FilterToggle label={t('Exigir cierre de recuperación tras el retesteo')} checked={settings.strategy.require_recovery_close} onChange={(v) => set('strategy', 'require_recovery_close', v)} hint={t('Independiente del disparador: si se desactiva, basta el rechazo dentro de la tolerancia.')} />
+                  <FilterToggle label={t('Permitir reentrada tras una ruptura falsa')} checked={settings.strategy.allow_reentry_after_false_breakout} onChange={(v) => set('strategy', 'allow_reentry_after_false_breakout', v)} />
                 </div>
               </div>
 
-              <div>
+              <div data-config-section data-config-title={t('Divergencia SMT (NQ vs ES)')} data-config-keywords="estrategia strategy smt divergencia divergence">
                 <div className="section-title">{t('Divergencia SMT (NQ vs ES)')}</div>
                 <div className="form-grid cols-3">
                   <Select label={t('Temporalidad de detección')} value={settings.smt.detect_tf}
@@ -427,14 +539,14 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   <Num label={t('Ruptura mínima (ticks)')} value={settings.smt.min_break_ticks} onChange={(v) => set('smt', 'min_break_ticks', v)} min={0} />
                   <Num label={t('Validez de la divergencia (min)')} value={settings.smt.validity_minutes} onChange={(v) => set('smt', 'validity_minutes', v)} min={10} />
                 </div>
-                <Toggle label={t('Divergencia SMT activa')} checked={settings.smt.enabled} onChange={(v) => set('smt', 'enabled', v)} />
-                <Toggle label={t('Exigir recuperación del nivel barrido')} checked={settings.smt.require_recovery} onChange={(v) => set('smt', 'require_recovery', v)} />
+                <FilterToggle label={t('Divergencia SMT activa')} checked={settings.smt.enabled} onChange={(v) => set('smt', 'enabled', v)} />
+                <FilterToggle label={t('Exigir recuperación del nivel barrido')} checked={settings.smt.require_recovery} onChange={(v) => set('smt', 'require_recovery', v)} />
               </div>
             </div>
           )}
 
-          {tab === 'riesgo' && (
-            <div>
+          {(searching || tab === 'riesgo') && (
+            <div data-config-section data-config-title={t('Gestión de riesgo')} data-config-keywords="riesgo risk gestión management">
               <div className="section-title">{t('Gestión de riesgo')}</div>
               <div className="form-grid cols-3">
                 <Num label={t('Capital inicial (USD)')} value={settings.risk.initial_capital} onChange={(v) => set('risk', 'initial_capital', v)} min={100} step={100} />
@@ -457,59 +569,67 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
             </div>
           )}
 
-          {tab === 'horarios' && (
-            <div>
-              <div className="section-title">{t('Opening Range (America/New_York)')}</div>
-              <div className="form-grid cols-3">
-                <Time label={t('Inicio del OR')} value={settings.orb.start} onChange={(v) => set('orb', 'start', v)} hint={t('Por defecto 09:00 ET.')} />
-                <Time label={t('Fin del OR')} value={settings.orb.end} onChange={(v) => set('orb', 'end', v)} hint={t('El rango se congela aquí.')} />
-                <Num label={t('Amplitud máxima del rango (%)')} value={settings.orb.max_width_pct} onChange={(v) => set('orb', 'max_width_pct', v)} step={0.1} hint={t('Filtro de volatilidad.')} />
+          {(searching || tab === 'horarios') && (
+            <div className="vstack" style={{ gap: 18 }}>
+              <div data-config-section data-config-title={t('Opening Range (America/New_York)')} data-config-keywords="horarios schedule horario opening range">
+                <div className="section-title">{t('Opening Range (America/New_York)')}</div>
+                <div className="form-grid cols-3">
+                  <Time label={t('Inicio del OR')} value={settings.orb.start} onChange={(v) => set('orb', 'start', v)} hint={t('Por defecto 09:00 ET.')} />
+                  <Time label={t('Fin del OR')} value={settings.orb.end} onChange={(v) => set('orb', 'end', v)} hint={t('El rango se congela aquí.')} />
+                  <Num label={t('Amplitud máxima del rango (%)')} value={settings.orb.max_width_pct} onChange={(v) => set('orb', 'max_width_pct', v)} step={0.1} hint={t('Filtro de volatilidad.')} />
+                </div>
               </div>
-              <div className="section-title" style={{ marginTop: 18 }}>{t('Ventana de operación')}</div>
-              <div className="form-grid cols-3">
-                <Time label={t('Inicio permitido')} value={settings.risk.trade_window_start} onChange={(v) => set('risk', 'trade_window_start', v)} />
-                <Time label={t('Fin permitido')} value={settings.risk.trade_window_end} onChange={(v) => set('risk', 'trade_window_end', v)} />
-                <Time label={t('Cierre forzado de sesión')} value={settings.risk.session_close_time} onChange={(v) => set('risk', 'session_close_time', v)} />
+              <div data-config-section data-config-title={t('Ventana de operación')} data-config-keywords="horarios schedule horario ventana window operación trading">
+                <div className="section-title">{t('Ventana de operación')}</div>
+                <div className="form-grid cols-3">
+                  <Time label={t('Inicio permitido')} value={settings.risk.trade_window_start} onChange={(v) => set('risk', 'trade_window_start', v)} />
+                  <Time label={t('Fin permitido')} value={settings.risk.trade_window_end} onChange={(v) => set('risk', 'trade_window_end', v)} />
+                  <Time label={t('Cierre forzado de sesión')} value={settings.risk.session_close_time} onChange={(v) => set('risk', 'session_close_time', v)} />
+                </div>
+                <FilterToggle label={t('Cerrar posiciones al finalizar la sesión')} checked={settings.risk.close_at_session_end} onChange={(v) => set('risk', 'close_at_session_end', v)} hint={t('Cierra la posición abierta en el horario de cierre configurado.')} />
               </div>
-              <Toggle label={t('Cerrar posiciones al finalizar la sesión')} checked={settings.risk.close_at_session_end} onChange={(v) => set('risk', 'close_at_session_end', v)} hint={t('Cierra la posición abierta en el horario de cierre configurado.')} />
-              <div className="section-title" style={{ marginTop: 18 }}>{t('Exclusión de entradas (opcional)')}</div>
-              <Toggle
-                label={t('Bloquear nuevas entradas en una franja horaria')}
-                checked={exclusionEnabled}
-                onChange={(v) => {
-                  if (v) {
-                    set('risk', 'entry_exclusion_start', settings.risk.entry_exclusion_start || '11:00');
-                    set('risk', 'entry_exclusion_end', settings.risk.entry_exclusion_end || '13:00');
-                  } else {
-                    set('risk', 'entry_exclusion_start', '');
-                    set('risk', 'entry_exclusion_end', '');
-                  }
-                }}
-                hint={t('Al activarlo se propone 11:00–13:00 ET. Rango semiabierto [inicio, fin): con 11:00–13:00 se bloquea 11:00:00–12:59:59 y se reanuda a las 13:00:00. Solo afecta entradas nuevas.')}
-              />
-              <div className="form-grid cols-3">
-                <Time
-                  label={t('Inicio de exclusión')}
-                  value={settings.risk.entry_exclusion_start}
-                  onChange={(v) => set('risk', 'entry_exclusion_start', v)}
-                  hint={t('Incluido en el bloqueo. Vacío = sin exclusión; debe indicarse junto con el fin.')}
+              <div data-config-section data-config-title={t('Exclusión de entradas (opcional)')} data-config-keywords="horarios schedule horario exclusión exclusion entradas entries franja">
+                <div className="section-title">{t('Exclusión de entradas (opcional)')}</div>
+                <FilterToggle
+                  label={t('Bloquear nuevas entradas en una franja horaria')}
+                  checked={exclusionEnabled}
+                  onChange={(v) => {
+                    if (v) {
+                      set('risk', 'entry_exclusion_start', settings.risk.entry_exclusion_start || '11:00');
+                      set('risk', 'entry_exclusion_end', settings.risk.entry_exclusion_end || '13:00');
+                    } else {
+                      set('risk', 'entry_exclusion_start', '');
+                      set('risk', 'entry_exclusion_end', '');
+                    }
+                  }}
+                  hint={t('Al activarlo se propone 11:00–13:00 ET. Rango semiabierto [inicio, fin): con 11:00–13:00 se bloquea 11:00:00–12:59:59 y se reanuda a las 13:00:00. Solo afecta entradas nuevas.')}
                 />
-                <Time
-                  label={t('Fin de exclusión')}
-                  value={settings.risk.entry_exclusion_end}
-                  onChange={(v) => set('risk', 'entry_exclusion_end', v)}
-                  hint={t('Excluido del bloqueo: a esta hora ya se permiten entradas. No cierra posiciones abiertas.')}
-                />
+                <div className="form-grid cols-3">
+                  <Time
+                    label={t('Inicio de exclusión')}
+                    value={settings.risk.entry_exclusion_start}
+                    onChange={(v) => set('risk', 'entry_exclusion_start', v)}
+                    hint={t('Incluido en el bloqueo. Vacío = sin exclusión; debe indicarse junto con el fin.')}
+                  />
+                  <Time
+                    label={t('Fin de exclusión')}
+                    value={settings.risk.entry_exclusion_end}
+                    onChange={(v) => set('risk', 'entry_exclusion_end', v)}
+                    hint={t('Excluido del bloqueo: a esta hora ya se permiten entradas. No cierra posiciones abiertas.')}
+                  />
+                </div>
               </div>
-              <div className="banner info">
-                <Icon name="clock" size={15} />
-                <div>{t('Los cambios de horario de verano/invierno se resuelven automáticamente con la zona IANA {zone}, no con offsets fijos.', { zone: settings.orb.timezone })}</div>
+              <div data-config-section data-config-title={t('Zona horaria')} data-config-keywords="horarios schedule zona horaria timezone time zone verano invierno DST IANA">
+                <div className="banner info">
+                  <Icon name="clock" size={15} />
+                  <div>{t('Los cambios de horario de verano/invierno se resuelven automáticamente con la zona IANA {zone}, no con offsets fijos.', { zone: settings.orb.timezone })}</div>
+                </div>
               </div>
             </div>
           )}
 
-          {tab === 'instrumentos' && (
-            <div>
+          {(searching || tab === 'instrumentos') && (
+            <div data-config-section data-config-title={t('Instrumentos')} data-config-keywords="instrumentos instruments">
               <div className="section-title">{t('Instrumentos')}</div>
               <div className="form-grid cols-3">
                 <Text label={t('Instrumento de ejecución')} value={settings.instrument} onChange={(v) => setTop('instrument', v.toUpperCase())} hint={t('MNQ recomendado.')} />
@@ -526,13 +646,13 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   onChange={(v) => set('execution', 'fill_model', v)} />
                 <Num label={t('Ratio de llenado parcial')} value={settings.execution.partial_fill_ratio} onChange={(v) => set('execution', 'partial_fill_ratio', v)} step={0.1} min={0.1} max={1} />
               </div>
-              <Toggle label={t('Simular ejecuciones parciales')} checked={settings.execution.simulate_partial_fills} onChange={(v) => set('execution', 'simulate_partial_fills', v)} />
+              <FilterToggle label={t('Simular ejecuciones parciales')} checked={settings.execution.simulate_partial_fills} onChange={(v) => set('execution', 'simulate_partial_fills', v)} />
             </div>
           )}
 
-          {tab === 'avanzado' && (
+          {(searching || tab === 'avanzado') && (
             <div className="vstack" style={{ gap: 18 }}>
-              <div>
+              <div data-config-section data-config-title={t('Modo de ejecución')} data-config-keywords="avanzado advanced modo mode ejecución execution proveedor provider datos data">
                 <div className="section-title">{t('Modo de ejecución')}</div>
                 <div className="form-grid cols-3">
                   <Select label={t('Modo')} value={settings.mode}
@@ -549,14 +669,14 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   <Text label={t('Fecha de inicio (YYYY-MM-DD)')} value={settings.feed.start_date} onChange={(v) => set('feed', 'start_date', v)} hint={t('Vacío = inicio del replay: primera sesión del CSV o sesión actual en simulado.')} />
                   <Num label={t('Latencia simulada (ms)')} value={settings.feed.latency_ms} onChange={(v) => set('feed', 'latency_ms', v)} min={0} />
                 </div>
-                <Toggle
+                <FilterToggle
                   label={t('Repetir sesiones en bucle (replay)')}
                   checked={settings.feed.loop_sessions}
                   onChange={(v) => set('feed', 'loop_sessions', v)}
                   disabled={settings.feed.provider !== 'simulated'}
                   hint={settings.feed.provider === 'simulated' ? undefined : t('Solo aplica al replay simulado; el CSV se reproduce una vez.')}
                 />
-                <Toggle label={t('Excluir sesiones de roll')} checked={settings.feed.exclude_roll_sessions !== false} onChange={(v) => set('feed', 'exclude_roll_sessions', v)} />
+                <FilterToggle label={t('Excluir sesiones de roll')} checked={settings.feed.exclude_roll_sessions !== false} onChange={(v) => set('feed', 'exclude_roll_sessions', v)} />
                 <div className="hstack" style={{ marginTop: 8 }}>
                   <Pill tone={settings.feed.provider === 'simulated' ? 'warn' : settings.feed.provider === 'csv' ? 'info' : 'success'}>
                     {settings.feed.provider === 'simulated'
@@ -568,7 +688,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 </div>
               </div>
 
-              <div>
+              <div data-config-section data-config-title={t('Validación del CSV histórico')} data-config-keywords="avanzado advanced validar validate csv columnas columns formato format ruta path">
                 <div className="section-title">{t('Validación del CSV histórico')}</div>
                 <div className="banner info">
                   <Icon name="chart" size={15} />
@@ -645,15 +765,23 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 )}
               </div>
 
-              <BrokerCard />
+              <div data-config-section data-config-title={t('Broker')} data-config-keywords="avanzado advanced broker simulado simulated conectar connect live">
+                <BrokerCard />
+              </div>
 
-              <NotifyCard />
+              <div data-config-section data-config-title={t('Notificaciones')} data-config-keywords="avanzado advanced notificaciones notifications telegram ntfy avisos alerts eventos events">
+                <NotifyCard />
+              </div>
 
-              <SystemHealthCard />
+              <div data-config-section data-config-title={t('Salud del sistema')} data-config-keywords="avanzado advanced salud health sistema system estado status versión version motor engine disco disk actualización update">
+                <SystemHealthCard />
+              </div>
 
-              <BackupCard />
+              <div data-config-section data-config-title={t('Copia de seguridad')} data-config-keywords="avanzado advanced copia backup seguridad security restaurar restore descargar download zip">
+                <BackupCard />
+              </div>
 
-              <div>
+              <div data-config-section data-config-title={t('Broker y autorizaciones (solo LIVE)')} data-config-keywords="avanzado advanced live broker autorizaciones authorizations credenciales credentials tradovate ibkr rithmic">
                 <div className="section-title">{t('Broker y autorizaciones (solo LIVE)')}</div>
                 <div className="banner info">
                   <Icon name="lock" size={15} />
@@ -672,7 +800,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   <Text label={t('Fuente de datos')} value={settings.live.data_feed} onChange={(v) => set('live', 'data_feed', v)} hint={t('Ej. CME data bundle / API del broker.')} />
                   <Text label={t('Confirmación explícita')} value={settings.live.live_confirmation} onChange={(v) => set('live', 'live_confirmation', v)} placeholder="HABILITAR LIVE" hint={t('Solo se exige en LIVE; el paper no requiere confirmación. Escribe exactamente HABILITAR LIVE.')} />
                 </div>
-                <Toggle label={t('Live habilitado')} checked={settings.live.live_enabled} onChange={(v) => set('live', 'live_enabled', v)} hint={t('Solo marca la intención; el adaptador del broker aún no está implementado.')} />
+                <FilterToggle label={t('Live habilitado')} checked={settings.live.live_enabled} onChange={(v) => set('live', 'live_enabled', v)} hint={t('Solo marca la intención; el adaptador del broker aún no está implementado.')} />
                 <div className={`banner ${settings.mode === 'live' ? 'danger' : 'info'}`} style={{ marginTop: 10 }}>
                   <Icon name={settings.mode === 'live' ? 'alert' : 'lock'} size={15} />
                   <div>
@@ -698,16 +826,26 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 </div>
               </div>
 
-              <div>
+              <div data-config-section data-config-title={t('Apariencia')} data-config-keywords="avanzado advanced apariencia appearance aspecto">
                 <div className="section-title">{t('Apariencia')}</div>
-                <div className="hstack" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+                <div
+                  className="hstack"
+                  data-config-field
+                  data-config-text={`${t('Tema del panel')} ${t('Se guarda en este navegador. Auto sigue el tema claro u oscuro del sistema.')}`}
+                  style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}
+                >
                   <div>
                     <div className="switch-label" style={{ fontWeight: 600 }}>{t('Tema del panel')}</div>
                     <div className="hint">{t('Se guarda en este navegador. Auto sigue el tema claro u oscuro del sistema.')}</div>
                   </div>
                   <ThemeSwitch showLabels />
                 </div>
-                <div className="hstack" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginTop: 12 }}>
+                <div
+                  className="hstack"
+                  data-config-field
+                  data-config-text={`${t('Idioma del panel')} ${t('Elige español o inglés. Se guarda en este navegador.')}`}
+                  style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginTop: 12 }}
+                >
                   <div>
                     <div className="switch-label" style={{ fontWeight: 600 }}>{t('Idioma del panel')}</div>
                     <div className="hint">{t('Elige español o inglés. Se guarda en este navegador.')}</div>
@@ -716,10 +854,12 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 </div>
               </div>
 
-              <div className="banner warn">
-                <Icon name="alert" size={15} />
-                <div>
-                  {t('Guardar cambios de proveedor o de estrategia reinicia el estado de la estrategia de la sesión. Si hay una posición abierta, el servidor bloquea los cambios sensibles salvo confirmación forzada.')}
+              <div data-config-section data-config-title={t('Aviso al guardar')} data-config-keywords="avanzado advanced guardar save cambios changes proveedor provider estrategia strategy posición abierta open position">
+                <div className="banner warn">
+                  <Icon name="alert" size={15} />
+                  <div>
+                    {t('Guardar cambios de proveedor o de estrategia reinicia el estado de la estrategia de la sesión. Si hay una posición abierta, el servidor bloquea los cambios sensibles salvo confirmación forzada.')}
+                  </div>
                 </div>
               </div>
             </div>
