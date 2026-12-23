@@ -107,6 +107,7 @@ class TradingEngine:
         self._broadcast_force = True
         self._last_persist = 0.0
         self._persist_signature: tuple | None = None
+        self._has_run = False
         self._restore()
         for ev in reversed(self.store.list_events(limit=60)):
             self.events.append(ev)
@@ -161,6 +162,11 @@ class TradingEngine:
         trades = self.store.all_closed_trades(self.execution.mode)
         self.equity = self.settings.risk.initial_capital + sum(float(t["pnl"]) for t in trades)
         state = self.store.get_kv("engine_state", {}) or {}
+        self._has_run = (
+            bool(state.get("has_run"))
+            or bool(state.get("session_date"))
+            or bool(self.store.count_trades())
+        )
         today = et_date_str(int(time.time()))
         if state.get("session_date") == today:
             day_realized = float(state.get("day_realized", 0.0))
@@ -279,6 +285,7 @@ class TradingEngine:
             self._emit("ERROR", "config", str(exc))
             return False, str(exc)
         self.status = "running"
+        self._has_run = True
         reset_pacing = getattr(self.feed, "reset_pacing", None)
         if reset_pacing is not None:
             reset_pacing()
@@ -398,6 +405,8 @@ class TradingEngine:
         persisted_before = len(self._persisted)
         session_before = self.session_date
         status_before = self.status
+        has_run_before = self._has_run
+        self._has_run = True
         position_before = self.execution.position.id if self.execution.position else None
         nq_bar = tick.bars["NQ"]
         mnq_bar = tick.bars["MNQ"]
@@ -429,6 +438,7 @@ class TradingEngine:
             or self.session_date != session_before
             or self.status != status_before
             or position_after != position_before
+            or self._has_run != has_run_before
         )
         self._broadcast_force = changed
         self._persist_state(force=changed)
@@ -1053,6 +1063,7 @@ class TradingEngine:
         self._rejected.clear()
         self._stats_cache = (0, {})
         self._restored_day = None
+        self._has_run = False
         self._entry_phases = []
         self._entry_signal_id = None
         self.nq.clear()
@@ -1163,6 +1174,7 @@ class TradingEngine:
             return
         state = {
             "session_date": self.session_date,
+            "has_run": self._has_run,
             "day_realized": round(self.day_realized, 2),
             "trades_today": self.trades_today,
             "consecutive_losses": self.consecutive_losses,
@@ -1513,6 +1525,7 @@ class TradingEngine:
         return {
             "server_time": now_ms,
             "status": self.status,
+            "has_run": self._has_run or self.status in ("running", "paused") or self.session_date is not None,
             "mode": self.settings.mode,
             "instrument": self.settings.instrument,
             "reference_symbol": self.settings.reference_symbol,

@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeSnapshot } from '../test/fixtures';
+import { navigateTo } from '../navigation';
 import ConfigPage from './ConfigPage';
 
 const mocks = vi.hoisted(() => ({
@@ -271,5 +272,13 @@ describe('ConfigPage', () => {
       expect(mocks.api.validateCsv).toHaveBeenCalledWith('data/real/bars.csv', 'adjusted', true),
     );
     expect(await screen.findByText('CSV válido: series alineadas')).toBeInTheDocument();
+  });
+
+  it('opens the advanced tab when navigation asks for it', async () => {
+    navigateTo({ page: 'configuracion', mode: 'avanzado', section: 'avanzado' });
+    render(<ConfigPage />);
+    await screen.findByRole('button', { name: 'Estrategia' });
+
+    expect(screen.getByRole('button', { name: 'Avanzado' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

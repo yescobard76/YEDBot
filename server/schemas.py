@@ -660,6 +660,7 @@ class Snapshot(BaseModel):
 
     server_time: int
     status: str
+    has_run: bool = False
     mode: str
     instrument: str
     reference_symbol: str

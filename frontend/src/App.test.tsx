@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from './types';
 import { makeRisk, makeSnapshot } from './test/fixtures';
@@ -84,6 +84,20 @@ describe('App', () => {
     expect(screen.getByText('No se pudo contactar con el motor')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Reintentar/ }));
     expect(mocks.state.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('navigates when a page requests it', async () => {
+    render(<App />);
+    expect(await screen.findByText('inicio-basico-page')).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('yed:navigate', { detail: { page: 'historial', mode: 'avanzado' } }),
+      );
+    });
+
+    expect(await screen.findByText('historial-basico-page')).toBeInTheDocument();
+    expect(mocks.mode.setMode).toHaveBeenCalledWith('avanzado');
   });
 
   it('renders the basic home page and dismisses toasts', async () => {

@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { useUIMode } from '../mode';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
 import { useCurrentPaper } from '../components/PaperCurrentCard';
+import FirstStepsCard from '../components/FirstStepsCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
 import type { Snapshot } from '../types';
@@ -47,6 +48,14 @@ function estadoActual(
 export default function InicioBasico() {
   const { snap, act } = useApp();
   const { setMode } = useUIMode();
+  const startRef = useRef<HTMLButtonElement>(null);
+
+  const goToBot = () => {
+    const button = startRef.current;
+    if (!button) return;
+    button.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    button.focus({ preventScroll: true });
+  };
 
   const equityPoints = useMemo(
     () => (snap?.stats.equity_curve || []).map((p) => ({ ts: p.ts, value: p.equity })),
@@ -89,6 +98,7 @@ export default function InicioBasico() {
             </button>
           ) : (
             <button
+              ref={startRef}
               type="button"
               className="btn primary"
               onClick={() => act(() => api.bot(paused ? 'resume' : 'start'), paused ? 'Bot reanudado' : 'Bot iniciado')}
@@ -101,6 +111,8 @@ export default function InicioBasico() {
           </button>
         </div>
       </div>
+
+      <FirstStepsCard snap={snap} onGoToBot={goToBot} />
 
       <section className={`basic-hero ${estado.tono}`} aria-label="Estado del bot">
         <div className="basic-hero-main">

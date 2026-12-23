@@ -69,6 +69,32 @@ def test_simulated_mode_is_refused_without_explicit_opt_in(tmp_path, monkeypatch
     store.close()
 
 
+def test_snapshot_has_run_tracks_engine_activity(tmp_path, monkeypatch):
+    monkeypatch.setenv("YED_ALLOW_SIMULATED", "1")
+    settings = Settings()
+    store = Store(tmp_path / "has-run.db")
+    try:
+        engine = TradingEngine(store, settings)
+        assert engine.snapshot()["has_run"] is False
+
+        async def start_stop() -> None:
+            ok, _ = await engine.start()
+            assert ok is True
+            await engine.stop()
+
+        asyncio.run(start_stop())
+        assert engine.snapshot()["has_run"] is True
+
+        restarted = TradingEngine(store, settings)
+        assert restarted.snapshot()["has_run"] is True
+
+        ok, _ = asyncio.run(restarted.reset_stats())
+        assert ok is True
+        assert restarted.snapshot()["has_run"] is False
+    finally:
+        store.close()
+
+
 def test_phase_timeline_keeps_confirmed_smt_after_setup_expiry(tmp_path):
     settings = Settings()
     store = Store(tmp_path / "timeline.db")
