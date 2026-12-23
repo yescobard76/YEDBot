@@ -95,23 +95,23 @@ export default function ChartPage() {
                   ))}
                 </div>
                 <span className="divider" />
-                <label className="hstack" style={{ fontSize: 10, color: showVwap ? '#e0b64a' : '#637389', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={showVwap} onChange={(e) => setShowVwap(e.target.checked)} style={{ accentColor: '#e0b64a' }} />
+                <label className="hstack" style={{ fontSize: 10, color: showVwap ? 'var(--vwap)' : 'var(--text-3)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={showVwap} onChange={(e) => setShowVwap(e.target.checked)} style={{ accentColor: 'var(--vwap)' }} />
                   VWAP
                 </label>
-                <label className="hstack" style={{ fontSize: 10, color: showAtr ? '#a78bfa' : '#637389', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={showAtr} onChange={(e) => setShowAtr(e.target.checked)} style={{ accentColor: '#a78bfa' }} />
+                <label className="hstack" style={{ fontSize: 10, color: showAtr ? 'var(--purple)' : 'var(--text-3)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={showAtr} onChange={(e) => setShowAtr(e.target.checked)} style={{ accentColor: 'var(--purple)' }} />
                   ATR
                 </label>
               </div>
               <div className="legend">
-                <span className="legend-item" style={{ color: '#3f8cff' }}><span className="legend-line" /> ORH {or ? num(or.high) : '—'}</span>
-                <span className="legend-item" style={{ color: '#8caacd' }}><span className="legend-line" /> 50% {or ? num(or.mid) : '—'}</span>
-                <span className="legend-item" style={{ color: '#3f8cff' }}><span className="legend-line" /> ORL {or ? num(or.low) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORH {or ? num(or.high) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--chart-mid)' }}><span className="legend-line" /> 50% {or ? num(or.mid) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORL {or ? num(or.low) : '—'}</span>
                 {snap.position && (
                   <>
-                    <span className="legend-item" style={{ color: '#f6465d' }}><span className="legend-line" /> SL {num(snap.position.stop)}</span>
-                    <span className="legend-item" style={{ color: '#18c37e' }}><span className="legend-line" /> TP {num(snap.position.target)}</span>
+                    <span className="legend-item" style={{ color: 'var(--red)' }}><span className="legend-line" /> SL {num(snap.position.stop)}</span>
+                    <span className="legend-item" style={{ color: 'var(--green)' }}><span className="legend-line" /> TP {num(snap.position.target)}</span>
                   </>
                 )}
               </div>
@@ -143,8 +143,8 @@ export default function ChartPage() {
           >
             <div className="chart-toolbar">
               <div className="legend">
-                <span className="legend-item" style={{ color: '#3f8cff' }}><span className="legend-line" /> NQ</span>
-                <span className="legend-item" style={{ color: '#f3a83b' }}><span className="legend-line" /> ES</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> NQ</span>
+                <span className="legend-item" style={{ color: 'var(--amber)' }}><span className="legend-line" /> ES</span>
               </div>
               {smt && (
                 <span className="muted" style={{ fontSize: 10 }}>

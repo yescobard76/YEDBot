@@ -10,6 +10,7 @@ import {
   createChart,
 } from 'lightweight-charts';
 import { Marker, OHLC, OpeningRange, Position } from '../types';
+import { chartPalette, useTheme } from '../theme';
 import { aggregate, atr, dateTimeET, vwap } from '../utils';
 
 interface Props {
@@ -59,6 +60,8 @@ export default function CandleChart({
   showAtr = false,
   height = 420,
 }: Props) {
+  const { resolved } = useTheme();
+  const palette = chartPalette(resolved);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -127,26 +130,27 @@ export default function CandleChart({
     const container = chartContainerRef.current;
     const shell = wrapRef.current;
     if (!container || !shell) return;
+    fittedRef.current = false;
     const chart = createChart(container, {
       width: container.clientWidth,
       height,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#8293a9',
+        textColor: palette.text,
         fontFamily: "'Inter', system-ui, sans-serif",
         fontSize: 10,
       },
       grid: {
-        vertLines: { color: 'rgba(255,255,255,0.028)' },
-        horzLines: { color: 'rgba(255,255,255,0.028)' },
+        vertLines: { color: palette.grid },
+        horzLines: { color: palette.grid },
       },
       rightPriceScale: {
-        borderColor: '#19232f',
+        borderColor: palette.border,
         scaleMargins: { top: 0.06, bottom: 0.24 },
         minimumWidth: savedPriceWidth(),
       },
       timeScale: {
-        borderColor: '#19232f',
+        borderColor: palette.border,
         timeVisible: true,
         secondsVisible: true,
         rightOffset: 4,
@@ -155,8 +159,8 @@ export default function CandleChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(63,140,255,0.35)', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#1d2a39' },
-        horzLine: { color: 'rgba(63,140,255,0.35)', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#1d2a39' },
+        vertLine: { color: palette.crosshair, width: 1, style: LineStyle.Dashed, labelBackgroundColor: palette.crosshairLabelBg },
+        horzLine: { color: palette.crosshair, width: 1, style: LineStyle.Dashed, labelBackgroundColor: palette.crosshairLabelBg },
       },
       localization: {
         timeFormatter: (time: any) => dateTimeET(Number(time)),
@@ -167,10 +171,10 @@ export default function CandleChart({
     });
 
     const candle = chart.addCandlestickSeries({
-      upColor: '#18c37e',
-      downColor: '#f6465d',
-      wickUpColor: '#18c37e',
-      wickDownColor: '#f6465d',
+      upColor: palette.up,
+      downColor: palette.down,
+      wickUpColor: palette.up,
+      wickDownColor: palette.down,
       borderVisible: false,
       priceLineVisible: false,
       lastValueVisible: true,
@@ -186,7 +190,7 @@ export default function CandleChart({
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
 
     const vwapLine = chart.addLineSeries({
-      color: '#e0b64a',
+      color: palette.vwap,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -195,7 +199,7 @@ export default function CandleChart({
     });
 
     const atrLine = chart.addLineSeries({
-      color: '#a78bfa',
+      color: palette.atr,
       lineWidth: 1,
       priceScaleId: 'atr',
       priceLineVisible: false,
@@ -231,7 +235,7 @@ export default function CandleChart({
       candleRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [resolved]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -255,7 +259,7 @@ export default function CandleChart({
       agg.map((b) => ({
         time: b.t as UTCTimestamp,
         value: b.v,
-        color: b.c >= b.o ? 'rgba(24,195,126,0.32)' : 'rgba(246,70,93,0.32)',
+        color: b.c >= b.o ? palette.volumeUp : palette.volumeDown,
       })),
     );
     barsCountRef.current = agg.length;
@@ -291,22 +295,22 @@ export default function CandleChart({
       priceLinesRef.current.push(line);
     };
     if (openingRange) {
-      addLine(openingRange.high, 'rgba(63,140,255,0.85)', 'ORH');
-      addLine(openingRange.low, 'rgba(63,140,255,0.55)', 'ORL');
-      addLine(openingRange.mid, 'rgba(140,170,205,0.55)', '50%');
+      addLine(openingRange.high, palette.orHigh, 'ORH');
+      addLine(openingRange.low, palette.orLow, 'ORL');
+      addLine(openingRange.mid, palette.mid, '50%');
     }
     if (position) {
-      addLine(position.entry_price, '#3f8cff', 'ENT', LineStyle.Solid);
-      addLine(position.stop, '#f6465d', 'SL');
-      addLine(position.target, '#18c37e', 'TP');
+      addLine(position.entry_price, palette.entry, 'ENT', LineStyle.Solid);
+      addLine(position.stop, palette.stop, 'SL');
+      addLine(position.target, palette.target, 'TP');
     }
 
     const colorFor = (m: Marker): string => {
-      if (m.type === 'smt') return '#a78bfa';
-      if (m.type === 'trade_exit') return m.label.includes('TP') ? '#18c37e' : '#f6465d';
-      if (m.type === 'retest') return '#5aa9ff';
-      if (m.type === 'false_breakout') return '#f3a83b';
-      return m.direction === 'short' || m.direction === 'bearish' ? '#f6465d' : '#18c37e';
+      if (m.type === 'smt') return palette.smt;
+      if (m.type === 'trade_exit') return m.label.includes('TP') ? palette.target : palette.stop;
+      if (m.type === 'retest') return palette.retest;
+      if (m.type === 'false_breakout') return palette.falseBreakout;
+      return m.direction === 'short' || m.direction === 'bearish' ? palette.stop : palette.up;
     };
     const sorted = [...markers].filter((m) => m.ts >= (agg[0]?.t ?? 0)).sort((a, b) => a.ts - b.ts);
     const unique: Marker[] = [];
@@ -354,7 +358,8 @@ export default function CandleChart({
       positionHandle();
       drawRef.current();
     });
-  }, [bars, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bars, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved]);
 
   const draw = () => {
     const canvas = canvasRef.current;
@@ -388,14 +393,14 @@ export default function CandleChart({
       if (x1 !== null && x2 !== null && yH !== null && yL !== null) {
         const left = Math.min(x1, x2);
         const right = Math.max(x1, x2);
-        ctx.fillStyle = 'rgba(63,140,255,0.07)';
+        ctx.fillStyle = palette.orFill;
         ctx.fillRect(left, yH, Math.max(right - left, 1), Math.max(yL - yH, 1));
-        ctx.strokeStyle = 'rgba(63,140,255,0.32)';
+        ctx.strokeStyle = palette.orStroke;
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.strokeRect(left + 0.5, yH + 0.5, Math.max(right - left - 1, 1), Math.max(yL - yH - 1, 1));
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(156,196,255,0.8)';
+        ctx.fillStyle = palette.orLabel;
         ctx.font = '600 9px Inter, sans-serif';
         ctx.fillText('OPENING RANGE', left + 7, yH + 13);
       }
@@ -409,16 +414,16 @@ export default function CandleChart({
       const y = yOf(referenceLevel);
       if (x1 !== null && x2 !== null && y !== null) {
         const band = 4;
-        ctx.fillStyle = 'rgba(167,139,250,0.10)';
+        ctx.fillStyle = palette.retestFill;
         ctx.fillRect(Math.min(x1, x2), y - band, Math.max(Math.abs(x2 - x1), 1), band * 2);
-        ctx.strokeStyle = 'rgba(167,139,250,0.35)';
+        ctx.strokeStyle = palette.retestStroke;
         ctx.setLineDash([2, 5]);
         ctx.beginPath();
         ctx.moveTo(Math.min(x1, x2), y);
         ctx.lineTo(Math.max(x1, x2), y);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(196,181,253,0.85)';
+        ctx.fillStyle = palette.retestLabel;
         ctx.font = '600 9px Inter, sans-serif';
         ctx.fillText('ZONA DE RETESTEO', Math.min(x1, x2) + 7, y - 7);
       }
@@ -434,11 +439,11 @@ export default function CandleChart({
       if (x1 !== null && x2 !== null && yEntry !== null && yTp !== null && ySl !== null) {
         const start = Math.min(x1, x2);
         const right = Math.max(x1, x2) + 6;
-        ctx.fillStyle = 'rgba(24,195,126,0.10)';
+        ctx.fillStyle = palette.posTpFill;
         ctx.fillRect(start, Math.min(yEntry, yTp), Math.max(right - start, 1), Math.abs(yTp - yEntry));
-        ctx.fillStyle = 'rgba(246,70,93,0.10)';
+        ctx.fillStyle = palette.posSlFill;
         ctx.fillRect(start, Math.min(yEntry, ySl), Math.max(right - start, 1), Math.abs(ySl - yEntry));
-        ctx.strokeStyle = 'rgba(63,140,255,0.5)';
+        ctx.strokeStyle = palette.posEntry;
         ctx.setLineDash([3, 3]);
         ctx.beginPath();
         ctx.moveTo(start, yEntry);

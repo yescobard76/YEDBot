@@ -2,6 +2,23 @@ import React, { useEffect, useId, useRef } from 'react';
 import { Icon, IconName } from '../icons';
 import { money, num } from '../utils';
 
+const COLOR_VARS: Record<string, string> = {
+  '#18c37e': 'var(--green)',
+  '#f6465d': 'var(--red)',
+  '#3f8cff': 'var(--blue)',
+  '#f3a83b': 'var(--amber)',
+  '#a78bfa': 'var(--purple)',
+  '#e0b64a': 'var(--vwap)',
+  '#8caacd': 'var(--chart-mid)',
+  '#637389': 'var(--text-3)',
+  '#9aa9bd': 'var(--text-2)',
+  '#e9eff8': 'var(--text)',
+};
+
+function cssColor(color: string): string {
+  return COLOR_VARS[color.toLowerCase()] ?? color;
+}
+
 export function Card({
   title,
   sub,
@@ -316,7 +333,7 @@ export function AreaChart({
   const max = Math.max(...values);
   const span = max - min || Math.abs(max) || 1;
   const upward = points[points.length - 1].value >= points[0].value;
-  const stroke = color || (upward ? '#18c37e' : '#f6465d');
+  const stroke = cssColor(color || (upward ? 'var(--green)' : 'var(--red)'));
   const pad = 6;
   const w = 100;
   const h = 40;
@@ -344,13 +361,13 @@ export function AreaChart({
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((ratio) => (
-          <line key={ratio} x1="0" y1={h * ratio} x2={w} y2={h * ratio} stroke="rgba(255,255,255,0.045)" strokeWidth="0.35" />
+          <line key={ratio} x1="0" y1={h * ratio} x2={w} y2={h * ratio} stroke="var(--chart-grid-line)" strokeWidth="0.35" />
         ))}
         {fill && <path d={area} fill={`url(#grad-${id})`} />}
         <path d={line} fill="none" stroke={stroke} strokeWidth="0.9" vectorEffect="non-scaling-stroke" />
       </svg>
       {formatValue && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#637389', marginTop: 4 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-3)', marginTop: 4 }}>
           <span>{formatValue(min)}</span>
           <span style={{ color: stroke }}>{formatValue(points[points.length - 1].value)}</span>
         </div>
@@ -374,7 +391,7 @@ export function BarsChart({
   const maxAbs = Math.max(...items.map((i) => Math.abs(i.value)), 1);
   return (
     <div role="img" aria-label={`Barras de ${items.length} periodos`}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height, borderBottom: '1px solid #16212d', paddingBottom: 2 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height, borderBottom: '1px solid var(--line-soft)', paddingBottom: 2 }}>
         {items.map((item, idx) => {
           const ratio = Math.abs(item.value) / maxAbs;
           const barHeight = Math.max(2, ratio * (height - 22));
@@ -398,7 +415,7 @@ export function BarsChart({
       </div>
       <div style={{ display: 'flex', gap: 3, marginTop: 4 }}>
         {items.map((item, idx) => (
-          <div key={`lbl-${item.label}-${idx}`} style={{ flex: 1, minWidth: 3, fontSize: 8, color: '#637389', textAlign: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+          <div key={`lbl-${item.label}-${idx}`} style={{ flex: 1, minWidth: 3, fontSize: 8, color: 'var(--text-3)', textAlign: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}>
             {idx % showEvery === 0 ? item.label : ''}
           </div>
         ))}
@@ -431,7 +448,7 @@ export function Donut({
         role="img"
         aria-label={`Distribución: ${segments.map((seg) => `${seg.label} ${seg.value}`).join(', ')}`}
       >
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="#131d27" strokeWidth="13" />
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--line-soft)" strokeWidth="13" />
         {total > 0 &&
           segments.map((seg) => {
             const fraction = seg.value / total;
@@ -443,7 +460,7 @@ export function Donut({
                 cy="60"
                 r={radius}
                 fill="none"
-                stroke={seg.color}
+                stroke={cssColor(seg.color)}
                 strokeWidth="13"
                 strokeDasharray={`${dash} ${circumference - dash}`}
                 strokeDashoffset={-offset}
@@ -454,22 +471,22 @@ export function Donut({
             offset += dash;
             return circle;
           })}
-        <text x="60" y="57" textAnchor="middle" fill="#e9eff8" fontSize="16" fontWeight="700">
+        <text x="60" y="57" textAnchor="middle" fill="var(--text)" fontSize="16" fontWeight="700">
           {centerLabel}
         </text>
         {centerSub && (
-          <text x="60" y="72" textAnchor="middle" fill="#637389" fontSize="8.5" letterSpacing="0.5">
+          <text x="60" y="72" textAnchor="middle" fill="var(--text-3)" fontSize="8.5" letterSpacing="0.5">
             {centerSub}
           </text>
         )}
       </svg>
       <div className="vstack" style={{ gap: 7 }}>
         {segments.map((seg) => (
-          <div key={`legend-${seg.label}`} className="legend-item" style={{ fontSize: 10.5, color: '#9aa9bd' }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: seg.color, display: 'inline-block' }} />
+          <div key={`legend-${seg.label}`} className="legend-item" style={{ fontSize: 10.5, color: 'var(--text-2)' }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: cssColor(seg.color), display: 'inline-block' }} />
             <span>{seg.label}</span>
-            <strong style={{ color: '#e9eff8', marginLeft: 4 }}>{seg.value}</strong>
-            <span style={{ color: '#637389' }}>{total ? `${((seg.value / total) * 100).toFixed(0)}%` : ''}</span>
+            <strong style={{ color: 'var(--text)', marginLeft: 4 }}>{seg.value}</strong>
+            <span style={{ color: 'var(--text-3)' }}>{total ? `${((seg.value / total) * 100).toFixed(0)}%` : ''}</span>
           </div>
         ))}
       </div>
@@ -481,7 +498,7 @@ export function Gauge({
   value,
   max = 100,
   label,
-  color = '#18c37e',
+  color = 'var(--green)',
   caption,
 }: {
   value: number;
@@ -499,20 +516,20 @@ export function Gauge({
   return (
     <div className="gauge-wrap">
       <svg width="120" height="72" viewBox="0 0 132 76" role="img" aria-label={`${label}: ${num(value, 2)}%`}>
-        <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="#15202b" strokeWidth="10" strokeLinecap="round" />
+        <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="var(--line-soft)" strokeWidth="10" strokeLinecap="round" />
         {ratio > 0 && (
           <path
             d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${endX} ${endY}`}
             fill="none"
-            stroke={color}
+            stroke={cssColor(color)}
             strokeWidth="10"
             strokeLinecap="round"
           />
         )}
-        <text x={cx} y={cy - 12} textAnchor="middle" fill="#e9eff8" fontSize="18" fontWeight="700">
+        <text x={cx} y={cy - 12} textAnchor="middle" fill="var(--text)" fontSize="18" fontWeight="700">
           {num(value, 2)}%
         </text>
-        <text x={cx} y={cy + 4} textAnchor="middle" fill="#637389" fontSize="8.5" letterSpacing="0.6">
+        <text x={cx} y={cy + 4} textAnchor="middle" fill="var(--text-3)" fontSize="8.5" letterSpacing="0.6">
           {label}
         </text>
       </svg>

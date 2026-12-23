@@ -3,6 +3,7 @@ import { api } from '../api';
 import { AlertsToggle } from '../alerts';
 import { Icon } from '../icons';
 import { useApp } from '../store';
+import { ThemeSwitch } from '../theme';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
 import { Pill } from './ui';
 import UpdateChip from './UpdateChip';
@@ -81,6 +82,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
             <Icon name="refresh" size={14} />
           </button>
           <AlertsToggle />
+          <ThemeSwitch />
           <button
             type="button"
             className="btn icon ghost"
@@ -113,7 +115,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           return (
             <div className="quote-block" key={sym}>
               <span className="quote-symbol">
-                {sym} {sym === 'MNQ' && <span style={{ color: '#3f8cff' }}>·</span>}
+                {sym} {sym === 'MNQ' && <span style={{ color: 'var(--blue)' }}>·</span>}
               </span>
               <span className="quote-price">{q && q.last ? num(q.last, 2) : '—'}</span>
               <span className={`quote-change ${change > 0 ? 'pos' : change < 0 ? 'neg' : 'muted'}`}>
@@ -137,7 +139,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           </div>
           <div>
             <div className="muted" style={{ fontSize: 9 }}>MID</div>
-            <div className="tb-value sm" style={{ color: '#9cc4ff' }}>{or ? num(or.mid, 2) : '—'}</div>
+            <div className="tb-value sm" style={{ color: 'var(--blue-text)' }}>{or ? num(or.mid, 2) : '—'}</div>
           </div>
         </div>
         <span className="tb-sub muted">{or ? `${or.width.toFixed(2)} pts · ${or.width_pct.toFixed(2)}%` : '9:00–10:00 ET'}</span>
