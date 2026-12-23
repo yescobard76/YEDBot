@@ -39,7 +39,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .config import BASE_DIR, Settings, load_settings
 from .market.csv_data import CsvDataset, REQUIRED_SYMBOLS
@@ -1217,6 +1217,34 @@ def _seal_payload(report: dict[str, Any], lock: dict[str, Any]) -> dict[str, Any
     }
 
 
+def research_gate_summary(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Summarize the research gate attached to backtest results."""
+    summary: dict[str, Any] = {}
+    for index, result in enumerate(results):
+        if not isinstance(result, Mapping):
+            continue
+        key = (
+            result.get("variant")
+            or result.get("preset")
+            or result.get("id")
+            or f"result-{index}"
+        )
+        metrics = result.get("metrics") or {}
+        control = metrics.get("random_entry_control") or {}
+        summary[str(key)] = {
+            "dsr": metrics.get("dsr"),
+            "t_stat": metrics.get("t_stat"),
+            "hlz_pass": metrics.get("hlz_pass"),
+            "min_btl_sessions": metrics.get("min_btl_sessions"),
+            "pbo": metrics.get("pbo"),
+            "beats_random_entry": (
+                control.get("beats_control") if isinstance(control, Mapping) else None
+            ),
+            "research_pass": metrics.get("research_pass"),
+        }
+    return summary
+
+
 def run_holdout(
     *,
     root: Path | None = None,
@@ -1306,6 +1334,7 @@ def run_holdout(
         "verification": report,
         "result_sha256": sha256_file(seal.result_path),
         "result_path": _display(root, seal.result_path),
+        "research": research_gate_summary(results),
     }
     _write_exclusive_json(seal.receipt_path, receipt)
     return {

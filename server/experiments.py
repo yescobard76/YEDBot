@@ -41,9 +41,11 @@ from .confirmatory import (
 
 EXPERIMENT_SCHEMA = "experiment-v1"
 EXPERIMENT_LEDGER_SCHEMA = "experiment-ledger-v1"
+ATTEMPT_REGISTRY_SCHEMA = "attempt-registry-v1"
 CONFIG_HASH_ALGORITHM = "sha256-canonical-config-v1"
 DATASET_HASH_ALGORITHM = "sha256-dataset-source-v1"
 DEFAULT_LEDGER_PATH = BASE_DIR / "reports" / "experiments" / "ledger.jsonl"
+DEFAULT_ATTEMPT_REGISTRY_PATH = BASE_DIR / "reports" / "experiments" / "attempts.jsonl"
 
 # ``feed`` define la fuente de datos, ``live`` es entorno y ``mode`` es el modo
 # de ejecución. Ninguno de los tres debe hacer fallar la paridad de la regla.
@@ -65,6 +67,18 @@ _METRIC_KEYS = (
     "take_profits",
     "stop_cap_sessions",
     "qty_zero_sessions",
+    "dsr",
+    "dsr_z",
+    "attempts",
+    "t_stat",
+    "hlz_threshold",
+    "hlz_pass",
+    "min_btl_years",
+    "min_btl_sessions",
+    "min_btl_pass",
+    "pbo",
+    "random_entry_control",
+    "research_pass",
 )
 
 
@@ -78,6 +92,10 @@ class ParityError(ExperimentError):
 
 class LedgerError(ExperimentError):
     """El ledger de hipótesis no se puede leer o escribir de forma segura."""
+
+
+class AttemptRegistryError(ExperimentError):
+    """The attempt registry cannot be read or written safely."""
 
 
 def _utc_now() -> str:
@@ -803,3 +821,137 @@ class ExperimentLedger:
         for key, item in registered.items():
             item["run_count"] = runs.get(key, 0)
         return registered
+
+
+def _attempt_registry_path(path: Path | str | None) -> Path:
+    if path is not None:
+        value = Path(path).expanduser()
+    else:
+        raw = os.environ.get("YED_ATTEMPT_REGISTRY", "").strip()
+        value = Path(raw).expanduser() if raw else DEFAULT_ATTEMPT_REGISTRY_PATH
+    return value if value.is_absolute() else BASE_DIR / value
+
+
+class AttemptRegistry:
+    """Append-only JSONL registry of every hypothesis tried.
+
+    DSR uses the number of attempts as N. Record each hypothesis once.
+    Recording the same key twice is idempotent and does not add a trial.
+    """
+
+    def __init__(self, path: Path | str | None = None) -> None:
+        self.path = _attempt_registry_path(path)
+
+    def records(self) -> list[dict[str, Any]]:
+        if not self.path.exists():
+            return []
+        out: list[dict[str, Any]] = []
+        with self.path.open("r", encoding="utf-8") as handle:
+            for number, line in enumerate(handle, 1):
+                raw = line.strip()
+                if not raw:
+                    continue
+                try:
+                    record = json.loads(raw)
+                except ValueError as exc:
+                    raise AttemptRegistryError(
+                        f"Corrupt attempt registry at {self.path}: line {number}"
+                    ) from exc
+                if not isinstance(record, dict):
+                    raise AttemptRegistryError(
+                        f"Corrupt attempt registry at {self.path}: "
+                        f"line {number} is not an object"
+                    )
+                out.append(record)
+        return out
+
+    def record(
+        self,
+        key: str,
+        *,
+        title: str = "",
+        description: str = "",
+        config_sha256: str | None = None,
+        meta: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        clean_key = str(key or "").strip()
+        if not clean_key:
+            raise AttemptRegistryError("attempt key cannot be empty")
+        if "\n" in clean_key or "\r" in clean_key:
+            raise AttemptRegistryError("attempt key cannot contain newlines")
+        for record in self.records():
+            if (
+                record.get("event") == "attempt.recorded"
+                and record.get("key") == clean_key
+            ):
+                return record
+        record = {
+            "schema_version": ATTEMPT_REGISTRY_SCHEMA,
+            "event": "attempt.recorded",
+            "attempt_id": uuid.uuid4().hex,
+            "created_at": _utc_now(),
+            "key": clean_key,
+            "title": str(title or ""),
+            "description": str(description or ""),
+            "config_sha256": config_sha256,
+            "meta": dict(meta or {}),
+        }
+        payload = _canonical_json(record) + b"\n"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(
+            str(self.path),
+            os.O_CREAT | os.O_APPEND | os.O_WRONLY,
+            0o644,
+        )
+        try:
+            offset = 0
+            while offset < len(payload):
+                written = os.write(descriptor, payload[offset:])
+                if written <= 0:
+                    raise AttemptRegistryError("Could not write attempt registry")
+                offset += written
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+        return record
+
+    def count(self) -> int:
+        return len(
+            {
+                record.get("key")
+                for record in self.records()
+                if record.get("event") == "attempt.recorded"
+                and record.get("key")
+            }
+        )
+
+    def keys(self) -> list[str]:
+        return [
+            str(record["key"])
+            for record in self.records()
+            if record.get("event") == "attempt.recorded" and record.get("key")
+        ]
+
+
+def resolve_attempts(
+    attempts: int | None = None,
+    *,
+    minimum: int = 1,
+    registry: AttemptRegistry | None = None,
+) -> int:
+    """Return the number of trials for DSR.
+
+    An explicit ``attempts`` value wins. Otherwise the registry count is
+    used, with ``minimum`` as a floor (for example the number of presets in
+    one comparison).
+    """
+    if minimum < 1:
+        raise ValueError("minimum must be at least 1")
+    if attempts is not None:
+        if not isinstance(attempts, int) or isinstance(attempts, bool):
+            raise TypeError("attempts must be an integer")
+        if attempts < 1:
+            raise ValueError("attempts must be at least 1")
+        return max(attempts, minimum)
+    count = (registry or AttemptRegistry()).count()
+    return max(count, minimum)
