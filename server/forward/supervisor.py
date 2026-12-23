@@ -62,7 +62,7 @@ def run_supervisor(
 
     stopping = {"value": False}
 
-    def _stop(signum, _frame) -> None:
+    def _stop(signum: int, _frame: object) -> None:
         stopping["value"] = True
 
     signal.signal(signal.SIGINT, _stop)
@@ -100,7 +100,7 @@ def run_supervisor(
 
     restarts = 0
     exit_code = 0
-    while not stopping["value"]:
+    while not stopping.get("value"):
         with log_path.open("ab") as log:
             log.write(
                 f"\n=== {now_utc()} supervisor spawn {command[-1]} ===\n".encode()
@@ -126,7 +126,7 @@ def run_supervisor(
             },
         )
         last_beat = 0.0
-        while process.poll() is None and not stopping["value"]:
+        while process.poll() is None and not stopping.get("value"):
             time.sleep(0.2)
             if time.time() - last_beat >= 2.0:
                 _write_heartbeat(
@@ -142,7 +142,7 @@ def run_supervisor(
                     },
                 )
                 last_beat = time.time()
-        if stopping["value"] and process.poll() is None:
+        if stopping.get("value") and process.poll() is None:
             process.terminate()
             try:
                 process.wait(timeout=10)
@@ -161,7 +161,7 @@ def run_supervisor(
                 "ts": now_utc(),
             },
         )
-        if stopping["value"]:
+        if stopping.get("value"):
             ledger.append("SUPERVISOR_STOP", {"reason": "signal", "returncode": code})
             break
         if code == 0:
@@ -190,7 +190,7 @@ def run_supervisor(
             },
         )
         deadline = time.time() + restart_delay
-        while time.time() < deadline and not stopping["value"]:
+        while time.time() < deadline and not stopping.get("value"):
             time.sleep(0.1)
 
     _write_heartbeat(

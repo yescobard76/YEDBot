@@ -13,7 +13,7 @@ from __future__ import annotations
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
-from typing import Literal, NoReturn
+from typing import Literal, NoReturn, cast
 
 Side = Literal["buy", "sell"]
 Direction = Literal["long", "short"]
@@ -369,9 +369,9 @@ class SimulatedBroker(Broker):
     def _validate(self, order: BracketOrder) -> str:
         if order.qty < 1:
             return "qty must be at least 1"
-        if order.side not in ("buy", "sell"):
+        if cast(str, order.side) not in ("buy", "sell"):
             return "side must be buy or sell"
-        if order.entry_type not in ("market", "limit"):
+        if cast(str, order.entry_type) not in ("market", "limit"):
             return "entry_type must be market or limit"
         if order.entry_type == "limit" and order.entry_price is None:
             return "limit order needs entry_price"

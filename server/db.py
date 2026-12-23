@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, cast
 
 from .config import DB_PATH
 from .migrations import (
@@ -1416,7 +1416,7 @@ class Store:
         if row and row["payload_json"]:
             result = json.loads(row["payload_json"])
             if not isinstance(result, dict):
-                return result
+                return cast(dict[str, Any], result)
             return self._attach_ledger_fields(result, row)
         return self.get_backtest(result_id)
 

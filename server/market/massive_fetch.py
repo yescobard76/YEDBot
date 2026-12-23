@@ -35,7 +35,7 @@ import re
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable, Sequence
+from typing import IO, Any, Callable, Iterable, Sequence, cast
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -471,9 +471,9 @@ def download_bars(
     return records
 
 
-def _cache_handle(path: Path, mode: str, *, compressed: bool):
+def _cache_handle(path: Path, mode: str, *, compressed: bool) -> IO[Any]:
     if compressed:
-        return gzip.open(path, mode + "t", encoding="utf-8")
+        return cast(IO[Any], gzip.open(path, mode + "t", encoding="utf-8"))
     return path.open(mode, encoding="utf-8", newline="\n")
 
 

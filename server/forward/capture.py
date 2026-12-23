@@ -530,7 +530,10 @@ def init_capture(
                 "el esqueleto ya existe pero no verifica: "
                 + "; ".join(report["errors"])
             )
-        return report["manifest"]
+        manifest = report["manifest"]
+        if not isinstance(manifest, dict):
+            raise CaptureError("captura sin manifiesto válido")
+        return manifest
 
     if paths.root.exists() and any(paths.root.iterdir()):
         raise CaptureError(

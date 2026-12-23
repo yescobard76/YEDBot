@@ -11,8 +11,9 @@ import asyncio
 import json
 import os
 import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import uvicorn
 
@@ -20,6 +21,10 @@ from .identity import file_sha256
 from .ledger import Ledger, derive_status, read_records, verify_chain
 from .loader import load_strict
 from .paths import arm_dir, heartbeat_path, profile_dir
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI, Request
+    from fastapi.responses import Response
 
 ALLOWED_MUTATION = "/api/forward/stop"
 
@@ -53,13 +58,13 @@ def build_app(
     settings: Any,
     snapshot: dict[str, Any],
     ledger: Ledger,
-):
+) -> FastAPI:
     # Defensa en profundidad: aunque ``arm.main`` ya verificó antes de
     # importar la app, no se construye el servidor si el config o el código
     # cambiaron entre ese arranque y la creación de la aplicación.
     load_strict(profile_dir(window_id, arm), snapshot)
 
-    from fastapi import FastAPI, Request
+    from fastapi import FastAPI
     from fastapi.responses import JSONResponse
 
     from server.api import router
@@ -93,7 +98,7 @@ def build_app(
                 return
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         watchdog = None
         if os.environ.get("YED_FORWARD_SUPERVISED") == "1":
             watchdog = asyncio.create_task(supervisor_watchdog(app))
@@ -131,7 +136,9 @@ def build_app(
     app.state.snapshot = snapshot
 
     @app.middleware("http")
-    async def guard(request: Request, call_next):
+    async def guard(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         path = request.url.path.rstrip("/") or "/"
         if request.method in ("GET", "HEAD", "OPTIONS"):
             return await call_next(request)

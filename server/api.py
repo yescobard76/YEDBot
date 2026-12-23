@@ -15,7 +15,7 @@ import sqlite3
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Awaitable, Callable, Literal, cast
 from zoneinfo import ZoneInfo
 
 from fastapi import (
@@ -47,7 +47,8 @@ from .backtest import (
 )
 from .broker import SimulatedBroker
 from .config import BASE_DIR, AuthConfig, Settings, load_auth_config
-from .db import IdempotencyConflict
+from .db import IdempotencyConflict, Store
+from .engine import TradingEngine
 from .experiments import (
     ExperimentLedger,
     LedgerError,
@@ -178,7 +179,9 @@ def _is_doc_path(path: str) -> bool:
     return path in DOC_PATHS or path.startswith("/docs/")
 
 
-async def protect_http(request: Request, call_next):
+async def protect_http(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
     """Valida Host/Origin en todo el servidor y login en docs/openapi."""
     try:
         require_origin(request)
@@ -932,8 +935,8 @@ class BacktestResult(BaseModel):
         return self
 
 
-def _engine(request: Request):
-    return request.app.state.engine
+def _engine(request: Request) -> TradingEngine:
+    return cast(TradingEngine, request.app.state.engine)
 
 
 def _env_int(name: str, default: int) -> int:
@@ -2078,7 +2081,7 @@ def _split_query_values(values: list[str]) -> list[str]:
 
 
 def _compare_backtest_results(
-    store,
+    store: Store,
     result_ids: list[str],
     baseline_id: str | None,
     metrics: list[str],

@@ -391,7 +391,7 @@ class FunnelRecorder:
         if record["signal"] is not None and risk and not risk.get("ok"):
             return "riesgo_rechazado"
 
-        code = record["reject_code"]
+        code: str | None = record["reject_code"]
         if code == "false_breakout":
             return "falso_rompimiento"
         if code == "stop_cap":

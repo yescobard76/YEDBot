@@ -10,8 +10,9 @@ from __future__ import annotations
 import argparse
 import html
 import json
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import uvicorn
 
@@ -26,6 +27,10 @@ from .ledger import (
     verify_chain,
 )
 from .paths import FORWARD_ROOT, PANEL_PORT, validate_arm, validate_window_id
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI, Request
+    from fastapi.responses import Response
 
 READ_ONLY = True
 
@@ -301,8 +306,6 @@ def summarize_window(root: Path) -> dict[str, Any]:
         snapshot = _safe_json(
             _arm_path(root.parent, root.name, arm) / "profile" / "snapshot.json"
         ) or {}
-        if not isinstance(snapshot, dict):
-            snapshot = {}
         initial = 25000.0
         if snapshot.get("initial_capital"):
             initial = float(snapshot["initial_capital"])
@@ -428,8 +431,8 @@ def _html(summaries: list[dict[str, Any]]) -> str:
     )
 
 
-def build_app(root: Path = FORWARD_ROOT):
-    from fastapi import FastAPI, Request
+def build_app(root: Path = FORWARD_ROOT) -> FastAPI:
+    from fastapi import FastAPI
     from fastapi.responses import HTMLResponse, JSONResponse, Response
 
     app = FastAPI(
@@ -441,7 +444,9 @@ def build_app(root: Path = FORWARD_ROOT):
     )
 
     @app.middleware("http")
-    async def read_only(request: Request, call_next):
+    async def read_only(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         if request.method not in ("GET", "HEAD"):
             return JSONResponse(
                 status_code=405,
