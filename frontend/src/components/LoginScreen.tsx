@@ -32,7 +32,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
   };
 
   return (
-    <div className="login-screen">
+    <main className="login-screen">
       <form className="login-card" onSubmit={submit}>
         <div className="login-lang">
           <LanguageSwitch />
@@ -107,6 +107,6 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
           {busy ? t('Entrando…') : t('Entrar')}
         </button>
       </form>
-    </div>
+    </main>
   );
 }
