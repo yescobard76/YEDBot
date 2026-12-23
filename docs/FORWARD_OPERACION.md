@@ -1,6 +1,8 @@
 # Operación del blindaje forward
 
-> **STALE:** Old runbook for an old forward setup. Do not use it to start a new forward.
+> **OBSOLETO:** runbook viejo de un forward anterior. No lo uses para arrancar un forward
+> nuevo. El 2026-12-06 los forwards se cancelaron y archivaron
+> (`docs/DECISION_FORWARDS_2026-12-06.md`).
 
 > **Aviso de vigencia (2026-11-25):** este runbook describe el arnés forward
 > P2/filtro del 2026-11-24, no el plan vigente original vs P1

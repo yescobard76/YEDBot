@@ -191,6 +191,9 @@ $env:MASSIVE_API_KEY="..."
 python -m server.market.massive_fetch --activate
 ```
 
+También funciona `python fetch_data.py --activate`, que hace lo mismo desde cualquier
+carpeta.
+
 La descarga usa contratos individuales (no una serie continua), valida el CSV con el mismo
 cargador del bot y solo activa la configuración si la validación es correcta. Para 2019–2024
 o para el rango confirmatorio completo, Massive Basic no llega: usa Databento o una fuente
