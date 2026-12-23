@@ -22,12 +22,12 @@ export default function OperacionesBasico() {
           <h1 className="page-title">Operaciones</h1>
           <p className="page-sub">Lo que el bot tiene abierto y lo que ha cerrado, sin tecnicismos.</p>
         </div>
-        <button className="btn ghost sm" onClick={() => setMode('avanzado')}>
+        <button type="button" className="btn ghost sm" onClick={() => setMode('avanzado')}>
           Ver controles completos
         </button>
       </div>
 
-      <section className={`basic-hero ${position ? 'success' : 'muted'}`}>
+      <section className={`basic-hero ${position ? 'success' : 'muted'}`} aria-label="Estado de las operaciones">
         <div className="basic-hero-main">
           <span className={`basic-hero-dot ${position ? 'on' : ''}`} />
           <div>
@@ -142,7 +142,7 @@ export default function OperacionesBasico() {
           <strong>¿Necesitas cerrar una posición o parar el bot a mano?</strong>
           <span>Los botones de cierre, cancelación y parada de emergencia están en el modo avanzado.</span>
         </div>
-        <button className="btn primary" onClick={() => setMode('avanzado')}>
+        <button type="button" className="btn primary" onClick={() => setMode('avanzado')}>
           <Icon name="config" size={14} /> Abrir controles
         </button>
       </div>

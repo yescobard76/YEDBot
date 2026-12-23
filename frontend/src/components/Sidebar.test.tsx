@@ -59,4 +59,20 @@ describe('Sidebar', () => {
     expect(screen.getByTitle('Motor detenido')).toBeInTheDocument();
     expect(screen.getByTitle('WebSocket: closed')).toBeInTheDocument();
   });
+
+  it('exposes page shortcuts on the navigation items', () => {
+    window.localStorage.setItem('yed.ui.mode', 'avanzado');
+    renderSidebar('inicio');
+
+    expect(screen.getByRole('button', { name: 'Gráfico' })).toHaveAttribute('aria-keyshortcuts', '2');
+    expect(screen.getByRole('button', { name: 'Consola' })).toHaveAttribute('aria-keyshortcuts', '7');
+  });
+
+  it('uses the basic page shortcuts in basic mode', () => {
+    renderSidebar('inicio');
+
+    expect(screen.getByRole('button', { name: 'Inicio' })).toHaveAttribute('aria-keyshortcuts', '1');
+    expect(screen.getByRole('button', { name: 'Operaciones' })).toHaveAttribute('aria-keyshortcuts', '2');
+    expect(screen.getByRole('button', { name: 'Historial' })).toHaveAttribute('aria-keyshortcuts', '3');
+  });
 });

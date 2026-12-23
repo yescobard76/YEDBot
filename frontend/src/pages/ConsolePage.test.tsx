@@ -100,4 +100,15 @@ describe('ConsolePage', () => {
     expect(screen.getByText('Sin eventos para este filtro')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Eventos (0)' })).toBeInTheDocument();
   });
+
+  it('clears the filters from the empty state', () => {
+    render(<ConsolePage />);
+
+    fireEvent.change(screen.getByLabelText('Buscar eventos'), { target: { value: 'sin coincidencias' } });
+    expect(screen.getByText('Sin eventos para este filtro')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }));
+
+    expect(screen.getByText('Motor iniciado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Quitar filtros' })).not.toBeInTheDocument();
+  });
 });

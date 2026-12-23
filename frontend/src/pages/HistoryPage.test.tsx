@@ -233,4 +233,18 @@ describe('HistoryPage', () => {
 
     expect(await screen.findByText('No se pudo guardar')).toBeInTheDocument();
   });
+
+  it('opens the detail with the keyboard and closes it with Escape', async () => {
+    render(<HistoryPage />);
+    const pnl = await screen.findByText('+$200.00');
+    const row = pnl.closest('tr')!;
+    expect(row).toHaveAttribute('tabindex', '0');
+
+    row.focus();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(screen.getByText('Detalle de la operación')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText('Detalle de la operación')).not.toBeInTheDocument();
+  });
 });

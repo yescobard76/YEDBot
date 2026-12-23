@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api';
-import { Card, Modal, Pill, Toggle } from '../components/ui';
+import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 
@@ -152,21 +152,33 @@ export default function ConfigPage() {
           </div>
         </div>
         {error ? (
-          <div className="banner danger">
+          <div className="banner danger" role="alert">
             <Icon name="alert" size={15} />
             <div>
               {error}
               <div style={{ marginTop: 8 }}>
-                <button className="btn sm" onClick={loadConfig}>
+                <button type="button" className="btn sm" onClick={loadConfig}>
                   Reintentar
                 </button>
               </div>
             </div>
           </div>
         ) : (
-          <div className="loading-screen" style={{ height: 200 }}>
-            <div className="spinner" />
-            <span>Cargando configuración…</span>
+          <div className="config-loading" role="status" aria-live="polite" aria-busy="true">
+            <span className="sr-only">Cargando configuración…</span>
+            <div className="config-loading-tabs" aria-hidden="true">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <Skeleton key={index} width={84} height={28} radius={8} />
+              ))}
+            </div>
+            <div className="config-loading-grid" aria-hidden="true">
+              {Array.from({ length: 9 }).map((_, index) => (
+                <div className="config-loading-field" key={index}>
+                  <Skeleton width={110} height={9} />
+                  <Skeleton height={34} radius={8} />
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -280,8 +292,9 @@ export default function ConfigPage() {
         </div>
         <div className="page-actions">
           {dirty ? <Pill tone="warn" dot>Cambios sin guardar</Pill> : <Pill tone="muted">Sin cambios</Pill>}
-          <button className="btn" onClick={() => setResetOpen(true)}><Icon name="refresh" size={13} /> Restaurar valores</button>
+          <button type="button" className="btn" onClick={() => setResetOpen(true)}><Icon name="refresh" size={13} /> Restaurar valores</button>
           <button
+            type="button"
             className="btn"
             onClick={openStatsReset}
             disabled={resettingStats || !!snap?.position}
@@ -289,21 +302,21 @@ export default function ConfigPage() {
           >
             <Icon name="refresh" size={13} /> {resettingStats ? 'Reiniciando…' : 'Reiniciar estadísticas'}
           </button>
-          <button className="btn primary" onClick={() => save(false)} disabled={saving || !dirty}>
+          <button type="button" className="btn primary" onClick={() => save(false)} disabled={saving || !dirty}>
             <Icon name="check" size={13} /> {saving ? 'Guardando…' : 'Guardar cambios'}
           </button>
         </div>
       </div>
 
-      {message && <div className="banner success" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{message}</div></div>}
+      {message && <div className="banner success" role="status" style={{ marginBottom: 12 }}><Icon name="check" size={15} /><div>{message}</div></div>}
       {error && (
-        <div className="banner danger" style={{ marginBottom: 12 }}>
+        <div className="banner danger" role="alert" style={{ marginBottom: 12 }}>
           <Icon name="alert" size={15} />
           <div>
             {error}
             {forceNeeded && (
               <div style={{ marginTop: 8 }}>
-                <button className="btn danger sm" onClick={() => save(true)}>Forzar guardado (aplica a la operación en curso)</button>
+                <button type="button" className="btn danger sm" onClick={() => save(true)}>Forzar guardado (aplica a la operación en curso)</button>
               </div>
             )}
           </div>
@@ -311,7 +324,7 @@ export default function ConfigPage() {
       )}
 
       <Card noBody>
-        <div className="tab-row">
+        <div className="tab-row" role="group" aria-label="Secciones de configuración">
           {[
             ['estrategia', 'Estrategia'],
             ['riesgo', 'Riesgo'],
@@ -319,7 +332,15 @@ export default function ConfigPage() {
             ['instrumentos', 'Instrumentos'],
             ['avanzado', 'Avanzado'],
           ].map(([key, label]) => (
-            <button key={key} className={`tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key as Tab)}>{label}</button>
+            <button
+              key={key}
+              type="button"
+              className={`tab ${tab === key ? 'active' : ''}`}
+              aria-pressed={tab === key}
+              onClick={() => setTab(key as Tab)}
+            >
+              {label}
+            </button>
           ))}
         </div>
 
@@ -541,7 +562,7 @@ export default function ConfigPage() {
                   </div>
                 </div>
                 <div className="hstack" style={{ marginTop: 10, flexWrap: 'wrap' }}>
-                  <button className="btn" onClick={checkCsv} disabled={csvChecking}>
+                  <button type="button" className="btn" onClick={checkCsv} disabled={csvChecking}>
                     <Icon name="check" size={13} /> {csvChecking ? 'Validando…' : 'Validar CSV'}
                   </button>
                   <span className="muted" style={{ fontSize: 10.5 }}>
@@ -668,6 +689,7 @@ export default function ConfigPage() {
           Motor: {snap?.status === 'running' ? 'activo' : snap?.status === 'paused' ? 'pausado' : 'detenido'} · modo {snap?.mode}
         </span>
         <button
+          type="button"
           className="btn"
           onClick={openStatsReset}
           disabled={resettingStats || !!snap?.position}
@@ -675,8 +697,8 @@ export default function ConfigPage() {
         >
           {resettingStats ? 'Reiniciando…' : 'Reiniciar estadísticas'}
         </button>
-        <button className="btn" onClick={() => setResetOpen(true)}>Restaurar por defecto</button>
-        <button className="btn primary" onClick={() => save(false)} disabled={saving || !dirty}>Guardar cambios</button>
+        <button type="button" className="btn" onClick={() => setResetOpen(true)}>Restaurar por defecto</button>
+        <button type="button" className="btn primary" onClick={() => save(false)} disabled={saving || !dirty}>Guardar cambios</button>
       </div>
 
       <Modal
@@ -685,8 +707,9 @@ export default function ConfigPage() {
         onClose={() => setStatsResetOpen(false)}
         footer={
           <>
-            <button className="btn ghost" onClick={() => setStatsResetOpen(false)}>Cancelar</button>
+            <button type="button" className="btn ghost" onClick={() => setStatsResetOpen(false)}>Cancelar</button>
             <button
+              type="button"
               className="btn danger"
               onClick={doResetStats}
               disabled={
@@ -791,8 +814,8 @@ export default function ConfigPage() {
         onClose={() => setResetOpen(false)}
         footer={
           <>
-            <button className="btn ghost" onClick={() => setResetOpen(false)}>Cancelar</button>
-            <button className="btn danger" onClick={doReset}>Restaurar todo</button>
+            <button type="button" className="btn ghost" onClick={() => setResetOpen(false)}>Cancelar</button>
+            <button type="button" className="btn danger" onClick={doReset}>Restaurar todo</button>
           </>
         }
       >

@@ -68,7 +68,7 @@ export default function ConsolePage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Consola y eventos</h1>
-          <p className="page-sub">Trazabilidad en tiempo real del motor, los datos, las órdenes y los errores.</p>
+          <p className="page-sub">Lo que pasa en el motor, en tiempo real.</p>
         </div>
         <div className="page-actions">
           <Pill tone={wsState === 'open' ? 'success' : 'warn'} dot>{wsState === 'open' ? 'Stream conectado' : 'Reconectando'}</Pill>
@@ -81,10 +81,10 @@ export default function ConsolePage() {
       <div className="console-layout">
         <Card noBody>
           <div className="chart-toolbar">
-            <div className="segmented">
-              <button className={`seg-btn ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>Eventos ({counts.all})</button>
-              <button className={`seg-btn ${filter === 'alerts' ? 'active' : ''}`} onClick={() => setFilter('alerts')}>Alertas ({counts.alerts})</button>
-              <button className={`seg-btn ${filter === 'errors' ? 'active' : ''}`} onClick={() => setFilter('errors')}>Errores ({counts.errors})</button>
+            <div className="segmented" role="group" aria-label="Nivel de eventos">
+              <button type="button" className={`seg-btn ${filter === 'all' ? 'active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Eventos ({counts.all})</button>
+              <button type="button" className={`seg-btn ${filter === 'alerts' ? 'active' : ''}`} aria-pressed={filter === 'alerts'} onClick={() => setFilter('alerts')}>Alertas ({counts.alerts})</button>
+              <button type="button" className={`seg-btn ${filter === 'errors' ? 'active' : ''}`} aria-pressed={filter === 'errors'} onClick={() => setFilter('errors')}>Errores ({counts.errors})</button>
             </div>
             <div className="hstack">
               <input
@@ -131,7 +131,30 @@ export default function ConsolePage() {
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin eventos para este filtro" text="El motor registra cada conexión, señal y orden en la base de datos." icon="console" />
+              <Empty
+                title="Sin eventos para este filtro"
+                text={
+                  filter !== 'all' || onlyCategory !== 'all' || query.trim()
+                    ? 'Prueba con otro filtro o borra la búsqueda.'
+                    : 'El motor registra cada conexión, señal y orden en la base de datos.'
+                }
+                icon="console"
+                action={
+                  filter !== 'all' || onlyCategory !== 'all' || query.trim() ? (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() => {
+                        setFilter('all');
+                        setOnlyCategory('all');
+                        setQuery('');
+                      }}
+                    >
+                      Quitar filtros
+                    </button>
+                  ) : undefined
+                }
+              />
             )}
           </div>
         </Card>

@@ -96,4 +96,18 @@ describe('HistorialBasico', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver historial detallado' }));
     expect(mocks.setMode).toHaveBeenCalledWith('avanzado');
   });
+
+  it('shows skeleton rows while loading', async () => {
+    let resolveTrades!: (value: unknown) => void;
+    mocks.trades.mockReturnValue(new Promise((resolve) => {
+      resolveTrades = resolve;
+    }));
+    render(<HistorialBasico />);
+
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText('Cargando tus operaciones…')).toBeInTheDocument();
+
+    resolveTrades({ items: [], total: 0, limit: 50, offset: 0 });
+    expect(await screen.findByText('Sin operaciones todavía')).toBeInTheDocument();
+  });
 });

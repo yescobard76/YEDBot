@@ -3,7 +3,7 @@ import { api } from '../api';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { useUIMode } from '../mode';
-import { Card, Metric } from '../components/ui';
+import { Card, Metric, SkeletonRows } from '../components/ui';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import type { Trade } from '../types';
 import { moneySigned, opsLabel, pct } from '../utils';
@@ -83,7 +83,7 @@ export default function HistorialBasico() {
           <h1 className="page-title">Historial</h1>
           <p className="page-sub">Tus operaciones cerradas, contadas en simple y agrupadas por mes.</p>
         </div>
-        <button className="btn ghost sm" onClick={() => setMode('avanzado')}>
+        <button type="button" className="btn ghost sm" onClick={() => setMode('avanzado')}>
           Ver historial detallado
         </button>
       </div>
@@ -115,16 +115,13 @@ export default function HistorialBasico() {
         noBody
       >
         {loading ? (
-          <div className="basic-empty">
-            <span className="spinner" />
-            <span>Cargando tus operaciones…</span>
-          </div>
+          <SkeletonRows rows={5} label="Cargando tus operaciones…" />
         ) : error ? (
           <div className="basic-empty">
             <Icon name="alert" size={20} />
             <strong>No se pudo cargar el historial</strong>
             <span>Revisa que el motor esté encendido y vuelve a intentarlo.</span>
-            <button className="btn sm" onClick={() => cargar(0)}>
+            <button type="button" className="btn sm" onClick={() => cargar(0)}>
               Reintentar
             </button>
           </div>
@@ -159,7 +156,7 @@ export default function HistorialBasico() {
 
         {!loading && items.length < total && (
           <div className="basic-more">
-            <button className="btn" disabled={more} onClick={() => cargar(items.length)}>
+            <button type="button" className="btn" disabled={more} onClick={() => cargar(items.length)}>
               {more ? 'Cargando…' : 'Ver más operaciones'}
             </button>
           </div>
@@ -178,7 +175,7 @@ export default function HistorialBasico() {
           <strong>¿Buscas una operación concreta?</strong>
           <span>En avanzado puedes filtrar por fecha, dirección, resultado y tipo de señal, y exportar a CSV.</span>
         </div>
-        <button className="btn primary" onClick={() => setMode('avanzado')}>
+        <button type="button" className="btn primary" onClick={() => setMode('avanzado')}>
           <Icon name="stats" size={14} /> Abrir historial avanzado
         </button>
       </div>

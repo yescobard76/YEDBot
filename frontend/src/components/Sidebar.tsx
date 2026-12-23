@@ -3,6 +3,7 @@ import { Icon, IconName } from '../icons';
 import { PageKey } from '../App';
 import { useApp } from '../store';
 import { BASIC_PAGES, ModeSwitch, useUIMode } from '../mode';
+import { shortcutsForMode } from './ShortcutsHelp';
 
 const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'inicio', label: 'Inicio', icon: 'dashboard' },
@@ -19,35 +20,53 @@ export default function Sidebar({ page, onNavigate }: { page: PageKey; onNavigat
   const { mode } = useUIMode();
   const running = snap?.status === 'running';
   const items = mode === 'basico' ? NAV.filter((item) => (BASIC_PAGES as readonly string[]).includes(item.key)) : NAV;
+  const shortcuts = shortcutsForMode(mode);
+  const shortcutFor = (key: PageKey) => shortcuts.find((item) => item.page === key)?.key;
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Barra lateral">
       <div className="brand">
-        <div className="brand-mark">YED</div>
+        <div className="brand-mark" aria-hidden="true">YED</div>
         <div className="brand-name">Terminal</div>
       </div>
-      <nav className="nav">
-        {items.map((item) => (
-          <button
-            key={item.key}
-            className={`nav-item ${page === item.key ? 'active' : ''}`}
-            onClick={() => onNavigate(item.key)}
-            title={item.label}
-            aria-label={item.label}
-            aria-current={page === item.key ? 'page' : undefined}
-          >
-            <Icon name={item.icon} size={18} />
-            <span className="nav-label">{item.label}</span>
-          </button>
-        ))}
+      <nav className="nav" aria-label="Secciones">
+        {items.map((item) => {
+          const shortcut = shortcutFor(item.key);
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={`nav-item ${page === item.key ? 'active' : ''}`}
+              onClick={() => onNavigate(item.key)}
+              title={shortcut ? `${item.label} (${shortcut})` : item.label}
+              aria-label={item.label}
+              aria-current={page === item.key ? 'page' : undefined}
+              aria-keyshortcuts={shortcut}
+            >
+              <Icon name={item.icon} size={18} />
+              <span className="nav-label">{item.label}</span>
+              {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut}</kbd>}
+            </button>
+          );
+        })}
       </nav>
       <div className="sidebar-mode">
         <span className="sidebar-mode-label">Vista</span>
         <ModeSwitch vertical />
       </div>
       <div className="sidebar-foot">
-        <span className={`dot ${running ? 'green pulse' : 'red'}`} title={running ? 'Motor en marcha' : 'Motor detenido'} />
-        <span className={`dot ${wsState === 'open' ? 'green' : 'amber'}`} title={`WebSocket: ${wsState}`} />
+        <span
+          className={`dot ${running ? 'green pulse' : 'red'}`}
+          role="img"
+          aria-label={running ? 'Motor en marcha' : 'Motor detenido'}
+          title={running ? 'Motor en marcha' : 'Motor detenido'}
+        />
+        <span
+          className={`dot ${wsState === 'open' ? 'green' : 'amber'}`}
+          role="img"
+          aria-label={`WebSocket: ${wsState}`}
+          title={`WebSocket: ${wsState}`}
+        />
         <span className="sidebar-version">v1.1</span>
       </div>
     </aside>

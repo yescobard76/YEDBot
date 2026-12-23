@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { Icon, IconName } from '../icons';
 import { money, num } from '../utils';
 
@@ -19,12 +19,13 @@ export function Card({
   bodyClass?: string;
   noBody?: boolean;
 }) {
+  const titleId = useId();
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} aria-labelledby={title ? titleId : undefined}>
       {(title || actions) && (
         <header className="card-head">
           <div>
-            <div className="card-title">{title}</div>
+            <div className="card-title" id={titleId}>{title}</div>
             {sub && <div className="card-sub">{sub}</div>}
           </div>
           {actions && <div className="card-actions">{actions}</div>}
@@ -124,13 +125,70 @@ export function Modal({
   footer?: React.ReactNode;
   width?: number;
 }) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const node = dialogRef.current;
+    node?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !node) return;
+      const focusables = Array.from(
+        node.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (!focusables.length) {
+        event.preventDefault();
+        node.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === node)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
+        previous.focus();
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal" style={width ? { width: `min(${width}px, 100%)` } : undefined} onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={width ? { width: `min(${width}px, 100%)` } : undefined}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="modal-head">
-          <div className="modal-title">{title}</div>
-          <button className="btn ghost icon" onClick={onClose} aria-label="Cerrar">
+          <div className="modal-title" id={titleId}>{title}</div>
+          <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Cerrar">
             <Icon name="close" size={15} />
           </button>
         </div>
@@ -145,25 +203,95 @@ export function Empty({
   title,
   text,
   icon = 'chart',
+  action,
 }: {
   title: string;
   text?: string;
   icon?: IconName;
+  action?: React.ReactNode;
 }) {
   return (
     <div className="empty">
-      <Icon name={icon} size={22} />
+      <span className="empty-icon"><Icon name={icon} size={20} /></span>
       <strong>{title}</strong>
-      {text && <span>{text}</span>}
+      {text && <span className="empty-text">{text}</span>}
+      {action && <div className="empty-action">{action}</div>}
+    </div>
+  );
+}
+
+export function Skeleton({
+  width,
+  height = 12,
+  radius = 6,
+  className = '',
+}: {
+  width?: number | string;
+  height?: number | string;
+  radius?: number;
+  className?: string;
+}) {
+  return <span className={`skeleton ${className}`} style={{ width, height, borderRadius: radius }} aria-hidden="true" />;
+}
+
+export function SkeletonRows({ rows = 4, label = 'Cargando…' }: { rows?: number; label?: string }) {
+  return (
+    <div className="skeleton-rows" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }).map((_, index) => (
+        <div className="skeleton-row" key={index} aria-hidden="true">
+          <Skeleton width={72} height={10} />
+          <Skeleton width="30%" height={10} />
+          <Skeleton width="18%" height={10} />
+          <Skeleton width={54} height={10} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonTable({ rows = 5, cols = 5, label = 'Cargando…' }: { rows?: number; cols?: number; label?: string }) {
+  return (
+    <div className="skeleton-table" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }).map((_, row) => (
+        <div className="skeleton-row" key={row} aria-hidden="true">
+          {Array.from({ length: cols }).map((_, col) => (
+            <Skeleton key={col} width={col === 0 ? '20%' : `${Math.max(9, Math.round(64 / cols))}%`} height={10} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
 
 export function Loading({ text = 'Conectando con el motor…' }: { text?: string }) {
   return (
-    <div className="loading-screen">
-      <div className="spinner" />
-      <span>{text}</span>
+    <div className="loading-screen" role="status" aria-live="polite" aria-busy="true">
+      <div className="loading-shell" aria-hidden="true">
+        <div className="loading-brand">
+          <span className="brand-mark">YED</span>
+          <Skeleton width={92} height={10} />
+        </div>
+        <div className="loading-top">
+          <Skeleton width={150} height={28} />
+          <Skeleton width={110} height={28} />
+          <Skeleton width={130} height={28} />
+        </div>
+        <div className="loading-grid">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} height={78} radius={14} />
+          ))}
+        </div>
+        <div className="loading-main">
+          <Skeleton height={260} radius={14} />
+          <Skeleton height={260} radius={14} />
+        </div>
+      </div>
+      <div className="loading-copy">
+        <span className="spinner" />
+        <span>{text}</span>
+      </div>
     </div>
   );
 }
@@ -201,7 +329,14 @@ export function AreaChart({
   const area = `${line} L${w},${h} L0,${h} Z`;
   return (
     <div style={{ position: 'relative' }}>
-      <svg className="sparkline" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ height }}>
+      <svg
+        className="sparkline"
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+        style={{ height }}
+        role="img"
+        aria-label={`Curva de ${points.length} puntos`}
+      >
         <defs>
           <linearGradient id={`grad-${id}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
@@ -238,7 +373,7 @@ export function BarsChart({
   if (!items.length) return <Empty title="Sin operaciones en el periodo" />;
   const maxAbs = Math.max(...items.map((i) => Math.abs(i.value)), 1);
   return (
-    <div>
+    <div role="img" aria-label={`Barras de ${items.length} periodos`}>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height, borderBottom: '1px solid #16212d', paddingBottom: 2 }}>
         {items.map((item, idx) => {
           const ratio = Math.abs(item.value) / maxAbs;
@@ -289,7 +424,13 @@ export function Donut({
   let offset = 0;
   return (
     <div className="hstack" style={{ gap: 18 }}>
-      <svg width={size} height={size} viewBox="0 0 120 120">
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 120 120"
+        role="img"
+        aria-label={`Distribución: ${segments.map((seg) => `${seg.label} ${seg.value}`).join(', ')}`}
+      >
         <circle cx="60" cy="60" r={radius} fill="none" stroke="#131d27" strokeWidth="13" />
         {total > 0 &&
           segments.map((seg) => {
@@ -357,7 +498,7 @@ export function Gauge({
   const endY = cy - r * Math.sin(Math.PI * ratio);
   return (
     <div className="gauge-wrap">
-      <svg width="120" height="72" viewBox="0 0 132 76">
+      <svg width="120" height="72" viewBox="0 0 132 76" role="img" aria-label={`${label}: ${num(value, 2)}%`}>
         <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="#15202b" strokeWidth="10" strokeLinecap="round" />
         {ratio > 0 && (
           <path
