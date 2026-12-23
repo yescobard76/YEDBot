@@ -11,6 +11,7 @@ param(
     [int]$MaxRestartsPerHour = 5,
     [string]$LogPath = "",
     [string]$StopFile = "",
+    [string]$MutexName = "",
     [switch]$Once,
     [switch]$DryRun
 )
@@ -23,6 +24,10 @@ if (-not $PSBoundParameters.ContainsKey("Port")) {
         $uri = [System.Uri]$HealthUrl
         if ($uri.Port -gt 0) { $Port = $uri.Port }
     } catch { }
+}
+
+if ([string]::IsNullOrWhiteSpace($MutexName)) {
+    $MutexName = "Local\YEDBot-$Port-Watchdog"
 }
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
@@ -176,7 +181,7 @@ function Restart-Server {
     return $false
 }
 
-$mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList $false, "Local\YEDBot-8765-Watchdog"
+$mutex = New-Object -TypeName System.Threading.Mutex -ArgumentList $false, $MutexName
 $hasMutex = $false
 try {
     try { $hasMutex = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $hasMutex = $true }
