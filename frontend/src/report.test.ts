@@ -160,8 +160,8 @@ describe('buildReportHtml', () => {
     expect(tbody).toContain('-$50.00');
     expect(tbody).toContain('Larga');
     expect(tbody).toContain('Corta');
-    expect(tbody).toContain('Take Profit');
-    expect(tbody).toContain('Stop Loss');
+    expect(tbody).toContain('Take profit');
+    expect(tbody).toContain('Stop loss');
     expect(tbody.indexOf('+$200.00')).toBeLessThan(tbody.indexOf('-$50.00'));
   });
 
@@ -213,7 +213,7 @@ describe('buildReportHtml', () => {
     expect(html).toContain('Periodo: 30 días');
     expect(html).toContain('Sin operaciones');
     expect(html).toContain('Sin operaciones en este periodo.');
-    expect(html).toContain('Sin curva de equity todavía');
+    expect(html).toContain('Sin curva de equidad todavía');
     expect(html).toContain('No hay operaciones en este periodo.');
     expect(html).toContain('Datos simulados.');
   });

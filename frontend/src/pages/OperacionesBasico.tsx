@@ -80,7 +80,7 @@ export default function OperacionesBasico() {
               <strong className="mono">{num(position.entry_price)}</strong>
             </div>
             <div>
-              <span className="metric-label">{t('Precio ahora')}</span>
+              <span className="metric-label">{t('Precio actual')}</span>
               <strong className="mono">{num(position.current_price)}</strong>
             </div>
             <div>
@@ -88,7 +88,7 @@ export default function OperacionesBasico() {
               <strong className={position.unrealized >= 0 ? 'pos' : 'neg'}>{moneySigned(position.unrealized)}</strong>
             </div>
             <div>
-              <span className="metric-label">{t('Si baja hasta')}</span>
+              <span className="metric-label">{t('Si llega a')}</span>
               <strong className="mono neg">{num(position.stop)}</strong>
             </div>
             <div>
@@ -99,7 +99,7 @@ export default function OperacionesBasico() {
           <div className="basic-note">
             <Icon name="shield" size={13} />
             <span>
-              {t('No tienes que hacer nada: el bot cierra sola al tocar el stop, al llegar al objetivo o al terminar la sesión ({time} ET).', { time: session.close_time })}
+              {t('No tienes que hacer nada: el bot cierra solo al tocar el stop, al llegar al objetivo o al terminar la sesión ({time} ET).', { time: session.close_time })}
             </span>
           </div>
         </Card>
@@ -109,7 +109,7 @@ export default function OperacionesBasico() {
         <Card bodyClass="tight">
           <Metric
             label={t('Operaciones hoy')}
-            value={`${risk.trades_today} de ${risk.max_trades_per_day}`}
+            value={t('{done} de {total}', { done: risk.trades_today, total: risk.max_trades_per_day })}
             sub={t('Quedan {count} como máximo', { count: restantes })}
           />
         </Card>

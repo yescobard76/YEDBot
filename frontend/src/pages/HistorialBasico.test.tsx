@@ -93,7 +93,7 @@ describe('HistorialBasico', () => {
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 50, offset: 0 });
     render(<HistorialBasico />);
 
-    expect(await screen.findByText('Sin operaciones todavía')).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay operaciones')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ver historial detallado' }));
     expect(mocks.setMode).toHaveBeenCalledWith('avanzado');
   });
@@ -137,6 +137,6 @@ describe('HistorialBasico', () => {
     expect(screen.getByText('Cargando tus operaciones…')).toBeInTheDocument();
 
     resolveTrades({ items: [], total: 0, limit: 50, offset: 0 });
-    expect(await screen.findByText('Sin operaciones todavía')).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay operaciones')).toBeInTheDocument();
   });
 });

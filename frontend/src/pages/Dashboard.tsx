@@ -87,7 +87,7 @@ export default function Dashboard() {
 
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
         <Card bodyClass="tight">
-          <Metric label={t('Equidad (histórico)')} value={`$${num(risk.equity)}`} sub={t('Todas las configs · inicial {amount}', { amount: `$${num(risk.initial_capital, 0)}` })} />
+          <Metric label={t('Equidad (histórico)')} value={`$${num(risk.equity)}`} sub={t('Todas las configuraciones · inicial {amount}', { amount: `$${num(risk.initial_capital, 0)}` })} />
         </Card>
         <Card bodyClass="tight">
           <Metric
@@ -134,7 +134,7 @@ export default function Dashboard() {
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
         <Card bodyClass="tight">
           <Metric
-            label={t('Profit Factor (registrado)')}
+            label={t('Profit factor (registrado)')}
             value={stats.trades ? (stats.profit_factor === null ? '∞' : num(stats.profit_factor)) : '—'}
             tone={
               stats.trades
@@ -152,7 +152,7 @@ export default function Dashboard() {
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="Win rate"
+            label={t('Aciertos')}
             value={pct(stats.win_rate, 1)}
             sub={t('{wins} ganadoras · {losses} perdedoras', { wins: stats.wins, losses: stats.losses })}
           />
@@ -170,7 +170,7 @@ export default function Dashboard() {
             label={t('Racha perdedora')}
             value={opsLabel(stats.worst_loss_streak)}
             tone={stats.worst_loss_streak >= 5 ? 'neg' : 'neutral'}
-            sub={t('DD máx. {pct}', { pct: pct(stats.max_drawdown_pct, 2) })}
+            sub={t('Drawdown máx. {pct}', { pct: pct(stats.max_drawdown_pct, 2) })}
           />
         </Card>
       </div>
@@ -188,7 +188,7 @@ export default function Dashboard() {
                   <th>{t('Métrica')}</th>
                   {historical.series.map((row) => (
                     <th key={row.key} className="right" style={{ whiteSpace: 'normal' }}>
-                      {row.key === 'bruto' ? <>{t('Bruto')}<br />({t('precio de señal')})</> : row.key === 'neto' ? <>{t('Neto')}<br />({t('next open + costes')})</> : <>{t('Neto 2×')}<br />({t('next open + costes')})</>}
+                      {row.key === 'bruto' ? <>{t('Bruto')}<br />({t('precio de señal')})</> : row.key === 'neto' ? <>{t('Neto')}<br />({t('apertura siguiente + costes')})</> : <>{t('Neto 2×')}<br />({t('apertura siguiente + costes')})</>}
                     </th>
                   ))}
                 </tr>
@@ -207,7 +207,7 @@ export default function Dashboard() {
                   ))}
                 </tr>
                 <tr>
-                  <td>Profit Factor</td>
+                  <td>{t('Profit factor')}</td>
                   {historical.series.map((row) => (
                     <td key={row.key} className="right">{row.profit_factor === null ? '∞' : num(row.profit_factor)}</td>
                   ))}
@@ -222,7 +222,7 @@ export default function Dashboard() {
             </table>
           </div>
           <div className="muted" style={{ padding: '8px 12px', fontSize: 10.5, lineHeight: 1.5 }}>
-            {t('Bruto sin costes. Neto: entrada al open de la vela siguiente, comisión {commission} USD/contrato/lado y {ticks} tick/lado; 2× duplica el deslizamiento. Desglose: comisión {commissionValue} · deslizamiento {slippage} · Δ entrada {entry}.', {
+            {t('Bruto sin costes. Neto: entrada en la apertura de la vela siguiente, comisión {commission} USD/contrato/lado y {ticks} tick/lado; 2× duplica el deslizamiento. Desglose: comisión {commissionValue} · deslizamiento {slippage} · Δ entrada {entry}.', {
               commission: num(historical.commission_per_contract_side),
               ticks: historical.slippage_ticks,
               commissionValue: moneySigned(historical.breakdown.commission),
@@ -260,9 +260,9 @@ export default function Dashboard() {
           >
             <div className="chart-toolbar">
               <div className="legend">
-                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> OR High {or ? num(or.high) : '—'}</span>
-                <span className="legend-item" style={{ color: 'var(--chart-mid)' }}><span className="legend-line" /> Mid 50% {or ? num(or.mid) : '—'}</span>
-                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> OR Low {or ? num(or.low) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORH {or ? num(or.high) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--chart-mid)' }}><span className="legend-line" /> 50% {or ? num(or.mid) : '—'}</span>
+                <span className="legend-item" style={{ color: 'var(--blue)' }}><span className="legend-line" /> ORL {or ? num(or.low) : '—'}</span>
                 <span className="legend-item" style={{ color: 'var(--purple)' }}>● SMT NQ/ES</span>
               </div>
               <span className="muted" style={{ fontSize: 10 }}>
@@ -325,7 +325,7 @@ export default function Dashboard() {
               )}
             </Card>
 
-            <Card noBody title={t('Historial reciente (todas las configs)')} actions={<span className="card-sub">{t('incluye anteriores')}</span>}>
+            <Card noBody title={t('Historial reciente (todas las configuraciones)')} actions={<span className="card-sub">{t('incluye anteriores')}</span>}>
               {recentTrades.length ? (
                 <div className="table-wrap" role="region" aria-label={t('Tabla de historial reciente')} tabIndex={0}>
                 <table className="table">
@@ -359,7 +359,7 @@ export default function Dashboard() {
 
             <DaySnapshot snap={snap} />
 
-            <Card title={t('Curva de equity')} actions={<span className="card-sub">{t('{count} operaciones · histórico', { count: snap.stats.trades })}</span>}>
+            <Card title={t('Curva de equidad')} actions={<span className="card-sub">{t('{count} operaciones · histórico', { count: snap.stats.trades })}</span>}>
               {equityPoints.length > 1 ? (
                 <>
                   <AreaChart points={equityPoints} height={104} formatValue={formatMoney0} />

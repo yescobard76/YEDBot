@@ -147,7 +147,7 @@ function configItems(snapshot: Snapshot | null, lang: Lang): Array<{ label: stri
     push(tr('Riesgo por operación'), pct(Number(risk.risk_per_trade_pct), 1));
   }
   if (risk.max_daily_loss_pct !== undefined) {
-    push(tr('Pérdida diaria máxima'), pct(Number(risk.max_daily_loss_pct), 1));
+    push(tr('Límite de pérdida diaria'), pct(Number(risk.max_daily_loss_pct), 1));
   }
   if (risk.max_trades_per_day !== undefined) {
     push(tr('Máx. operaciones/día'), String(risk.max_trades_per_day));
@@ -156,10 +156,10 @@ function configItems(snapshot: Snapshot | null, lang: Lang): Array<{ label: stri
     push(tr('Máx. contratos'), String(risk.max_contracts));
   }
   if (risk.max_sl_ticks !== undefined) {
-    push(tr('Stop máximo'), tr('{ticks} ticks', { ticks: risk.max_sl_ticks }));
+    push(tr('Stop máximo (ticks)'), tr('{ticks} ticks', { ticks: risk.max_sl_ticks }));
   }
   if (strategy.tp_rr !== undefined) {
-    push('Take Profit', `${num(Number(strategy.tp_rr), 1)} R`);
+    push(tr('Take profit'), `${num(Number(strategy.tp_rr), 1)} R`);
   }
   if (strategy.entry_reference) {
     push(tr('Referencia de entrada'), entryReferenceLabel(String(strategy.entry_reference), lang));
@@ -168,24 +168,24 @@ function configItems(snapshot: Snapshot | null, lang: Lang): Array<{ label: stri
     push(tr('Disparador'), triggerLabel(String(strategy.entry_trigger), lang));
   }
   if (strategy.sl_mode) {
-    push('Stop Loss', stopModeLabel(String(strategy.sl_mode), lang));
+    push(tr('Stop loss'), stopModeLabel(String(strategy.sl_mode), lang));
   }
   if (strategy.confirm_tf) {
     push(tr('Confirmación'), String(strategy.confirm_tf));
   }
   if (strategy.use_smt !== undefined || smt.enabled !== undefined) {
     const smtOn = strategy.use_smt !== false && smt.enabled !== false;
-    push('SMT', smtOn ? tr('Sí') : tr('No'));
+    push(tr('SMT'), smtOn ? tr('Sí') : tr('No'));
   }
   const orStart = orb.start || session?.or_start;
   const orEnd = orb.end || session?.or_end;
   if (orStart || orEnd) {
-    push('Opening Range', `${orStart || '—'}–${orEnd || '—'} ET`);
+    push(tr('Opening Range'), `${orStart || '—'}–${orEnd || '—'} ET`);
   }
   const windowStart = risk.trade_window_start || session?.trade_window_start;
   const windowEnd = risk.trade_window_end || session?.trade_window_end;
   if (windowStart || windowEnd) {
-    push(tr('Ventana de trading'), `${windowStart || '—'}–${windowEnd || '—'} ET`);
+    push(tr('Ventana de operación'), `${windowStart || '—'}–${windowEnd || '—'} ET`);
   }
   const closeTime = risk.session_close_time || session?.close_time;
   if (closeTime) push(tr('Cierre de sesión'), `${closeTime} ET`);
@@ -197,7 +197,7 @@ function configItems(snapshot: Snapshot | null, lang: Lang): Array<{ label: stri
   }
   if (execution.slippage_ticks !== undefined) {
     const ticks = Number(execution.slippage_ticks);
-    push('Slippage', tr(ticks === 1 ? '{ticks} tick' : '{ticks} ticks', { ticks }));
+    push(tr('Slippage'), tr(ticks === 1 ? '{ticks} tick' : '{ticks} ticks', { ticks }));
   }
   const timezone = orb.timezone || session?.timezone;
   if (timezone) push(tr('Zona horaria'), String(timezone));
@@ -207,7 +207,7 @@ function configItems(snapshot: Snapshot | null, lang: Lang): Array<{ label: stri
 function equityChart(points: EquityPoint[], lang: Lang): string {
   const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   if (points.length < 2) {
-    return `<p class="empty">${escapeHtml(tr('Sin curva de equity todavía. Se dibuja cuando hay operaciones cerradas.'))}</p>`;
+    return `<p class="empty">${escapeHtml(tr('Sin curva de equidad todavía. Se dibuja cuando hay operaciones cerradas.'))}</p>`;
   }
   const width = 760;
   const height = 230;
@@ -248,7 +248,7 @@ function equityChart(points: EquityPoint[], lang: Lang): string {
   const startEquity = money(points[0].equity);
   const endEquity = money(points[points.length - 1].equity);
   return (
-    `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${escapeHtml(tr('Curva de equity de {count} puntos', { count: points.length }))}">` +
+    `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${escapeHtml(tr('Curva de equidad de {count} puntos', { count: points.length }))}">` +
     grid +
     `<path d="${area}" fill="${fill}"/>` +
     `<path d="${line}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
@@ -417,14 +417,14 @@ export function buildReportHtml(input: ReportInput): string {
     {
       label: tr('Operaciones'),
       value: String(stats.trades),
-      sub: tr('{wins}G · {losses}P · {breakeven}BE', {
+      sub: tr('{wins}G · {losses}P · {breakeven}PE', {
         wins: stats.wins,
         losses: stats.losses,
         breakeven: stats.breakeven,
       }),
     },
-    { label: 'Win rate', value: pct(stats.win_rate, 1), sub: tr('{wins}G / {losses}P', { wins: stats.wins, losses: stats.losses }) },
-    { label: 'Profit factor', value: profitFactor, sub: tr('Bruto ganado / perdido') },
+    { label: tr('Aciertos'), value: pct(stats.win_rate, 1), sub: tr('{wins}G / {losses}P', { wins: stats.wins, losses: stats.losses }) },
+    { label: tr('Profit factor'), value: profitFactor, sub: tr('Bruto ganado / perdido') },
     {
       label: tr('Expectativa'),
       value: moneySigned(stats.expectancy),
@@ -444,7 +444,7 @@ export function buildReportHtml(input: ReportInput): string {
       tone: stats.max_drawdown > 0 ? 'neg' : '',
     },
     {
-      label: 'Sharpe / Sortino',
+      label: tr('Sharpe / Sortino'),
       value: `${stats.sharpe === null ? '—' : num(stats.sharpe)} / ${stats.sortino === null ? '—' : num(stats.sortino)}`,
       sub: tr('Anualizado (252)'),
     },
@@ -542,7 +542,7 @@ ${simulatedBanner}
   ${emptyNote}
 </section>
 <section>
-  <h2>${escapeHtml(tr('Curva de equity'))}</h2>
+  <h2>${escapeHtml(tr('Curva de equidad'))}</h2>
   <div class="chart">${equityChart(stats.equity_curve || [], lang)}</div>
 </section>
 <section>

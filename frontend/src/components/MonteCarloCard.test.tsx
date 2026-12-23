@@ -295,7 +295,7 @@ describe('MonteCarloCard', () => {
     expect(screen.getByText('Ends in between')).toBeInTheDocument();
     expect(screen.getByText('Expected max drawdown')).toBeInTheDocument();
     expect(screen.getByText('P95 drawdown')).toBeInTheDocument();
-    expect(screen.getByText('Expected final PnL')).toBeInTheDocument();
+    expect(screen.getByText('Expected final P&L')).toBeInTheDocument();
     expect(screen.getByText('Average trades')).toBeInTheDocument();
   });
 });

@@ -92,7 +92,7 @@ describe('TradesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Operaciones cerradas/ }));
     expect(await screen.findByText('+$200.00')).toBeInTheDocument();
-    expect(screen.getByText('Take Profit')).toBeInTheDocument();
+    expect(screen.getByText('Take profit')).toBeInTheDocument();
   });
 
   it('shows empty states without position or orders', async () => {

@@ -48,7 +48,7 @@ describe('HelpPage', () => {
       'ATR',
       'Drawdown',
       'Profit factor',
-      'Win rate',
+      'Aciertos',
       'Expectativa',
     ]);
     expect(screen.getAllByRole('definition')).toHaveLength(11);

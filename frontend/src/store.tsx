@@ -89,7 +89,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAuthRequired(true);
         return;
       }
-      setError(e?.message || t('No se pudo contactar con el motor'));
+      setError(e?.message || t('No se pudo conectar con el motor'));
     }
   }, [mergeEvents, t]);
 

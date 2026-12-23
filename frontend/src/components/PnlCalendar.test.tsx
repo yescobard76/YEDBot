@@ -46,7 +46,7 @@ describe('PnlCalendar', () => {
 
     expect(screen.getByTestId('cal-month')).toHaveTextContent('Diciembre de 2026');
     expect(
-      screen.getByText('Aún no hay operaciones cerradas. El calendario se llena cuando cierras operaciones.'),
+      screen.getByText('Todavía no hay operaciones cerradas. El calendario se llena cuando cierras operaciones.'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('cal-total')).toHaveTextContent('$0.00');
     expect(screen.getByTestId('cal-trades')).toHaveTextContent('0');

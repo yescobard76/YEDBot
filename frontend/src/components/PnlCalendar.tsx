@@ -172,7 +172,7 @@ function PnlCalendar({ days }: { days: DayBucket[] }) {
           <span className={styles.summaryValue} data-testid="cal-trades">{summary.trades}</span>
         </div>
         <div className={styles.summaryItem}>
-          <span className={styles.summaryLabel}>{t('Win rate')}</span>
+          <span className={styles.summaryLabel}>{t('Aciertos')}</span>
           <span className={styles.summaryValue} data-testid="cal-winrate">
             {summary.winRate === null ? '—' : pct(summary.winRate, 1)}
           </span>
@@ -204,7 +204,7 @@ function PnlCalendar({ days }: { days: DayBucket[] }) {
       {!monthDays.length && (
         <div className={styles.emptyNote} role="status">
           {days.length === 0
-            ? t('Aún no hay operaciones cerradas. El calendario se llena cuando cierras operaciones.')
+            ? t('Todavía no hay operaciones cerradas. El calendario se llena cuando cierras operaciones.')
             : t('Sin operaciones en este mes.')}
         </div>
       )}

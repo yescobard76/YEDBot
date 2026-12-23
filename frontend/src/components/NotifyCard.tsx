@@ -237,7 +237,7 @@ export default function NotifyCard() {
                 onChange={(e) => setToken(e.target.value)}
               />
             </Field>
-            <Field id={chatId} label="Chat ID" hint={t('Tu id de chat o grupo. Ejemplo: 123456789.')}>
+            <Field id={chatId} label={t('ID del chat')} hint={t('Tu id de chat o grupo. Ejemplo: 123456789.')}>
               <input
                 id={chatId}
                 className="input"

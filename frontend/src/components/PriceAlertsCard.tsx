@@ -151,9 +151,9 @@ export default function PriceAlertsCard() {
                       type="button"
                       className={`btn ghost sm ${styles.rearm}`}
                       onClick={() => rearmAlert(alert.id)}
-                      aria-label={t('Re-armar alerta de {price}', { price: priceText })}
+                      aria-label={t('Reactivar alerta de {price}', { price: priceText })}
                     >
-                      <Icon name="refresh" size={12} /> {t('Re-armar')}
+                      <Icon name="refresh" size={12} /> {t('Reactivar')}
                     </button>
                   )}
                 </div>

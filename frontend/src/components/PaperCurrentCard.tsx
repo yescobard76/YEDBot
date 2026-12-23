@@ -53,21 +53,21 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
       sub={t('Operaciones cerradas del paper con la configuración viva')}
       actions={
         <Pill tone={running ? 'success' : 'muted'} dot>
-          {running ? t('Motor en marcha') : t('Motor parado')}
+          {running ? t('Motor en marcha') : t('Motor detenido')}
         </Pill>
       }
       className="validation-card"
     >
       <div className="validation-meta">
-        <Pill tone="info">{t('Config viva · {hash}', { hash: hashLabel })}</Pill>
+        <Pill tone="info">{t('Configuración viva · {hash}', { hash: hashLabel })}</Pill>
         <span className="muted">{configLabel}</span>
         <span className="muted">{t('Fuente: operaciones del paper con la misma configuración (SHA-256). El informe forward congelado no entra aquí.')}</span>
       </div>
 
       {trades === 0 && (
         <Empty
-          title={t('Sin datos con la config actual')}
-          text={t('Aún no hay operaciones cerradas con esta configuración. Aparecerán aquí cuando el bot las cierre.')}
+          title={t('Sin datos con la configuración actual')}
+          text={t('Todavía no hay operaciones cerradas con esta configuración. Aparecerán aquí cuando el bot las cierre.')}
           icon="history"
         />
       )}
@@ -75,13 +75,13 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
       {trades > 0 && (
         <div className="grid cols-4" style={{ marginBottom: 12 }}>
           <Metric
-            label={t('Neto de la config')}
+            label={t('Neto de la configuración')}
             value={moneySigned(Number(stats.net_profit || 0))}
             tone={Number(stats.net_profit) > 0 ? 'pos' : Number(stats.net_profit) < 0 ? 'neg' : 'neutral'}
             sub={t('{count} operaciones cerradas', { count: trades })}
           />
           <Metric
-            label="Profit Factor"
+            label={t('Profit factor')}
             value={stats.profit_factor === null ? '∞' : num(Number(stats.profit_factor))}
             tone={
               stats.profit_factor === null
@@ -94,7 +94,7 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
             }
             sub={t('{count} ganadoras', { count: Number(stats.wins || 0) })}
           />
-          <Metric label="Win rate" value={pct(Number(stats.win_rate || 0), 1)} sub={t('{count} operaciones', { count: trades })} />
+          <Metric label={t('Aciertos')} value={pct(Number(stats.win_rate || 0), 1)} sub={t('{count} operaciones', { count: trades })} />
           <Metric
             label={t('Drawdown máximo')}
             value={moneySigned(-Number(stats.max_drawdown || 0))}
@@ -105,7 +105,7 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
       )}
 
       <div className="validation-note">
-        <strong>{t('Solo entra la config viva:')}</strong>{' '}
+        <strong>{t('Solo entra la configuración viva:')}</strong>{' '}
         {t('se filtran las operaciones por su SHA-256')}{' '}
         (<code>{hashLabel}</code>) {t('y por la entrada')} <code>{entryLabel}</code>, TP{' '}
         <code>{num(Number(strategy.tp_rr ?? 0), 1)}</code>, {t('máximo')}{' '}

@@ -10,7 +10,7 @@ describe('SimpleTradeRow', () => {
 
     expect(screen.getByText('14 nov')).toBeInTheDocument();
     expect(screen.getByText('Compra')).toHaveClass('pill', 'direction', 'success');
-    expect(screen.getByText('Take Profit')).toBeInTheDocument();
+    expect(screen.getByText('Take profit')).toBeInTheDocument();
     expect(screen.queryByText(/contratos/)).not.toBeInTheDocument();
     expect(screen.getByText('+$200.00')).toHaveClass('pos');
     expect(screen.getByText('2.00 R')).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe('SimpleTradeRow', () => {
 
     expect(screen.getByText('14 nov 2023')).toBeInTheDocument();
     expect(screen.getByText('Venta')).toHaveClass('pill', 'direction', 'danger');
-    expect(screen.getByText('Stop Loss · 3 contratos')).toBeInTheDocument();
+    expect(screen.getByText('Stop loss · 3 contratos')).toBeInTheDocument();
     expect(screen.getByText('-$1,234.50')).toHaveClass('neg');
     expect(screen.getByText('-1.25 R')).toBeInTheDocument();
   });

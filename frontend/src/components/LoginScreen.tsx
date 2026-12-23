@@ -38,7 +38,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
           <LanguageSwitch />
         </div>
         <h1 className="login-brand">YEDTradingBot</h1>
-        <p className="login-sub">{t('Inicia sesión para ver el dashboard.')}</p>
+        <p className="login-sub">{t('Entra para ver el panel.')}</p>
         <div className="segmented" role="group" aria-label={t('Método de inicio de sesión')}>
           <button
             type="button"
@@ -60,7 +60,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
               setError('');
             }}
           >
-            Token
+            {t('Token')}
           </button>
         </div>
         {mode === 'basic' ? (
@@ -90,7 +90,7 @@ export default function LoginScreen({ onLogin }: { onLogin: (auth: Auth) => Prom
           </>
         ) : (
           <div className="field">
-            <label htmlFor="login-token">Token</label>
+            <label htmlFor="login-token">{t('Token')}</label>
             <input
               id="login-token"
               className="input"

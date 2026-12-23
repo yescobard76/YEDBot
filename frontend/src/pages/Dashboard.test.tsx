@@ -100,7 +100,7 @@ describe('Dashboard · configuración y métricas históricas', () => {
     render(<Dashboard />);
 
     expect(screen.getByText('Rendimiento histórico')).toBeInTheDocument();
-    expect(screen.getByText(/todas las configuraciones/)).toBeInTheDocument();
+    expect(screen.getByText(/· todas las configuraciones, incluidas las anteriores/)).toBeInTheDocument();
     expect(screen.getByTestId('contract-limit')).toHaveTextContent('7 contratos máx.');
     expect(screen.queryByText('10 contratos máx.')).not.toBeInTheDocument();
     expect(screen.getByText('1 op')).toBeInTheDocument();

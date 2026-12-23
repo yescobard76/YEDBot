@@ -207,7 +207,7 @@ export default function StatsPage() {
     () => [
       { label: t('Ganadoras'), value: s?.wins ?? 0, color: '#18c37e' },
       { label: t('Perdedoras'), value: s?.losses ?? 0, color: '#f6465d' },
-      { label: 'Breakeven', value: s?.breakeven ?? 0, color: '#637389' },
+      { label: t('Empate'), value: s?.breakeven ?? 0, color: '#637389' },
     ],
     [s, t],
   );
@@ -389,18 +389,18 @@ export default function StatsPage() {
       )}
 
       <div className="grid cols-6" style={{ marginBottom: 12 }}>
-        <Card bodyClass="tight"><Metric label="Win rate" value={pct(s.win_rate, 1)} sub={t('{wins}G / {losses}P', { wins: s.wins, losses: s.losses })} /></Card>
-        <Card bodyClass="tight"><Metric label="Profit factor" value={s.trades === 0 ? '—' : s.profit_factor === null ? '∞' : num(s.profit_factor)} sub={t('Bruto G / P')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Aciertos')} value={pct(s.win_rate, 1)} sub={t('{wins}G / {losses}P', { wins: s.wins, losses: s.losses })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Profit factor')} value={s.trades === 0 ? '—' : s.profit_factor === null ? '∞' : num(s.profit_factor)} sub={t('Bruto G / P')} /></Card>
         <Card bodyClass="tight"><Metric label={t('Expectativa')} value={moneySigned(s.expectancy)} tone={s.expectancy >= 0 ? 'pos' : 'neg'} sub={t('Por operación')} /></Card>
         <Card bodyClass="tight"><Metric label={t('Beneficio neto')} value={moneySigned(s.net_profit)} tone={s.net_profit >= 0 ? 'pos' : 'neg'} sub={t('{count} operaciones', { count: s.trades })} /></Card>
         <Card bodyClass="tight"><Metric label={t('Drawdown máx.')} value={pct(s.max_drawdown_pct, 2)} tone="neg" sub={money(-s.max_drawdown)} /></Card>
         <Card bodyClass="tight">
-          <Metric label="Sharpe / Sortino" value={`${s.sharpe === null ? '—' : num(s.sharpe)} / ${s.sortino === null ? '—' : num(s.sortino)}`} sub={t('Anualizado (252)')} />
+          <Metric label={t('Sharpe / Sortino')} value={`${s.sharpe === null ? '—' : num(s.sharpe)} / ${s.sortino === null ? '—' : num(s.sortino)}`} sub={t('Anualizado (252)')} />
         </Card>
         <Card bodyClass="tight"><Metric label={t('Promedio R')} value={num(s.avg_r)} tone={s.avg_r >= 0 ? 'pos' : 'neg'} sub={t('Total {total} R', { total: num(s.total_r) })} /></Card>
         <Card bodyClass="tight"><Metric label={t('MFE medio')} value={`${num(s.avg_mfe_r ?? 0)} R`} tone="pos" sub={t('Excursión favorable')} /></Card>
         <Card bodyClass="tight"><Metric label={t('MAE medio')} value={`${num(s.avg_mae_r ?? 0)} R`} tone="neg" sub={t('Excursión adversa')} /></Card>
-        <Card bodyClass="tight"><Metric label={t('DD abierto máx.')} value={money(-(s.max_open_drawdown ?? 0))} tone="neg" sub={t('P&L no realizado')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Drawdown abierto máx.')} value={money(-(s.max_open_drawdown ?? 0))} tone="neg" sub={t('P&L no realizado')} /></Card>
         <Card bodyClass="tight"><Metric label={t('Ganancia media')} value={moneySigned(s.avg_win)} tone="pos" sub={t('Mejor {value}', { value: moneySigned(s.best_trade) })} /></Card>
         <Card bodyClass="tight"><Metric label={t('Pérdida media')} value={moneySigned(s.avg_loss)} tone="neg" sub={t('Peor {value}', { value: moneySigned(s.worst_trade) })} /></Card>
         <Card bodyClass="tight"><Metric label={t('Racha ganadora')} value={s.best_win_streak} sub={t('Perdedora {value}', { value: s.worst_loss_streak })} /></Card>
@@ -431,17 +431,17 @@ export default function StatsPage() {
 
         {tab === 'resumen' && (
           <div className="grid cols-2 stats-tab-panel">
-            <Card title={t('Curva de equity')} actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
+            <Card title={t('Curva de equidad')} actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
               {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={formatMoney0} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title={t('Sin curva todavía')} text={t('Se dibuja cuando haya operaciones cerradas.')} />}
             </Card>
-            <Card title="Drawdown" actions={<span className="card-sub neg">{pct(s.max_drawdown_pct, 2)}</span>}>
+            <Card title={t('Drawdown')} actions={<span className="card-sub neg">{pct(s.max_drawdown_pct, 2)}</span>}>
               {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={formatPct2} /> : <Empty title={t('Sin drawdown registrado')} text={t('Aparece cuando la curva baja desde un máximo.')} />}
             </Card>
             <Card title={t('Distribución de resultados')}>
               <Donut
                 segments={donutSegments}
                 centerLabel={pct(s.win_rate, 1)}
-                centerSub="WIN RATE"
+                centerSub={t('Aciertos').toUpperCase()}
               />
             </Card>
             <Card title={t('Resultados diarios')} actions={<span className="card-sub">{t('P&L por sesión')}</span>}>
@@ -481,7 +481,7 @@ export default function StatsPage() {
               {s.by_direction.length ? (
                 <div className="table-wrap" role="region" aria-label={t('Tabla por dirección')} tabIndex={0}>
                   <table className="table">
-                    <thead><tr><th>{t('Dirección')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                    <thead><tr><th>{t('Dirección')}</th><th>{t('Operaciones')}</th><th>{t('Aciertos')}</th><th className="right">P&L</th></tr></thead>
                     <tbody>
                       {s.by_direction.map((d) => (
                         <tr key={d.key}>
@@ -494,7 +494,7 @@ export default function StatsPage() {
                     </tbody>
                   </table>
                 </div>
-              ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
+              ) : <Empty title={t('Sin operaciones')} text={t('Todavía no hay operaciones en este periodo.')} />}
             </Card>
             <Card title={t('Distribución de P&L')}>
               <BarsChart items={directionItems} height={180} />
@@ -511,7 +511,7 @@ export default function StatsPage() {
               {s.by_hour.length ? (
                 <div className="table-wrap" role="region" aria-label={t('Tabla por hora')} tabIndex={0}>
                   <table className="table">
-                    <thead><tr><th>{t('Hora')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                    <thead><tr><th>{t('Hora')}</th><th>{t('Operaciones')}</th><th>{t('Aciertos')}</th><th className="right">P&L</th></tr></thead>
                     <tbody>
                       {s.by_hour.map((h) => (
                         <tr key={h.key}>
@@ -524,7 +524,7 @@ export default function StatsPage() {
                     </tbody>
                   </table>
                 </div>
-              ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
+              ) : <Empty title={t('Sin operaciones')} text={t('Todavía no hay operaciones en este periodo.')} />}
             </Card>
           </div>
         )}
@@ -536,7 +536,7 @@ export default function StatsPage() {
               {s.monthly.length ? (
                 <div className="table-wrap" role="region" aria-label={t('Tabla mensual')} tabIndex={0}>
                   <table className="table">
-                    <thead><tr><th>{t('Mes')}</th><th>{t('Operaciones')}</th><th>{t('Ganadoras')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                    <thead><tr><th>{t('Mes')}</th><th>{t('Operaciones')}</th><th>{t('Ganadoras')}</th><th>{t('Aciertos')}</th><th className="right">P&L</th></tr></thead>
                     <tbody>
                       {s.monthly.map((m) => (
                         <tr key={m.key}>
@@ -561,7 +561,7 @@ export default function StatsPage() {
       </div>
 
       <Card
-        title={<><Icon name="chart" size={14} /> Backtesting</>}
+        title={<><Icon name="chart" size={14} /> {t('Backtest')}</>}
         sub={t('Motor independiente. Los backtests sintéticos se etiquetan como tales y no representan el mercado real.')}
         actions={<span className="card-sub">{t('Datos del sistema · comisiones y slippage incluidos')}</span>}
       >
@@ -641,20 +641,20 @@ export default function StatsPage() {
           <>
             <div className="grid cols-4" style={{ marginBottom: 12 }}>
               <Metric label={t('Operaciones')} value={bt.metrics.trades} sub={t('{count} sesiones', { count: bt.metrics.days_traded })} />
-              <Metric label="Win rate" value={pct(bt.metrics.win_rate, 1)} sub={t('{wins}G / {losses}P', { wins: bt.metrics.wins, losses: bt.metrics.losses })} />
-              <Metric label="Profit factor" value={bt.metrics.profit_factor === null ? '∞' : num(bt.metrics.profit_factor)} />
+              <Metric label={t('Aciertos')} value={pct(bt.metrics.win_rate, 1)} sub={t('{wins}G / {losses}P', { wins: bt.metrics.wins, losses: bt.metrics.losses })} />
+              <Metric label={t('Profit factor')} value={bt.metrics.profit_factor === null ? '∞' : num(bt.metrics.profit_factor)} />
               <Metric label={t('Beneficio neto')} value={moneySigned(bt.metrics.net_profit)} tone={bt.metrics.net_profit >= 0 ? 'pos' : 'neg'} />
               <Metric label={t('Drawdown máx.')} value={pct(bt.metrics.max_drawdown_pct, 2)} tone="neg" />
               <Metric label={t('MFE medio')} value={`${num(bt.metrics.avg_mfe_r ?? 0)} R`} tone="pos" />
               <Metric label={t('MAE medio')} value={`${num(bt.metrics.avg_mae_r ?? 0)} R`} tone="neg" />
-              <Metric label={t('DD abierto')} value={money(-(bt.metrics.max_open_drawdown ?? 0))} tone="neg" />
+              <Metric label={t('Drawdown abierto')} value={money(-(bt.metrics.max_open_drawdown ?? 0))} tone="neg" />
               <Metric label="Sharpe" value={bt.metrics.sharpe === null ? '—' : num(bt.metrics.sharpe)} />
               <Metric label="Sortino" value={bt.metrics.sortino === null ? '—' : num(bt.metrics.sortino)} />
               <Metric label={t('Expectativa')} value={moneySigned(bt.metrics.expectancy)} tone={bt.metrics.expectancy >= 0 ? 'pos' : 'neg'} />
             </div>
             <div className="grid cols-2">
               <div>
-                <div className="section-title">{t('Curva de equity')}</div>
+                <div className="section-title">{t('Curva de equidad')}</div>
                 <AreaChart points={btEquityPoints} height={180} formatValue={formatMoney0} />
                 {backtestPeriod && <div className="chart-period mono">{backtestPeriod}</div>}
               </div>
@@ -674,7 +674,7 @@ export default function StatsPage() {
               <span className="muted">{t('Se tocaron SL y TP en la misma vela; se resolvió con SL primero.')}</span>
               <div className="table-wrap" role="region" aria-label={t('Tabla de velas ambiguas')} tabIndex={0} style={{ marginTop: 8 }}>
                 <table className="table">
-                  <thead><tr><th>{t('Hora ET')}</th><th>{t('Dirección')}</th><th>Open</th><th>SL</th><th>TP</th><th>Gap SL</th><th>{t('Resolución')}</th></tr></thead>
+                  <thead><tr><th>{t('Hora ET')}</th><th>{t('Dirección')}</th><th>{t('Apertura')}</th><th>SL</th><th>TP</th><th>{t('Hueco SL')}</th><th>{t('Resolución')}</th></tr></thead>
                   <tbody>
                     {bt.diagnostics.ambiguous_bars.items.slice(0, 12).map((item) => (
                       <tr key={`${item.ts}-${item.trade_id || item.direction}`}>
@@ -684,7 +684,7 @@ export default function StatsPage() {
                         <td className="mono neg">{num(item.stop)}</td>
                         <td className="mono pos">{num(item.target)}</td>
                         <td>{item.gap_stop ? t('Sí') : t('No')}</td>
-                        <td>{t('Stop Loss primero')}</td>
+                        <td>{t('Stop loss primero')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -701,7 +701,7 @@ export default function StatsPage() {
           <div className="table-wrap" role="region" aria-label={t('Tabla de variantes')} tabIndex={0}>
             <table className="table">
               <thead>
-                <tr><th>{t('Variante')}</th><th>Ops.</th><th>Win rate</th><th>PF</th><th>{t('Expectativa')}</th><th>{t('Neto')}</th><th>{t('DD máx.')}</th><th>Amb.</th><th>Sharpe</th><th>Avg R</th><th>{t('Días+')}</th></tr>
+                <tr><th>{t('Variante')}</th><th>Ops.</th><th>{t('Aciertos')}</th><th>PF</th><th>{t('Expectativa')}</th><th>{t('Neto')}</th><th>{t('Drawdown máx.')}</th><th>Amb.</th><th>Sharpe</th><th>{t('R medio')}</th><th>{t('Días+')}</th></tr>
               </thead>
               <tbody>
                 {variants.map((v) => (
@@ -735,7 +735,7 @@ export default function StatsPage() {
           sub={
             presetCatalog
               ? t('{count} presets por defecto sobre el mismo dataset. Solo simulación: no altera la configuración activa.', { count: presetCatalog.count })
-              : t('Catálogo de presets del backend. Solo simulación: no altera la configuración activa.')
+              : t('Catálogo de presets del servidor. Solo simulación: no altera la configuración activa.')
           }
           actions={
             <span className="card-sub">
@@ -903,15 +903,15 @@ export default function StatsPage() {
                       <th>Preset</th>
                       <th className="right">Ops.</th>
                       <th className="right">{t('Señales')}</th>
-                      <th className="right">WR</th>
+                      <th className="right">{t('Aciertos')}</th>
                       <th className="right">PF</th>
                       <th className="right">{t('Expectativa')}</th>
                       <th className="right">{t('Neto')}</th>
-                      <th className="right">DD</th>
+                      <th className="right">{t('Drawdown')}</th>
                       <th className="right">SL</th>
-                      <th className="right">ST ticks</th>
-                      <th className="right">Caps</th>
-                      <th className="right">Qty0</th>
+                      <th className="right">{t('Ticks stop')}</th>
+                      <th className="right">{t('Topes')}</th>
+                      <th className="right">{t('Cant. 0')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -945,8 +945,8 @@ export default function StatsPage() {
               </div>
 
               <div className="muted" style={{ marginTop: 8, fontSize: 10.5, lineHeight: 1.5 }}>
-                {t('Mismas métricas que el CLI.')} <strong>Caps</strong>: {t('sesiones con al menos un rechazo por stop >')}{' '}
-                <code>max_sl_ticks</code>; <strong>Qty0</strong>: {t('sesiones sin contratos por sizing. No son operaciones.')}
+                {t('Mismas métricas que la terminal.')} <strong>{t('Topes')}</strong>: {t('sesiones con al menos un rechazo por stop >')}{' '}
+                <code>max_sl_ticks</code>; <strong>{t('Cant. 0')}</strong>: {t('sesiones sin contratos por tamaño de posición. No son operaciones.')}
               </div>
             </>
           )}

@@ -350,7 +350,7 @@ describe('StatsPage · backtesting', () => {
   it('runs a backtest and shows metrics, provenance and ambiguous bars', async () => {
     mocks.backtest.mockResolvedValue(makeBacktest());
     render(<StatsPage />);
-    await screen.findByText('Backtesting');
+    await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Ejecutar backtest/ }));
 
@@ -369,7 +369,7 @@ describe('StatsPage · backtesting', () => {
     expect(screen.getByText(/1 sesión\(es\) de roll excluida\(s\)/)).toBeInTheDocument();
     expect(screen.getByText(/hash abcdef1234…/)).toBeInTheDocument();
     expect(screen.getByText('Resultado por sesión')).toBeInTheDocument();
-    expect(screen.getAllByText('Stop Loss primero')).toHaveLength(2);
+    expect(screen.getAllByText('Stop loss primero')).toHaveLength(2);
     expect(screen.getByText('Sí')).toBeInTheDocument();
     expect(screen.getByText('No')).toBeInTheDocument();
     expect(screen.queryByText(/Mostrando las primeras 12/)).not.toBeInTheDocument();
@@ -383,7 +383,7 @@ describe('StatsPage · backtesting', () => {
     ];
     mocks.backtest.mockResolvedValue({ ...base, variants } as unknown as BacktestResult);
     render(<StatsPage />);
-    await screen.findByText('Backtesting');
+    await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar 4 variantes/ }));
 
@@ -402,7 +402,7 @@ describe('StatsPage · backtesting', () => {
   it('shows the fallback error when the backtest fails without a message', async () => {
     mocks.backtest.mockRejectedValueOnce({});
     render(<StatsPage />);
-    await screen.findByText('Backtesting');
+    await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Ejecutar backtest/ }));
 
@@ -439,7 +439,7 @@ describe('StatsPage · backtesting', () => {
 
     mocks.latestBacktest.mockRejectedValueOnce(new Error('sin endpoint'));
     render(<StatsPage />);
-    expect(await screen.findByText('Backtesting')).toBeInTheDocument();
+    expect(await screen.findByText('Backtest')).toBeInTheDocument();
     expect(screen.queryByText(/Último backtest guardado/i)).not.toBeInTheDocument();
   });
 });
@@ -480,7 +480,7 @@ describe('StatsPage · tabs and preset search', () => {
     mocks.snap.stats = stats;
     mocks.stats.mockResolvedValue(stats);
     render(<StatsPage />);
-    await screen.findByText('Backtesting');
+    await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: 'Rendimiento' }));
     expect(screen.getByText('Resultado diario')).toBeInTheDocument();
@@ -513,7 +513,7 @@ describe('StatsPage · tabs and preset search', () => {
     });
     mocks.presets.mockResolvedValue(noTrades);
     render(<StatsPage />);
-    await screen.findByText('Backtesting');
+    await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
     await screen.findByRole('table');
@@ -547,7 +547,7 @@ describe('StatsPage · tabs and preset search', () => {
       }),
     );
     render(<StatsPage />);
-    await screen.findByText('Backtesting');
+    await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
     await screen.findByRole('table');

@@ -209,7 +209,7 @@ export default function ChartPage() {
                   <div className="kv-row"><span className="kv-label">{t('Dirección')}</span><span className={`kv-value ${snap.assessment.signal.direction === 'long' ? 'pos' : 'neg'}`}>{snap.assessment.signal.direction === 'long' ? t('Larga') : t('Corta')}</span></div>
                   <div className="kv-row"><span className="kv-label">{t('Activada')}</span><span className="kv-value mono">{dateTimeET(snap.assessment.signal.ts)}</span></div>
                   <div className="kv-row"><span className="kv-label">{t('Entrada')}</span><span className="kv-value mono">{num(snap.assessment.signal.entry_price)}</span></div>
-                  <div className="kv-row"><span className="kv-label">Stop / Target</span><span className="kv-value mono">{num(snap.assessment.signal.stop)} / {num(snap.assessment.signal.target)}</span></div>
+                  <div className="kv-row"><span className="kv-label">{t('Stop / objetivo')}</span><span className="kv-value mono">{num(snap.assessment.signal.stop)} / {num(snap.assessment.signal.target)}</span></div>
                   <div className="kv-row"><span className="kv-label">{t('Referencia')}</span><span className="kv-value mono">{num(snap.assessment.reference_level)}</span></div>
                 </div>
                 <p className="phase-detail" style={{ marginTop: 8 }}>{translateServerMessage(snap.assessment.signal.entry_reason, lang)}</p>

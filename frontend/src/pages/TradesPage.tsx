@@ -170,7 +170,7 @@ export default function TradesPage() {
             <div className="kv" style={{ flex: 1 }}>
               <div className="kv-row"><span className="kv-label">{t('Riesgo por operación')}</span><span className="kv-value">{num(risk.risk_per_trade_pct, 2)}%</span></div>
               <div className="kv-row"><span className="kv-label">{t('Riesgo abierto')}</span><span className="kv-value">${num(risk.risk_open_amount)}</span></div>
-              <div className="kv-row"><span className="kv-label">{t('Límite pérdida diaria')}</span><span className="kv-value neg">${num(risk.daily_loss_limit)}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Límite de pérdida diaria')}</span><span className="kv-value neg">${num(risk.daily_loss_limit)}</span></div>
             </div>
           </div>
         </Card>
@@ -255,8 +255,8 @@ export default function TradesPage() {
                   {orders.map((o) => (
                     <tr key={o.id}>
                       <td className="mono">{dateTimeET(o.created_ts)}</td>
-                      <td className="strong">{o.role === 'entry' ? t('Entrada') : o.role === 'stop' ? 'Stop Loss' : 'Take Profit'}</td>
-                      <td>{o.order_type === 'market' ? t('Mercado') : o.order_type === 'stop' ? 'Stop' : t('Límite')}</td>
+                      <td className="strong">{o.role === 'entry' ? t('Entrada') : o.role === 'stop' ? t('Stop loss') : t('Take profit')}</td>
+                      <td>{o.order_type === 'market' ? t('Mercado') : o.order_type === 'stop' ? t('Stop') : t('Límite')}</td>
                       <td className={o.side === 'buy' ? 'pos' : 'neg'}>{o.side === 'buy' ? t('Compra') : t('Venta')}</td>
                       <td>{o.qty}</td>
                       <td className="mono">{o.limit_price ? num(o.limit_price) : t('Mercado')}</td>

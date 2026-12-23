@@ -376,7 +376,7 @@ export default function MonteCarloCard({
               sub={t('Peor caso {value}', { value: money(-result.worst_max_drawdown) })}
             />
             <Stat
-              label={t('PnL final esperado')}
+              label={t('P&L final esperado')}
               value={moneySigned(result.expected_final_pnl)}
               tone={result.expected_final_pnl >= 0 ? 'pos' : 'neg'}
             />

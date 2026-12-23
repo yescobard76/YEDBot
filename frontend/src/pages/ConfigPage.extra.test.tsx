@@ -225,7 +225,7 @@ describe('ConfigPage extra', () => {
     fireEvent.click(screen.getByRole('button', { name: /Validar CSV/ }));
 
     expect(await screen.findByText('CSV válido: series alineadas')).toBeInTheDocument();
-    expect(screen.getByText('Dataset ID')).toBeInTheDocument();
+    expect(screen.getByText('ID del dataset')).toBeInTheDocument();
     expect(screen.getByText('MNQ:H25 · MNQ:M25')).toBeInTheDocument();
     expect(screen.getByText(/ajustada · 1 roll\(s\) · 1 excluida\(s\)/)).toBeInTheDocument();
     expect(screen.getByText('2 inválidas')).toBeInTheDocument();

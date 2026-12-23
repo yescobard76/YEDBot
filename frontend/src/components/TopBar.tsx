@@ -54,6 +54,7 @@ export default function TopBar({
 
   const statusText = running ? t('BOT ACTIVO') : paused ? t('BOT PAUSADO') : t('BOT DETENIDO');
   const statusTone = running ? 'green' : paused ? 'amber' : 'red';
+  const wsLabel = wsState === 'open' ? t('abierta') : wsState === 'connecting' ? t('conectando') : t('cerrada');
 
   return (
     <>
@@ -125,8 +126,8 @@ export default function TopBar({
             className={`dot ${wsState === 'open' ? 'green' : wsState === 'connecting' ? 'amber' : 'red'}`}
             style={{ marginLeft: 2 }}
             role="img"
-            aria-label={t('Conexión en vivo: {state}', { state: wsState })}
-            title={t('Conexión en vivo: {state}', { state: wsState })}
+            aria-label={t('Conexión en vivo: {state}', { state: wsLabel })}
+            title={t('Conexión en vivo: {state}', { state: wsLabel })}
           />
           <span className="muted tb-ws" aria-hidden="true">{wsState === 'open' ? 'WS' : wsState === 'connecting' ? '…' : 'POLL'}</span>
         </div>
@@ -151,18 +152,18 @@ export default function TopBar({
       </div>
 
       <div className="tb-section tb-or">
-        <span className="tb-label">Opening Range</span>
+        <span className="tb-label">{t('Opening Range')}</span>
         <div style={{ display: 'flex', gap: 14 }}>
           <div>
-            <div className="muted" style={{ fontSize: 9 }}>HIGH</div>
+            <div className="muted" style={{ fontSize: 9 }}>{t('ORH')}</div>
             <div className="tb-value sm">{or ? num(or.high, 2) : '—'}</div>
           </div>
           <div>
-            <div className="muted" style={{ fontSize: 9 }}>LOW</div>
+            <div className="muted" style={{ fontSize: 9 }}>{t('ORL')}</div>
             <div className="tb-value sm">{or ? num(or.low, 2) : '—'}</div>
           </div>
           <div>
-            <div className="muted" style={{ fontSize: 9 }}>MID</div>
+            <div className="muted" style={{ fontSize: 9 }}>{t('MID')}</div>
             <div className="tb-value sm" style={{ color: 'var(--blue-text)' }}>{or ? num(or.mid, 2) : '—'}</div>
           </div>
         </div>

@@ -40,14 +40,14 @@ describe('PaperCurrentCard', () => {
   it('muestra sin datos cuando no hay operaciones del SHA vivo', () => {
     render(<PaperCurrentCard snap={snap({ trades: 0, stats: stats({ trades: 0, net_profit: 0, wins: 0, win_rate: 0 }) })} />);
 
-    expect(screen.getByText('Sin datos con la config actual')).toBeTruthy();
+    expect(screen.getByText('Sin datos con la configuración actual')).toBeTruthy();
     expect(screen.queryByText(/4[.,]883/)).toBeNull();
   });
 
   it('muestra el neto de la config viva y su SHA', () => {
     render(<PaperCurrentCard snap={snap()} />);
 
-    expect(screen.getByText('Neto de la config')).toBeTruthy();
+    expect(screen.getByText('Neto de la configuración')).toBeTruthy();
     expect(screen.getByText('+$350.52')).toBeTruthy();
     expect(screen.getByText('1 operaciones cerradas')).toBeTruthy();
     expect(screen.getAllByText(/9bf4f9c7e1dc/).length).toBeGreaterThan(0);
