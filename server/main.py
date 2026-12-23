@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .api import protect_http, router
-from .config import BASE_DIR, load_settings
+from .config import BASE_DIR, last_config_error, load_settings
 from .db import Store
 from .engine import TradingEngine
 from .security import add_security_headers, allowed_origins, install_log_redaction
@@ -22,8 +22,9 @@ DIST = BASE_DIR / "frontend" / "dist"
 def create_app() -> FastAPI:
     install_log_redaction()
     settings = load_settings()
+    config_broken = last_config_error()
     store = Store()
-    engine = TradingEngine(store, settings)
+    engine = TradingEngine(store, settings, config_broken=config_broken)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

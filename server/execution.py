@@ -508,6 +508,7 @@ class ExecutionEngine:
             "take_profit": "Take Profit",
             "manual": "cierre manual",
             "session_close": "cierre de sesión",
+            "feed_change": "cambio de datos",
             "emergency": "parada de emergencia",
         }.get(reason, reason)
         level = "SUCCESS" if pnl > 0 else "WARNING" if pnl == 0 else "ERROR"

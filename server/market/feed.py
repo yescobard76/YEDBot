@@ -26,6 +26,18 @@ class Tick:
     bars: dict[str, Bar]
 
 
+async def _pace(next_at: float | None, delay: float) -> float:
+    """Duerme hasta el siguiente turno; recupera retrasos cortos sin rachas."""
+    now = time.monotonic()
+    if next_at is None or now - next_at > max(delay * 4, 0.5):
+        next_at = now + delay
+    else:
+        next_at += delay
+    wait = next_at - now
+    await asyncio.sleep(wait if wait > 0 else 0)
+    return next_at
+
+
 class MarketFeed:
     kind = "abstract"
     label = "Sin proveedor"
@@ -42,6 +54,10 @@ class MarketFeed:
 
     def rewind(self) -> None:
         """Vuelve al inicio del replay sin recargar el dataset."""
+        return None
+
+    def reset_pacing(self) -> None:
+        """Olvida el próximo turno para no recuperar tiempo tras una pausa."""
         return None
 
     def describe(self) -> dict[str, Any]:
@@ -89,6 +105,7 @@ class SimulatedFeed(MarketFeed):
         self.index = 0
         self.finished = False
         self._started = False
+        self._next_tick_at: float | None = None
 
     async def start(self) -> None:
         self._started = True
@@ -99,6 +116,10 @@ class SimulatedFeed(MarketFeed):
         self.index = 0
         self.finished = False
         self._started = False
+        self._next_tick_at = None
+
+    def reset_pacing(self) -> None:
+        self._next_tick_at = None
 
     def _load_day(self, day: date) -> None:
         self.day = day
@@ -124,7 +145,7 @@ class SimulatedFeed(MarketFeed):
                 return None
             self._load_day(next_weekday(day))
         delay = 1.0 / self.speed + self.latency
-        await asyncio.sleep(delay)
+        self._next_tick_at = await _pace(self._next_tick_at, delay)
         ts = self.bars["NQ"][self.index].ts
         tick = Tick(ts=ts, bars={sym: bars[self.index] for sym, bars in self.bars.items()})
         self.index += 1
@@ -173,6 +194,7 @@ class CSVFeed(MarketFeed):
         self.manifest = self.dataset.manifest
         self.index = self._first_index_for(self.start_date)
         self.speed = settings.feed.replay_speed
+        self._next_tick_at: float | None = None
 
     def _first_index_for(self, start: date | None) -> int:
         """Primera vela de la primera sesión en/después de ``start``.
@@ -192,13 +214,17 @@ class CSVFeed(MarketFeed):
 
     def rewind(self) -> None:
         self.index = self._first_index_for(self.start_date)
+        self._next_tick_at = None
+
+    def reset_pacing(self) -> None:
+        self._next_tick_at = None
 
     async def next_tick(self) -> Tick | None:
         # Pasada única: repetir las mismas sesiones reabriría señales ya
         # evaluadas y mezclaría los contadores de riesgo del replay.
         if self.index >= len(self.dataset):
             return None
-        await asyncio.sleep(1.0 / self.speed)
+        self._next_tick_at = await _pace(self._next_tick_at, 1.0 / self.speed)
         bars = self.dataset.bars[self.index]
         self.index += 1
         return Tick(ts=bars["NQ"].ts, bars=bars)

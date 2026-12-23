@@ -63,8 +63,7 @@ que no viene en el repo. Elige una opción.
 3. En la interfaz, cambia a **Avanzado** y ve a **Configuración**.
 4. Pestaña **Avanzado** → **Proveedor de datos** → `Replay simulado (demo)`.
 5. Pulsa **Guardar cambios**.
-6. Vuelve a **Inicio** (modo Básico) y pulsa **Empezar**. Si el botón dice **Reanudar**,
-   pulsa una vez: el bot quedará **Detenido**. Pulsa **Empezar** otra vez.
+6. Vuelve a **Inicio** (modo Básico) y pulsa **Empezar**.
 
 Verás el aviso **SIMULADO · NO ES MERCADO REAL**. Es una demo para ver cómo funciona la
 interfaz. No sirve para medir si la estrategia gana.
@@ -80,8 +79,7 @@ interfaz. No sirve para medir si la estrategia gana.
 
    O desde la interfaz: **Configuración → Avanzado → Validar CSV**.
 3. En **Configuración → Avanzado**, elige `CSV histórico` y escribe la ruta del archivo.
-4. Pulsa **Guardar cambios**. Si el botón dice **Reanudar**, pulsa una vez y luego pulsa
-   **Empezar**.
+4. Pulsa **Guardar cambios** y luego **Empezar**.
 
 El aviso cambia a **HISTÓRICO REAL · CSV**. Sigue siendo paper trading: no se envía dinero
 real.

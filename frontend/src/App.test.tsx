@@ -115,6 +115,16 @@ describe('App', () => {
     expect(await screen.findByText('chart-page')).toBeInTheDocument();
   });
 
+  it('shows a warning banner when the config was reset to defaults', async () => {
+    mocks.state.snap = makeSnapshot({
+      config_broken: { error: 'provider inválido', backup: 'data/config.json.broken' },
+    });
+    render(<App />);
+
+    expect(await screen.findByText(/CONFIGURACIÓN INVÁLIDA/)).toBeInTheDocument();
+    expect(screen.getByText(/data\/config\.json\.broken/)).toBeInTheDocument();
+  });
+
   it('returns to the basic home page when switching to basic mode', async () => {
     mocks.mode.mode = 'avanzado';
     const { rerender } = render(<App />);

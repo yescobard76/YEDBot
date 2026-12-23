@@ -410,7 +410,17 @@ def _atomic_write(path: Path, payload: str) -> None:
             os.unlink(tmp)
 
 
+_LAST_LOAD_ERROR: dict[str, str | None] | None = None
+
+
+def last_config_error() -> dict[str, str | None] | None:
+    """Detalle del último ``load_settings`` que tuvo que usar valores de fábrica."""
+    return dict(_LAST_LOAD_ERROR) if _LAST_LOAD_ERROR is not None else None
+
+
 def load_settings() -> Settings:
+    global _LAST_LOAD_ERROR
+    _LAST_LOAD_ERROR = None
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not CONFIG_PATH.exists():
         settings = Settings()
@@ -419,15 +429,20 @@ def load_settings() -> Settings:
     try:
         raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         return Settings.model_validate(raw)
-    except Exception:
+    except Exception as exc:  # noqa: BLE001
         # Una configuración corrupta no debe impedir arrancar el motor:
         # se respalda el archivo y se vuelve a los valores por defecto.
+        backup: Path | None = CONFIG_PATH.with_suffix(".json.broken")
         try:
-            CONFIG_PATH.replace(CONFIG_PATH.with_suffix(".json.broken"))
+            CONFIG_PATH.replace(backup)
         except OSError:
-            pass
+            backup = None
         settings = Settings()
         save_settings(settings)
+        _LAST_LOAD_ERROR = {
+            "error": str(exc),
+            "backup": str(backup) if backup is not None else None,
+        }
         return settings
 
 

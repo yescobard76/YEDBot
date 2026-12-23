@@ -144,6 +144,16 @@ export default function App() {
             </div>
           </div>
         )}
+        {snap.config_broken && (
+          <div className="banner warn" role="alert" style={{ margin: '10px 16px 0', borderRadius: 8 }}>
+            <Icon name="alert" size={15} />
+            <div>
+              <strong>CONFIGURACIÓN INVÁLIDA.</strong> Se usaron los valores de fábrica
+              {snap.config_broken.backup ? ` y se guardó una copia en ${snap.config_broken.backup}` : ''}. Revisa y guarda la
+              configuración.
+            </div>
+          </div>
+        )}
         <main className="content" id="contenido" tabIndex={-1}>
           {error && (
             <div className="banner warn" role="alert" style={{ marginBottom: 12 }}>
