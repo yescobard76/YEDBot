@@ -23,21 +23,29 @@ export default function HistorialBasico() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
+  const [error, setError] = useState(false);
 
   const cargar = (offset: number) => {
     const first = offset === 0;
-    if (first) setLoading(true);
-    else setMore(true);
+    if (first) {
+      setLoading(true);
+      setError(false);
+    } else {
+      setMore(true);
+    }
     api
       .trades({ period: 'all', limit: LIMIT, offset })
       .then((res) => {
-        setTotal(res.total);
-        setItems((prev) => (first ? res.items : [...prev, ...res.items]));
+        const items = res.items || [];
+        setTotal(res.total || 0);
+        setItems((prev) => (first ? items : [...prev, ...items]));
+        setError(false);
       })
       .catch(() => {
         if (first) {
           setItems([]);
           setTotal(0);
+          setError(true);
         }
       })
       .finally(() => {
@@ -110,6 +118,15 @@ export default function HistorialBasico() {
           <div className="basic-empty">
             <span className="spinner" />
             <span>Cargando tus operaciones…</span>
+          </div>
+        ) : error ? (
+          <div className="basic-empty">
+            <Icon name="alert" size={20} />
+            <strong>No se pudo cargar el historial</strong>
+            <span>Revisa que el motor esté encendido y vuelve a intentarlo.</span>
+            <button className="btn sm" onClick={() => cargar(0)}>
+              Reintentar
+            </button>
           </div>
         ) : grupos.length ? (
           <div className="history-months">

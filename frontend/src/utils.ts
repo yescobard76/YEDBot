@@ -110,7 +110,7 @@ export function dateTimeET(ts?: number | null): string {
 }
 
 export function elapsed(seconds: number): string {
-  if (!seconds || seconds < 0) return '—';
+  if (seconds === null || seconds === undefined || Number.isNaN(seconds) || seconds < 0) return '—';
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -127,7 +127,7 @@ export function clockET(now: Date): { time: string; date: string } {
 }
 
 export function duration(seconds: number): string {
-  if (!seconds || seconds < 0) return '—';
+  if (seconds === null || seconds === undefined || Number.isNaN(seconds) || seconds < 0) return '—';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);

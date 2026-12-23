@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api';
 import { Card, Modal, Pill, Toggle } from '../components/ui';
 import { Icon } from '../icons';
@@ -23,10 +23,12 @@ function Num({
   min?: number;
   max?: number;
 }) {
+  const id = useId();
   return (
     <div className="field">
-      <label>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <input
+        id={id}
         className="input"
         type="number"
         value={value ?? 0}
@@ -41,20 +43,22 @@ function Num({
 }
 
 function Text({ label, value, onChange, hint, placeholder }: { label: string; value: any; onChange: (v: string) => void; hint?: string; placeholder?: string }) {
+  const id = useId();
   return (
     <div className="field">
-      <label>{label}</label>
-      <input className="input" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className="input" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       {hint && <span className="hint">{hint}</span>}
     </div>
   );
 }
 
 function Time({ label, value, onChange, hint }: { label: string; value: any; onChange: (v: string) => void; hint?: string }) {
+  const id = useId();
   return (
     <div className="field">
-      <label>{label}</label>
-      <input className="input" type="time" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className="input" type="time" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
       {hint && <span className="hint">{hint}</span>}
     </div>
   );
@@ -73,10 +77,11 @@ function Select({
   onChange: (v: string) => void;
   hint?: string;
 }) {
+  const id = useId();
   return (
     <div className="field">
-      <label>{label}</label>
-      <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
@@ -107,8 +112,16 @@ export default function ConfigPage() {
   const [csvError, setCsvError] = useState<string | null>(null);
   const [csvChecking, setCsvChecking] = useState(false);
 
+  const loadConfig = () => {
+    setError(null);
+    api
+      .config()
+      .then((res) => setSettings(res.settings))
+      .catch((e) => setError(e?.message || 'No se pudo cargar la configuración'));
+  };
+
   useEffect(() => {
-    api.config().then((res) => setSettings(res.settings)).catch((e) => setError(e.message));
+    loadConfig();
   }, []);
 
   useEffect(() => {
@@ -129,7 +142,36 @@ export default function ConfigPage() {
     };
   }, [statsResetOpen, deleteBacktests, archiveBackup]);
 
-  if (!settings) return null;
+  if (!settings) {
+    return (
+      <div>
+        <div className="page-head">
+          <div>
+            <h1 className="page-title">Configuración</h1>
+            <p className="page-sub">Parámetros de estrategia, riesgo, horarios, instrumentos y modo de ejecución.</p>
+          </div>
+        </div>
+        {error ? (
+          <div className="banner danger">
+            <Icon name="alert" size={15} />
+            <div>
+              {error}
+              <div style={{ marginTop: 8 }}>
+                <button className="btn sm" onClick={loadConfig}>
+                  Reintentar
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="loading-screen" style={{ height: 200 }}>
+            <div className="spinner" />
+            <span>Cargando configuración…</span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const set = (section: string, key: string, value: any) => {
     setSettings((prev: any) => ({ ...prev, [section]: { ...prev[section], [key]: value } }));

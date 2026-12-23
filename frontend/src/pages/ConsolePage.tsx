@@ -23,15 +23,21 @@ export default function ConsolePage() {
   const { snap, events, wsState } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyCategory, setOnlyCategory] = useState('all');
+  const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
     return events.filter((e) => {
       if (filter === 'alerts' && !['WARNING', 'ERROR'].includes(e.level)) return false;
       if (filter === 'errors' && e.level !== 'ERROR') return false;
       if (onlyCategory !== 'all' && e.category !== onlyCategory) return false;
+      if (needle) {
+        const text = `${e.message} ${CATEGORY_LABEL[e.category] || e.category}`.toLowerCase();
+        if (!text.includes(needle)) return false;
+      }
       return true;
     });
-  }, [events, filter, onlyCategory]);
+  }, [events, filter, onlyCategory, query]);
 
   if (!snap) return null;
   const counts = {
@@ -71,12 +77,29 @@ export default function ConsolePage() {
               <button className={`seg-btn ${filter === 'alerts' ? 'active' : ''}`} onClick={() => setFilter('alerts')}>Alertas ({counts.alerts})</button>
               <button className={`seg-btn ${filter === 'errors' ? 'active' : ''}`} onClick={() => setFilter('errors')}>Errores ({counts.errors})</button>
             </div>
-            <select className="select" style={{ width: 160 }} value={onlyCategory} onChange={(e) => setOnlyCategory(e.target.value)}>
-              <option value="all">Todas las categorías</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{CATEGORY_LABEL[c] || c}</option>
-              ))}
-            </select>
+            <div className="hstack">
+              <input
+                className="input"
+                type="search"
+                aria-label="Buscar eventos"
+                placeholder="Buscar en mensajes…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                style={{ width: 200 }}
+              />
+              <select
+                className="select"
+                aria-label="Categoría"
+                style={{ width: 160 }}
+                value={onlyCategory}
+                onChange={(e) => setOnlyCategory(e.target.value)}
+              >
+                <option value="all">Todas las categorías</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>{CATEGORY_LABEL[c] || c}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="console-feed">
             {filtered.length ? (

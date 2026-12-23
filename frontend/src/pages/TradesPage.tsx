@@ -26,6 +26,9 @@ export default function TradesPage() {
   const orders = snap.orders;
   const risk = snap.risk;
   const running = snap.status === 'running';
+  const paused = snap.status === 'paused';
+  const botAction = running ? 'pause' : paused ? 'resume' : 'start';
+  const botLabel = running ? 'Pausar bot' : paused ? 'Reanudar bot' : 'Iniciar bot';
   const curve = snap.stats.equity_curve || [];
   const firstEquityTs = curve[0]?.ts;
   const lastEquityTs = curve[curve.length - 1]?.ts;
@@ -41,9 +44,9 @@ export default function TradesPage() {
           <p className="page-sub">Posiciones, órdenes y controles de riesgo del motor.</p>
         </div>
         <div className="page-actions">
-          <button className="btn" onClick={() => act(() => api.bot(running ? 'pause' : 'resume'))}>
+          <button className="btn" onClick={() => act(() => api.bot(botAction))}>
             <Icon name={running ? 'pause' : 'play'} size={13} />
-            {running ? 'Pausar bot' : 'Reanudar bot'}
+            {botLabel}
           </button>
           <button className="btn" onClick={() => setConfirm('cancel')}>
             <Icon name="close" size={13} /> Cancelar órdenes

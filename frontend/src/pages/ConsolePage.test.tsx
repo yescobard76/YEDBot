@@ -1,0 +1,85 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeEvent, makeSnapshot } from '../test/fixtures';
+import ConsolePage from './ConsolePage';
+
+const mocks = vi.hoisted(() => ({
+  state: {
+    snap: null as ReturnType<typeof makeSnapshot> | null,
+    events: [] as ReturnType<typeof makeEvent>[],
+    wsState: 'open' as 'open' | 'closed' | 'connecting',
+  },
+}));
+
+vi.mock('../store', () => ({
+  useApp: () => mocks.state,
+}));
+
+mocks.state.snap = makeSnapshot();
+
+const EVENTS = [
+  makeEvent({ id: 1, level: 'INFO', category: 'system', message: 'Motor iniciado' }),
+  makeEvent({ id: 2, level: 'WARNING', category: 'data', message: 'Datos retrasados' }),
+  makeEvent({ id: 3, level: 'ERROR', category: 'execution', message: 'Orden rechazada por el broker' }),
+  makeEvent({ id: 4, level: 'SUCCESS', category: 'trade', message: 'Operación cerrada con ganancia' }),
+];
+
+describe('ConsolePage', () => {
+  beforeEach(() => {
+    mocks.state.snap = makeSnapshot();
+    mocks.state.events = EVENTS;
+    mocks.state.wsState = 'open';
+  });
+
+  it('shows events, counters and system status', () => {
+    render(<ConsolePage />);
+
+    expect(screen.getByRole('button', { name: 'Eventos (4)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Alertas (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Errores (1)' })).toBeInTheDocument();
+    expect(screen.getByText('Motor iniciado')).toBeInTheDocument();
+    expect(screen.getByText('Orden rechazada por el broker')).toBeInTheDocument();
+    expect(screen.getByText('Stream conectado')).toBeInTheDocument();
+    expect(screen.getByText('· Operativo')).toBeInTheDocument();
+    expect(screen.getByText('· Conectado')).toBeInTheDocument();
+    expect(screen.getByText('· Paper')).toBeInTheDocument();
+  });
+
+  it('filters by level and category', () => {
+    render(<ConsolePage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Errores (1)' }));
+    expect(screen.getByText('Orden rechazada por el broker')).toBeInTheDocument();
+    expect(screen.queryByText('Motor iniciado')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alertas (2)' }));
+    expect(screen.getByText('Datos retrasados')).toBeInTheDocument();
+    expect(screen.getByText('Orden rechazada por el broker')).toBeInTheDocument();
+    expect(screen.queryByText('Operación cerrada con ganancia')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eventos (4)' }));
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: 'data' } });
+    expect(screen.getByText('Datos retrasados')).toBeInTheDocument();
+    expect(screen.queryByText('Motor iniciado')).not.toBeInTheDocument();
+  });
+
+  it('searches messages and shows an empty state when nothing matches', () => {
+    render(<ConsolePage />);
+
+    fireEvent.change(screen.getByLabelText('Buscar eventos'), { target: { value: 'broker' } });
+    expect(screen.getByText('Orden rechazada por el broker')).toBeInTheDocument();
+    expect(screen.queryByText('Motor iniciado')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Buscar eventos'), { target: { value: 'sin coincidencias' } });
+    expect(screen.getByText('Sin eventos para este filtro')).toBeInTheDocument();
+  });
+
+  it('shows an empty state without events', () => {
+    mocks.state.events = [];
+    render(<ConsolePage />);
+
+    expect(screen.getByText('Sin eventos para este filtro')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Eventos (0)' })).toBeInTheDocument();
+  });
+});

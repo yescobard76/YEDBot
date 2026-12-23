@@ -430,6 +430,16 @@ describe('StatsPage · comparación de presets', () => {
     expect(screen.queryByText(/11 presets/)).not.toBeInTheDocument();
   });
 
+  it('exporta el CSV con el periodo seleccionado', async () => {
+    render(<StatsPage />);
+
+    const link = screen.getByRole('link', { name: 'CSV' });
+    expect(link).toHaveAttribute('href', '/api/trades/export.csv?period=all');
+
+    fireEvent.click(screen.getByRole('button', { name: '30 días' }));
+    expect(link).toHaveAttribute('href', '/api/trades/export.csv?period=30d');
+  });
+
   it('muestra el error y permite reintentar', async () => {
     mocks.presets.mockRejectedValueOnce(new Error('No se pudo comparar'));
 

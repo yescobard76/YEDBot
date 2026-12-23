@@ -1,0 +1,90 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeSnapshot } from '../test/fixtures';
+import TopBar from './TopBar';
+
+const mocks = vi.hoisted(() => ({
+  state: {
+    snap: null as ReturnType<typeof makeSnapshot> | null,
+    wsState: 'open' as 'open' | 'closed' | 'connecting',
+    act: vi.fn((fn: () => Promise<unknown>) => Promise.resolve(fn())),
+    refresh: vi.fn(),
+  },
+  bot: vi.fn().mockResolvedValue({ ok: true }),
+}));
+
+vi.mock('../store', () => ({
+  useApp: () => mocks.state,
+}));
+
+vi.mock('../api', () => ({
+  api: { bot: mocks.bot },
+}));
+
+describe('TopBar', () => {
+  beforeEach(() => {
+    mocks.state.snap = makeSnapshot();
+    mocks.state.wsState = 'open';
+    mocks.state.act.mockClear();
+    mocks.state.refresh.mockClear();
+    mocks.bot.mockClear();
+  });
+
+  it('shows engine status, quotes, opening range and feed badge', () => {
+    render(<TopBar />);
+
+    expect(screen.getByText('BOT ACTIVO')).toBeInTheDocument();
+    expect(screen.getByText('Paper Trading')).toBeInTheDocument();
+    expect(screen.getByText('20,100.00')).toBeInTheDocument();
+    expect(screen.getByText('+25.00 (+0.12%)')).toBeInTheDocument();
+    expect(screen.getByText('20,120.00')).toBeInTheDocument();
+    expect(screen.getByText('20,000.00')).toBeInTheDocument();
+    expect(screen.getByText('20,060.00')).toBeInTheDocument();
+    expect(screen.getByText('+$150.00')).toBeInTheDocument();
+    expect(screen.getByText('HISTÓRICO REAL · CSV')).toBeInTheDocument();
+    expect(screen.getByText('Sesión 2025-01-27')).toBeInTheDocument();
+  });
+
+  it('calls the right bot action for each state', () => {
+    const { rerender } = render(<TopBar />);
+    fireEvent.click(screen.getByTitle('Pausar motor'));
+    expect(mocks.bot).toHaveBeenCalledWith('pause');
+
+    mocks.state.snap = makeSnapshot({ status: 'paused' });
+    rerender(<TopBar />);
+    expect(screen.getByText('BOT PAUSADO')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Reanudar motor'));
+    expect(mocks.bot).toHaveBeenCalledWith('resume');
+
+    mocks.state.snap = makeSnapshot({ status: 'stopped' });
+    rerender(<TopBar />);
+    expect(screen.getByText('BOT DETENIDO')).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle('Iniciar motor'));
+    expect(mocks.bot).toHaveBeenCalledWith('start');
+
+    fireEvent.click(screen.getByTitle('Detener motor'));
+    expect(mocks.bot).toHaveBeenCalledWith('stop');
+    fireEvent.click(screen.getByTitle('Actualizar estado'));
+    expect(mocks.state.refresh).toHaveBeenCalled();
+  });
+
+  it('warns about simulated, stale and live data', () => {
+    mocks.state.snap = makeSnapshot({
+      mode: 'live',
+      data: { ...makeSnapshot().data, quality: 'simulated', connected: true, stale: false },
+    });
+    const { rerender } = render(<TopBar />);
+
+    expect(screen.getByText('LIVE')).toBeInTheDocument();
+    expect(screen.getByText('SIMULADO · NO ES MERCADO REAL')).toBeInTheDocument();
+
+    mocks.state.snap = makeSnapshot({ data: { ...makeSnapshot().data, stale: true } });
+    rerender(<TopBar />);
+    expect(screen.getByText('DATOS RETRASADOS')).toBeInTheDocument();
+
+    mocks.state.snap = makeSnapshot({ data: { ...makeSnapshot().data, connected: false } });
+    rerender(<TopBar />);
+    expect(screen.getByText('SIN CONEXIÓN')).toBeInTheDocument();
+  });
+});

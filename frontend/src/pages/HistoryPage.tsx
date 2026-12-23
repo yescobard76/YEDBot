@@ -28,9 +28,14 @@ export default function HistoryPage() {
   const [detail, setDetail] = useState<Trade | null>(null);
   const limit = 25;
 
-  useEffect(() => {
+  const hasFilters = period !== '30d' || direction !== 'all' || result !== 'all' || signal !== 'all';
+  const clearFilters = () => {
+    setPeriod('30d');
+    setDirection('all');
+    setResult('all');
+    setSignal('all');
     setPage(0);
-  }, [period, direction, result, signal]);
+  };
 
   const filters = useMemo(() => {
     const f: Record<string, string | number> = { period };
@@ -81,28 +86,69 @@ export default function HistoryPage() {
       <Card noBody>
         <div className="chart-toolbar">
           <div className="chart-toolbar-left">
-            <select className="select" value={period} onChange={(e) => setPeriod(e.target.value)} style={{ width: 160 }}>
+            <select
+              className="select"
+              aria-label="Periodo"
+              value={period}
+              onChange={(e) => {
+                setPeriod(e.target.value);
+                setPage(0);
+              }}
+              style={{ width: 160 }}
+            >
               {PERIODS.map((p) => (
                 <option key={p.value} value={p.value}>{p.label}</option>
               ))}
             </select>
-            <select className="select" value={direction} onChange={(e) => setDirection(e.target.value)} style={{ width: 140 }}>
+            <select
+              className="select"
+              aria-label="Dirección"
+              value={direction}
+              onChange={(e) => {
+                setDirection(e.target.value);
+                setPage(0);
+              }}
+              style={{ width: 140 }}
+            >
               <option value="all">Todas las direcciones</option>
               <option value="long">Largas</option>
               <option value="short">Cortas</option>
             </select>
-            <select className="select" value={result} onChange={(e) => setResult(e.target.value)} style={{ width: 130 }}>
+            <select
+              className="select"
+              aria-label="Resultado"
+              value={result}
+              onChange={(e) => {
+                setResult(e.target.value);
+                setPage(0);
+              }}
+              style={{ width: 130 }}
+            >
               <option value="all">Todos los resultados</option>
               <option value="win">Ganadoras</option>
               <option value="loss">Perdedoras</option>
               <option value="be">Breakeven</option>
             </select>
-            <select className="select" value={signal} onChange={(e) => setSignal(e.target.value)} style={{ width: 180 }}>
+            <select
+              className="select"
+              aria-label="Tipo de señal"
+              value={signal}
+              onChange={(e) => {
+                setSignal(e.target.value);
+                setPage(0);
+              }}
+              style={{ width: 180 }}
+            >
               <option value="all">Todos los tipos de señal</option>
               {SIGNALS.filter((s) => s !== 'all').map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
+            {hasFilters && (
+              <button className="btn ghost sm" onClick={clearFilters}>
+                Limpiar filtros
+              </button>
+            )}
           </div>
           <span className="card-sub">{loading ? 'Cargando…' : `${total} operaciones`}</span>
         </div>
