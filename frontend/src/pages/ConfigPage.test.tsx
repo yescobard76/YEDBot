@@ -275,6 +275,17 @@ describe('ConfigPage', () => {
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeInTheDocument();
   });
 
+  it('shows the backup card in the advanced tab', async () => {
+    render(<ConfigPage />);
+    await screen.findByRole('button', { name: 'Estrategia' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Avanzado' }));
+
+    expect(await screen.findByText('Copia de seguridad')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Descargar copia/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Restaurar copia/ })).toBeInTheDocument();
+  });
+
   it('validates the CSV path from the advanced tab', async () => {
     render(<ConfigPage />);
     await screen.findByRole('button', { name: 'Estrategia' });

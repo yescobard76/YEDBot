@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from .api import protect_http, router
+from .backup_api import router as backup_router
 from .config import BASE_DIR, last_config_error, load_settings
 from .db import Store
 from .engine import TradingEngine
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     app.middleware("http")(add_security_headers)
     app.include_router(router, prefix="/api")
     app.include_router(notify_router, prefix="/api")
+    app.include_router(backup_router, prefix="/api")
 
     if DIST.exists():
         app.mount("/", StaticFiles(directory=str(DIST), html=True), name="dashboard")

@@ -19,6 +19,7 @@ dependencies = [
     "pydantic==2.14.3",
     "tzdata==2026.6",
     "httpx==0.28.1",
+    "python-multipart==0.0.37",
 ]
 
 [project.optional-dependencies]

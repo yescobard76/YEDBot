@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api';
 import { Card, Modal, Pill, Skeleton, Toggle } from '../components/ui';
+import BackupCard from '../components/BackupCard';
 import BrokerCard from '../components/BrokerCard';
 import NotifyCard from '../components/NotifyCard';
 import SystemHealthCard from '../components/SystemHealthCard';
@@ -637,6 +638,8 @@ export default function ConfigPage() {
               <NotifyCard />
 
               <SystemHealthCard />
+
+              <BackupCard />
 
               <div>
                 <div className="section-title">{t('Broker y autorizaciones (solo LIVE)')}</div>

@@ -125,7 +125,21 @@ Register-ScheduledTask -TaskName "YEDBot-Backup" -Action $action -Trigger $trigg
 
 Usa una carpeta fuera del PC (OneDrive, Google Drive, carpeta de red) para `--copy-to`.
 
-Restaurar:
+### Copia de la configuración (dashboard)
+
+En **Configuración → Avanzado → Copia de seguridad**:
+
+- **Descargar copia** (`GET /api/backup/download`) devuelve un ZIP
+  `yedbot-backup-YYYYMMDD-HHMM.zip` con `config.json`, `notify.json` (si existe) y
+  `manifest.json` (versión, fecha UTC y lista de archivos). No incluye la base ni los logs.
+- **Restaurar copia** (`POST /api/backup/restore`, multipart campo `file`) valida el ZIP
+  antes de escribir: solo acepta `config.json`, `notify.json` y `manifest.json`, rechaza
+  rutas y archivos desconocidos o demasiado grandes, y exige que `config.json` pase la
+  validación de `Settings`. Guarda la configuración actual como
+  `data/config.json.bak-<fecha>` y luego escribe los archivos nuevos. Reinicia la app
+  después de restaurar.
+
+Restaurar la base SQLite:
 
 1. Para el bot y el watchdog (crea antes `logs\watchdog_8765.stop`).
 2. Copia el archivo de backup sobre `data/yedbot.db`.

@@ -201,6 +201,21 @@ caché) y `POST /api/update/apply` (devuelve 409 con el motivo si no se puede ap
 El estado general (versión, motor, datos, disco y actualización) se ve en
 **Configuración → Avanzado → Salud del sistema** y en `GET /api/system/status`.
 
+## Copia de seguridad
+
+En **Configuración → Avanzado → Copia de seguridad** puedes guardar y restaurar tu
+configuración:
+
+- **Descargar copia** baja un ZIP `yedbot-backup-YYYYMMDD-HHMM.zip` con `config.json`,
+  `notify.json` (si existe) y un `manifest.json` con la versión y la fecha. No incluye la
+  base de datos ni los registros.
+- **Restaurar copia** pide confirmación, valida el ZIP y reemplaza `config.json` y
+  `notify.json`. Antes guarda la configuración actual como `data/config.json.bak-<fecha>`.
+  Después de restaurar, reinicia la app para aplicar los cambios.
+
+La API expone `GET /api/backup/download` y `POST /api/backup/restore` (multipart, campo
+`file`). Más detalle en [docs/OPS.md](docs/OPS.md).
+
 ## Tests
 
 ```bash
