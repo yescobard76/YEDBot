@@ -5,15 +5,17 @@ import { Icon } from '../icons';
 import { useApp } from '../store';
 import { Trade } from '../types';
 import { dateTimeET, duration, elapsed, exitReasonLabel, moneySigned, num, pct } from '../utils';
+import { useI18n } from '../i18n';
 
 export default function TradesPage() {
   const { snap, act } = useApp();
+  const { lang, t } = useI18n();
   const [tab, setTab] = useState<'positions' | 'orders' | 'closed'>('positions');
   const [closed, setClosed] = useState<Trade[]>([]);
   const [closedLoading, setClosedLoading] = useState(true);
   const [confirm, setConfirm] = useState<null | 'close' | 'cancel'>(null);
   const [emergencyOpen, setEmergencyOpen] = useState(false);
-  const [reason, setReason] = useState('Intervención manual del operador');
+  const [reason, setReason] = useState(() => t('Intervención manual del operador'));
   const [closeOnEmergency, setCloseOnEmergency] = useState(true);
   const reasonId = useId();
 
@@ -32,7 +34,7 @@ export default function TradesPage() {
   const running = snap.status === 'running';
   const paused = snap.status === 'paused';
   const botAction = running ? 'pause' : paused ? 'resume' : 'start';
-  const botLabel = running ? 'Pausar bot' : paused ? 'Reanudar bot' : 'Iniciar bot';
+  const botLabel = running ? t('Pausar bot') : paused ? t('Reanudar bot') : t('Iniciar bot');
   const curve = snap.stats.equity_curve || [];
   const firstEquityTs = curve[0]?.ts;
   const lastEquityTs = curve[curve.length - 1]?.ts;
@@ -44,8 +46,8 @@ export default function TradesPage() {
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Operaciones</h1>
-          <p className="page-sub">Posiciones, órdenes y controles de riesgo del motor.</p>
+          <h1 className="page-title">{t('Operaciones')}</h1>
+          <p className="page-sub">{t('Posiciones, órdenes y controles de riesgo del motor.')}</p>
         </div>
         <div className="page-actions">
           <button type="button" className="btn" onClick={() => act(() => api.bot(botAction))}>
@@ -53,13 +55,13 @@ export default function TradesPage() {
             {botLabel}
           </button>
           <button type="button" className="btn" onClick={() => setConfirm('cancel')}>
-            <Icon name="close" size={13} /> Cancelar órdenes
+            <Icon name="close" size={13} /> {t('Cancelar órdenes')}
           </button>
           <button type="button" className="btn success" disabled={!pos} onClick={() => setConfirm('close')}>
-            <Icon name="check" size={13} /> Cerrar posición
+            <Icon name="check" size={13} /> {t('Cerrar posición')}
           </button>
           <button type="button" className="btn danger" onClick={() => setEmergencyOpen(true)}>
-            <Icon name="shield" size={13} /> Parada de emergencia
+            <Icon name="shield" size={13} /> {t('Parada de emergencia')}
           </button>
         </div>
       </div>
@@ -67,38 +69,42 @@ export default function TradesPage() {
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
         <Card bodyClass="tight">
           <Metric
-            label="Posición actual"
+            label={t('Posición actual')}
             size="sm"
-            value={pos ? `${pos.qty} contrato${pos.qty > 1 ? 's' : ''} ${pos.direction === 'long' ? 'largo' : 'corto'}` : 'Sin posición'}
-            sub={pos ? `${pos.symbol} · ${pos.signal_type}` : 'Sin exposición abierta'}
+            value={pos ? t('{qty} {contracts} {side}', {
+              qty: pos.qty,
+              contracts: t(pos.qty > 1 ? 'contratos' : 'contrato'),
+              side: pos.direction === 'long' ? t('largo') : t('corto'),
+            }) : t('Sin posición')}
+            sub={pos ? `${pos.symbol} · ${pos.signal_type}` : t('Sin exposición abierta')}
           />
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="Precio medio / actual"
+            label={t('Precio medio / actual')}
             size="sm"
             value={pos ? `${num(pos.entry_price)} → ${num(pos.current_price)}` : '—'}
-            sub={pos ? `SL ${num(pos.stop)} · TP ${num(pos.target)}` : 'Sin órdenes activas'}
+            sub={pos ? `SL ${num(pos.stop)} · TP ${num(pos.target)}` : t('Sin órdenes activas')}
           />
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="P&L no realizado"
+            label={t('P&L no realizado')}
             tone={pos && pos.unrealized > 0 ? 'pos' : pos && pos.unrealized < 0 ? 'neg' : ''}
             value={pos ? moneySigned(pos.unrealized) : '—'}
-            sub={pos ? `${pos.r_multiple >= 0 ? '+' : ''}${num(pos.r_multiple)} R · riesgo $${num(pos.risk_amount)}` : 'Sin P&L abierto'}
+            sub={pos ? t('{r} R · riesgo ${amount}', { r: `${pos.r_multiple >= 0 ? '+' : ''}${num(pos.r_multiple)}`, amount: num(pos.risk_amount) }) : t('Sin P&L abierto')}
           />
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="P&L del día / acumulado"
+            label={t('P&L del día / acumulado')}
             size="sm"
             tone={risk.daily_pnl >= 0 ? 'pos' : 'neg'}
             value={moneySigned(risk.daily_pnl)}
             sub={
               <span className="vstack" style={{ gap: 2, alignItems: 'flex-start' }}>
-                <span>Acumulado histórico {moneySigned(risk.cum_pnl)} · {pct(risk.daily_pnl_pct, 2, true)}</span>
-                <span className="mono" style={{ fontSize: 9.5 }}>{accumulationPeriod || 'Sin periodo acumulado'}</span>
+                <span>{t('Acumulado histórico {cum} · {pct}', { cum: moneySigned(risk.cum_pnl), pct: pct(risk.daily_pnl_pct, 2, true) })}</span>
+                <span className="mono" style={{ fontSize: 9.5 }}>{accumulationPeriod || t('Sin periodo acumulado')}</span>
               </span>
             }
           />
@@ -106,50 +112,50 @@ export default function TradesPage() {
       </div>
 
       <div className="grid cols-3" style={{ marginBottom: 12 }}>
-        <Card title="Riesgo actual" actions={<Icon name="shield" size={14} />}>
+        <Card title={t('Riesgo actual')} actions={<Icon name="shield" size={14} />}>
           <div className="hstack" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <Gauge value={risk.risk_open_pct} max={Math.max(risk.risk_per_trade_pct, 0.5)} label="ABIERTO" color={risk.risk_open_pct > risk.risk_per_trade_pct ? 'var(--red)' : 'var(--green)'} />
+            <Gauge value={risk.risk_open_pct} max={Math.max(risk.risk_per_trade_pct, 0.5)} label={t('ABIERTO')} color={risk.risk_open_pct > risk.risk_per_trade_pct ? 'var(--red)' : 'var(--green)'} />
             <div className="kv" style={{ flex: 1 }}>
-              <div className="kv-row"><span className="kv-label">Riesgo por operación</span><span className="kv-value">{num(risk.risk_per_trade_pct, 2)}%</span></div>
-              <div className="kv-row"><span className="kv-label">Riesgo abierto</span><span className="kv-value">${num(risk.risk_open_amount)}</span></div>
-              <div className="kv-row"><span className="kv-label">Límite pérdida diaria</span><span className="kv-value neg">${num(risk.daily_loss_limit)}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Riesgo por operación')}</span><span className="kv-value">{num(risk.risk_per_trade_pct, 2)}%</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Riesgo abierto')}</span><span className="kv-value">${num(risk.risk_open_amount)}</span></div>
+              <div className="kv-row"><span className="kv-label">{t('Límite pérdida diaria')}</span><span className="kv-value neg">${num(risk.daily_loss_limit)}</span></div>
             </div>
           </div>
         </Card>
-        <Card title="Límites de sesión" actions={<Icon name="clock" size={14} />}>
+        <Card title={t('Límites de sesión')} actions={<Icon name="clock" size={14} />}>
           <div className="kv">
-            <div className="kv-row"><span className="kv-label">Operaciones hoy</span><span className="kv-value">{risk.trades_today} / {risk.max_trades_per_day}</span></div>
-            <div className="kv-row"><span className="kv-label">Ventana permitida</span><span className="kv-value mono">{snap.session.trade_window_start}–{snap.session.trade_window_end} ET</span></div>
-            <div className="kv-row"><span className="kv-label">Cierre de sesión</span><span className="kv-value mono">{snap.session.close_time} ET</span></div>
-            <div className="kv-row"><span className="kv-label">Estado</span><span className={`kv-value ${risk.blocked_reason ? 'amber' : 'pos'}`}>{risk.blocked_reason || 'Operativo'}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Operaciones hoy')}</span><span className="kv-value">{risk.trades_today} / {risk.max_trades_per_day}</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Ventana permitida')}</span><span className="kv-value mono">{snap.session.trade_window_start}–{snap.session.trade_window_end} ET</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Cierre de sesión')}</span><span className="kv-value mono">{snap.session.close_time} ET</span></div>
+            <div className="kv-row"><span className="kv-label">{t('Estado')}</span><span className={`kv-value ${risk.blocked_reason ? 'amber' : 'pos'}`}>{risk.blocked_reason || t('Operativo')}</span></div>
           </div>
         </Card>
-        <Card title="Controles" actions={<Icon name="config" size={14} />}>
+        <Card title={t('Controles')} actions={<Icon name="config" size={14} />}>
           <div className="vstack" style={{ gap: 8 }}>
             {risk.emergency ? (
               <>
-                <div className="banner danger" role="alert"><Icon name="shield" size={14} /><div>Emergencia activa: {risk.emergency_reason}</div></div>
-                <button type="button" className="btn success block" onClick={() => act(() => api.clearEmergency())}>Desactivar parada de emergencia</button>
+                <div className="banner danger" role="alert"><Icon name="shield" size={14} /><div>{t('Emergencia activa: {reason}', { reason: risk.emergency_reason ?? '' })}</div></div>
+                <button type="button" className="btn success block" onClick={() => act(() => api.clearEmergency())}>{t('Desactivar parada de emergencia')}</button>
               </>
             ) : (
-              <div className="banner info"><Icon name="shield" size={14} /><div>La parada de emergencia bloquea entradas, cancela órdenes y permite cerrar posiciones.</div></div>
+              <div className="banner info"><Icon name="shield" size={14} /><div>{t('La parada de emergencia bloquea entradas, cancela órdenes y permite cerrar posiciones.')}</div></div>
             )}
-            <button type="button" className="btn block" disabled={!pos} onClick={() => setConfirm('close')}><Icon name="close" size={13} /> Cerrar posición al mercado</button>
-            <button type="button" className="btn block" onClick={() => setConfirm('cancel')}><Icon name="x" size={13} /> Cancelar órdenes pendientes</button>
+            <button type="button" className="btn block" disabled={!pos} onClick={() => setConfirm('close')}><Icon name="close" size={13} /> {t('Cerrar posición al mercado')}</button>
+            <button type="button" className="btn block" onClick={() => setConfirm('cancel')}><Icon name="x" size={13} /> {t('Cancelar órdenes pendientes')}</button>
           </div>
         </Card>
       </div>
 
       <Card noBody>
-        <div className="tab-row" role="group" aria-label="Vistas de operaciones">
+        <div className="tab-row" role="group" aria-label={t('Vistas de operaciones')}>
           <button type="button" className={`tab ${tab === 'positions' ? 'active' : ''}`} aria-pressed={tab === 'positions'} onClick={() => setTab('positions')}>
-            Posiciones abiertas <span className="count">{pos ? 1 : 0}</span>
+            {t('Posiciones abiertas')} <span className="count">{pos ? 1 : 0}</span>
           </button>
           <button type="button" className={`tab ${tab === 'orders' ? 'active' : ''}`} aria-pressed={tab === 'orders'} onClick={() => setTab('orders')}>
-            Órdenes pendientes <span className="count">{orders.filter((o) => o.status === 'pending').length}</span>
+            {t('Órdenes pendientes')} <span className="count">{orders.filter((o) => o.status === 'pending').length}</span>
           </button>
           <button type="button" className={`tab ${tab === 'closed' ? 'active' : ''}`} aria-pressed={tab === 'closed'} onClick={() => setTab('closed')}>
-            Operaciones cerradas <span className="count">{closed.length}</span>
+            {t('Operaciones cerradas')} <span className="count">{closed.length}</span>
           </button>
         </div>
 
@@ -159,15 +165,15 @@ export default function TradesPage() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Fecha y hora entrada (ET)</th><th>Instrumento</th><th>Dirección</th><th>Cantidad</th><th>Entrada</th><th>Actual</th>
-                    <th>SL</th><th>TP</th><th>Riesgo</th><th>Benef. potencial</th><th>P&L no realizado</th><th>Estado</th>
+                    <th>{t('Fecha y hora entrada (ET)')}</th><th>{t('Instrumento')}</th><th>{t('Dirección')}</th><th>{t('Cantidad')}</th><th>{t('Entrada')}</th><th>{t('Actual')}</th>
+                    <th>SL</th><th>TP</th><th>{t('Riesgo')}</th><th>{t('Benef. potencial')}</th><th>{t('P&L no realizado')}</th><th>{t('Estado')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td className="mono">{dateTimeET(pos.entry_ts)}</td>
                     <td className="strong">{pos.symbol}</td>
-                    <td><Pill tone={pos.direction === 'long' ? 'success' : 'danger'} className="direction">{pos.direction === 'long' ? 'Larga' : 'Corta'}</Pill></td>
+                    <td><Pill tone={pos.direction === 'long' ? 'success' : 'danger'} className="direction">{pos.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
                     <td className="strong">{pos.qty}</td>
                     <td className="mono">{num(pos.entry_price)}</td>
                     <td className="mono">{num(pos.current_price)}</td>
@@ -176,12 +182,12 @@ export default function TradesPage() {
                     <td className="mono">${num(pos.risk_amount)}</td>
                     <td className="mono pos">${num(Math.abs(pos.target - pos.entry_price) * Number(snap.config.point_value || 2) * pos.qty)}</td>
                     <td className={pos.unrealized >= 0 ? 'pos' : 'neg'}>{moneySigned(pos.unrealized)}</td>
-                    <td><Pill tone="success" dot>Abierta</Pill></td>
+                    <td><Pill tone="success" dot>{t('Abierta')}</Pill></td>
                   </tr>
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin posiciones abiertas" text="Cuando el bot abra una operación, aparecerá aquí con su stop y objetivo." icon="trades" />
+              <Empty title={t('Sin posiciones abiertas')} text={t('Cuando el bot abra una operación, aparecerá aquí con su stop y objetivo.')} icon="trades" />
             )}
           </div>
         )}
@@ -191,25 +197,25 @@ export default function TradesPage() {
             {orders.length ? (
               <table className="table">
                 <thead>
-                  <tr><th>Fecha y hora (ET)</th><th>Rol</th><th>Tipo</th><th>Lado</th><th>Cantidad</th><th>Precio</th><th>Estado</th><th>Origen</th></tr>
+                  <tr><th>{t('Fecha y hora (ET)')}</th><th>{t('Rol')}</th><th>{t('Tipo')}</th><th>{t('Lado')}</th><th>{t('Cantidad')}</th><th>{t('Precio')}</th><th>{t('Estado')}</th><th>{t('Origen')}</th></tr>
                 </thead>
                 <tbody>
                   {orders.map((o) => (
                     <tr key={o.id}>
                       <td className="mono">{dateTimeET(o.created_ts)}</td>
-                      <td className="strong">{o.role === 'entry' ? 'Entrada' : o.role === 'stop' ? 'Stop Loss' : 'Take Profit'}</td>
-                      <td>{o.order_type === 'market' ? 'Mercado' : o.order_type === 'stop' ? 'Stop' : 'Límite'}</td>
-                      <td className={o.side === 'buy' ? 'pos' : 'neg'}>{o.side === 'buy' ? 'Compra' : 'Venta'}</td>
+                      <td className="strong">{o.role === 'entry' ? t('Entrada') : o.role === 'stop' ? 'Stop Loss' : 'Take Profit'}</td>
+                      <td>{o.order_type === 'market' ? t('Mercado') : o.order_type === 'stop' ? 'Stop' : t('Límite')}</td>
+                      <td className={o.side === 'buy' ? 'pos' : 'neg'}>{o.side === 'buy' ? t('Compra') : t('Venta')}</td>
                       <td>{o.qty}</td>
-                      <td className="mono">{o.limit_price ? num(o.limit_price) : 'Mercado'}</td>
-                      <td><Pill tone={o.status === 'pending' ? 'warn' : o.status === 'filled' ? 'success' : 'muted'}>{o.status === 'pending' ? 'Pendiente' : o.status === 'filled' ? 'Ejecutada' : 'Cancelada'}</Pill></td>
-                      <td className="muted">{o.role === 'entry' ? 'Señal ORB' : 'Bracket protector'}</td>
+                      <td className="mono">{o.limit_price ? num(o.limit_price) : t('Mercado')}</td>
+                      <td><Pill tone={o.status === 'pending' ? 'warn' : o.status === 'filled' ? 'success' : 'muted'}>{o.status === 'pending' ? t('Pendiente') : o.status === 'filled' ? t('Ejecutada') : t('Cancelada')}</Pill></td>
+                      <td className="muted">{o.role === 'entry' ? t('Señal ORB') : t('Bracket protector')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin órdenes" text="Cuando el bot envíe una orden, la verás aquí con su estado." icon="trades" />
+              <Empty title={t('Sin órdenes')} text={t('Cuando el bot envíe una orden, la verás aquí con su estado.')} icon="trades" />
             )}
           </div>
         )}
@@ -217,35 +223,35 @@ export default function TradesPage() {
         {tab === 'closed' && (
           <div className="table-wrap">
             {closedLoading ? (
-              <SkeletonRows rows={4} label="Cargando operaciones cerradas…" />
+              <SkeletonRows rows={4} label={t('Cargando operaciones cerradas…')} />
             ) : closed.length ? (
               <table className="table">
                 <thead>
-                  <tr><th>Fecha y hora (ET)</th><th>Dirección</th><th>Cantidad</th><th>Entrada</th><th>Salida</th><th>SL</th><th>TP</th><th>Resultado</th><th>R</th><th>Motivo</th><th>Duración</th></tr>
+                  <tr><th>{t('Fecha y hora (ET)')}</th><th>{t('Dirección')}</th><th>{t('Cantidad')}</th><th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th><th>{t('Motivo')}</th><th>{t('Duración')}</th></tr>
                 </thead>
                 <tbody>
-                  {closed.map((t) => (
-                    <tr key={t.id}>
+                  {closed.map((trade) => (
+                    <tr key={trade.id}>
                       <td className="mono">
-                        <div>{dateTimeET(t.exit_ts)}</div>
-                        <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>Entrada {dateTimeET(t.entry_ts)}</div>
+                        <div>{dateTimeET(trade.exit_ts)}</div>
+                        <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{t('Entrada {date}', { date: dateTimeET(trade.entry_ts) })}</div>
                       </td>
-                      <td><Pill tone={t.direction === 'long' ? 'success' : 'danger'} className="direction">{t.direction === 'long' ? 'Larga' : 'Corta'}</Pill></td>
-                      <td>{t.qty}</td>
-                      <td className="mono">{num(t.entry_price)}</td>
-                      <td className="mono">{num(t.exit_price)}</td>
-                      <td className="mono neg">{num(t.stop)}</td>
-                      <td className="mono pos">{num(t.target)}</td>
-                      <td className={`result ${t.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(t.pnl)}</td>
-                      <td className={t.r_multiple >= 0 ? 'pos' : 'neg'}>{num(t.r_multiple)}</td>
-                      <td className="muted">{exitReasonLabel(t.exit_reason)}</td>
-                      <td className="mono">{duration(t.duration_sec)}</td>
+                      <td><Pill tone={trade.direction === 'long' ? 'success' : 'danger'} className="direction">{trade.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
+                      <td>{trade.qty}</td>
+                      <td className="mono">{num(trade.entry_price)}</td>
+                      <td className="mono">{num(trade.exit_price)}</td>
+                      <td className="mono neg">{num(trade.stop)}</td>
+                      <td className="mono pos">{num(trade.target)}</td>
+                      <td className={`result ${trade.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(trade.pnl)}</td>
+                      <td className={trade.r_multiple >= 0 ? 'pos' : 'neg'}>{num(trade.r_multiple)}</td>
+                      <td className="muted">{exitReasonLabel(trade.exit_reason, lang)}</td>
+                      <td className="mono">{duration(trade.duration_sec)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : (
-              <Empty title="Sin operaciones cerradas hoy" text="Cuando el bot cierre una operación hoy, aparecerá aquí." icon="history" />
+              <Empty title={t('Sin operaciones cerradas hoy')} text={t('Cuando el bot cierre una operación hoy, aparecerá aquí.')} icon="history" />
             )}
           </div>
         )}
@@ -253,11 +259,11 @@ export default function TradesPage() {
 
       <Modal
         open={confirm !== null}
-        title={confirm === 'close' ? 'Cerrar posición al mercado' : 'Cancelar órdenes pendientes'}
+        title={confirm === 'close' ? t('Cerrar posición al mercado') : t('Cancelar órdenes pendientes')}
         onClose={() => setConfirm(null)}
         footer={
           <>
-            <button type="button" className="btn ghost" onClick={() => setConfirm(null)}>Cancelar</button>
+            <button type="button" className="btn ghost" onClick={() => setConfirm(null)}>{t('Cancelar')}</button>
             <button
               type="button"
               className="btn danger"
@@ -268,25 +274,25 @@ export default function TradesPage() {
                 if (action === 'cancel') await act(() => api.cancelOrders());
               }}
             >
-              Confirmar
+              {t('Confirmar')}
             </button>
           </>
         }
       >
         <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.5 }}>
           {confirm === 'close'
-            ? 'Se enviará una orden de mercado para cerrar la posición abierta. El P&L se registrará en el historial y en la base de datos.'
-            : 'Se cancelarán la orden de entrada pendiente y cualquier bracket sin ejecutar. La posición abierta no se modifica.'}
+            ? t('Se enviará una orden de mercado para cerrar la posición abierta. El P&L se registrará en el historial y en la base de datos.')
+            : t('Se cancelarán la orden de entrada pendiente y cualquier bracket sin ejecutar. La posición abierta no se modifica.')}
         </p>
       </Modal>
 
       <Modal
         open={emergencyOpen}
-        title="Parada de emergencia"
+        title={t('Parada de emergencia')}
         onClose={() => setEmergencyOpen(false)}
         footer={
           <>
-            <button type="button" className="btn ghost" onClick={() => setEmergencyOpen(false)}>Cancelar</button>
+            <button type="button" className="btn ghost" onClick={() => setEmergencyOpen(false)}>{t('Cancelar')}</button>
             <button
               type="button"
               className="btn danger"
@@ -295,22 +301,22 @@ export default function TradesPage() {
                 await act(() => api.emergency(reason, closeOnEmergency));
               }}
             >
-              Activar emergencia
+              {t('Activar emergencia')}
             </button>
           </>
         }
       >
         <div className="banner danger">
           <Icon name="alert" size={15} />
-          <div>Bloquea nuevas entradas, cancela órdenes pendientes y registra el motivo en la consola de eventos.</div>
+          <div>{t('Bloquea nuevas entradas, cancela órdenes pendientes y registra el motivo en la consola de eventos.')}</div>
         </div>
         <div className="field">
-          <label htmlFor={reasonId}>Motivo de la intervención</label>
-          <input id={reasonId} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe el motivo" />
+          <label htmlFor={reasonId}>{t('Motivo de la intervención')}</label>
+          <input id={reasonId} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('Describe el motivo')} />
         </div>
         <label className="hstack" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>
           <input type="checkbox" checked={closeOnEmergency} onChange={(e) => setCloseOnEmergency(e.target.checked)} />
-          Cerrar también la posición abierta
+          {t('Cerrar también la posición abierta')}
         </label>
       </Modal>
     </div>

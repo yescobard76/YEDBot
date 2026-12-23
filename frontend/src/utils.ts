@@ -1,4 +1,5 @@
 import { OHLC } from './types';
+import { Lang, translate } from './i18n';
 
 export const ET = 'America/New_York';
 
@@ -38,6 +39,13 @@ const DATE_FMT = new Intl.DateTimeFormat('es-ES', {
   year: 'numeric',
 });
 
+const DATE_FMT_EN = new Intl.DateTimeFormat('en-US', {
+  timeZone: ET,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
 const FULL_DATE_TIME_FMT = new Intl.DateTimeFormat('en-CA', {
   timeZone: ET,
   year: 'numeric',
@@ -58,6 +66,13 @@ const CLOCK_TIME_FMT = new Intl.DateTimeFormat('es-ES', {
 });
 
 const CLOCK_DATE_FMT = new Intl.DateTimeFormat('es-ES', {
+  timeZone: ET,
+  weekday: 'short',
+  day: '2-digit',
+  month: 'short',
+});
+
+const CLOCK_DATE_FMT_EN = new Intl.DateTimeFormat('en-US', {
   timeZone: ET,
   weekday: 'short',
   day: '2-digit',
@@ -90,10 +105,10 @@ export function opsLabel(count: number): string {
   return `${count} ${count === 1 ? 'op' : 'ops'}`;
 }
 
-export function contractLimitText(value: unknown): string | null {
+export function contractLimitText(value: unknown, lang: Lang = 'es'): string | null {
   const contracts = Number(value);
   if (!Number.isInteger(contracts) || contracts <= 0) return null;
-  return `${contracts} contrato${contracts === 1 ? '' : 's'} máx.`;
+  return translate(lang, contracts === 1 ? '{n} contrato máx.' : '{n} contratos máx.', { n: contracts });
 }
 
 export function timeET(ts?: number | null, withSeconds = true): string {
@@ -101,9 +116,9 @@ export function timeET(ts?: number | null, withSeconds = true): string {
   return (withSeconds ? TIME_FMT : TIME_FMT_SHORT).format(new Date(ts * 1000));
 }
 
-export function dateET(ts?: number | null): string {
+export function dateET(ts?: number | null, lang: Lang = 'es'): string {
   if (!ts) return '—';
-  return DATE_FMT.format(new Date(ts * 1000));
+  return (lang === 'en' ? DATE_FMT_EN : DATE_FMT).format(new Date(ts * 1000));
 }
 
 export function dateTimeET(ts?: number | null): string {
@@ -123,10 +138,10 @@ export function elapsed(seconds: number): string {
   return d > 0 ? `${d}d ${clock}` : clock;
 }
 
-export function clockET(now: Date): { time: string; date: string } {
+export function clockET(now: Date, lang: Lang = 'es'): { time: string; date: string } {
   return {
     time: CLOCK_TIME_FMT.format(now),
-    date: CLOCK_DATE_FMT.format(now),
+    date: (lang === 'en' ? CLOCK_DATE_FMT_EN : CLOCK_DATE_FMT).format(now),
   };
 }
 
@@ -203,7 +218,7 @@ export function drawdownSeries(points: Array<{ ts: number; equity: number }>): A
   });
 }
 
-export function levelLabel(status: string): string {
+export function levelLabel(status: string, lang: Lang = 'es'): string {
   const map: Record<string, string> = {
     pending: 'Pendiente',
     in_progress: 'En proceso',
@@ -212,10 +227,11 @@ export function levelLabel(status: string): string {
     expired: 'Expirado',
     waiting: 'En espera',
   };
-  return map[status] || status;
+  const label = map[status];
+  return label ? translate(lang, label) : status;
 }
 
-export function exitReasonLabel(reason: string): string {
+export function exitReasonLabel(reason: string, lang: Lang = 'es'): string {
   const map: Record<string, string> = {
     take_profit: 'Take Profit',
     stop_loss: 'Stop Loss',
@@ -226,5 +242,6 @@ export function exitReasonLabel(reason: string): string {
     daily_loss_limit: 'Límite de pérdida diaria',
     prop_max_loss: 'Límite de prop firm',
   };
-  return map[reason] || reason;
+  const label = map[reason];
+  return label ? translate(lang, label) : reason;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { Icon, IconName } from '../icons';
 import { money, num } from '../utils';
+import { useI18n } from '../i18n';
 
 const COLOR_VARS: Record<string, string> = {
   '#18c37e': 'var(--green)',
@@ -143,6 +144,7 @@ export function Modal({
   width?: number;
 }) {
   const titleId = useId();
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -205,7 +207,7 @@ export function Modal({
       >
         <div className="modal-head">
           <div className="modal-title" id={titleId}>{title}</div>
-          <button type="button" className="btn ghost icon" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="btn ghost icon" onClick={onClose} aria-label={t('Cerrar')}>
             <Icon name="close" size={15} />
           </button>
         </div>
@@ -251,10 +253,12 @@ export function Skeleton({
   return <span className={`skeleton ${className}`} style={{ width, height, borderRadius: radius }} aria-hidden="true" />;
 }
 
-export function SkeletonRows({ rows = 4, label = 'Cargando…' }: { rows?: number; label?: string }) {
+export function SkeletonRows({ rows = 4, label }: { rows?: number; label?: string }) {
+  const { t } = useI18n();
+  const text = label ?? t('Cargando…');
   return (
     <div className="skeleton-rows" role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{text}</span>
       {Array.from({ length: rows }).map((_, index) => (
         <div className="skeleton-row" key={index} aria-hidden="true">
           <Skeleton width={72} height={10} />
@@ -267,10 +271,12 @@ export function SkeletonRows({ rows = 4, label = 'Cargando…' }: { rows?: numbe
   );
 }
 
-export function SkeletonTable({ rows = 5, cols = 5, label = 'Cargando…' }: { rows?: number; cols?: number; label?: string }) {
+export function SkeletonTable({ rows = 5, cols = 5, label }: { rows?: number; cols?: number; label?: string }) {
+  const { t } = useI18n();
+  const text = label ?? t('Cargando…');
   return (
     <div className="skeleton-table" role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{text}</span>
       {Array.from({ length: rows }).map((_, row) => (
         <div className="skeleton-row" key={row} aria-hidden="true">
           {Array.from({ length: cols }).map((_, col) => (
@@ -282,7 +288,9 @@ export function SkeletonTable({ rows = 5, cols = 5, label = 'Cargando…' }: { r
   );
 }
 
-export function Loading({ text = 'Conectando con el motor…' }: { text?: string }) {
+export function Loading({ text }: { text?: string }) {
+  const { t } = useI18n();
+  const copy = text ?? t('Conectando con el motor…');
   return (
     <div className="loading-screen" role="status" aria-live="polite" aria-busy="true">
       <div className="loading-shell" aria-hidden="true">
@@ -307,7 +315,7 @@ export function Loading({ text = 'Conectando con el motor…' }: { text?: string
       </div>
       <div className="loading-copy">
         <span className="spinner" />
-        <span>{text}</span>
+        <span>{copy}</span>
       </div>
     </div>
   );
@@ -327,7 +335,8 @@ export function AreaChart({
   formatValue?: (v: number) => string;
 }) {
   const id = useId().replace(/:/g, '');
-  if (!points.length) return <Empty title="Sin datos todavía" text="La curva se dibuja con operaciones cerradas." />;
+  const { t } = useI18n();
+  if (!points.length) return <Empty title={t('Sin datos todavía')} text={t('La curva se dibuja con operaciones cerradas.')} />;
   const values = points.map((p) => p.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -352,7 +361,7 @@ export function AreaChart({
         preserveAspectRatio="none"
         style={{ height }}
         role="img"
-        aria-label={`Curva de ${points.length} puntos`}
+        aria-label={t('Curva de {count} puntos', { count: points.length })}
       >
         <defs>
           <linearGradient id={`grad-${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -387,10 +396,11 @@ export function BarsChart({
   format?: (v: number) => string;
   showEvery?: number;
 }) {
-  if (!items.length) return <Empty title="Sin operaciones en el periodo" />;
+  const { t } = useI18n();
+  if (!items.length) return <Empty title={t('Sin operaciones en el periodo')} />;
   const maxAbs = Math.max(...items.map((i) => Math.abs(i.value)), 1);
   return (
-    <div role="img" aria-label={`Barras de ${items.length} periodos`}>
+    <div role="img" aria-label={t('Barras de {count} periodos', { count: items.length })}>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height, borderBottom: '1px solid var(--line-soft)', paddingBottom: 2 }}>
         {items.map((item, idx) => {
           const ratio = Math.abs(item.value) / maxAbs;
@@ -435,6 +445,7 @@ export function Donut({
   centerLabel: string;
   centerSub?: string;
 }) {
+  const { t } = useI18n();
   const total = segments.reduce((a, s) => a + s.value, 0);
   const radius = 46;
   const circumference = 2 * Math.PI * radius;
@@ -446,7 +457,7 @@ export function Donut({
         height={size}
         viewBox="0 0 120 120"
         role="img"
-        aria-label={`Distribución: ${segments.map((seg) => `${seg.label} ${seg.value}`).join(', ')}`}
+        aria-label={t('Distribución: {items}', { items: segments.map((seg) => `${seg.label} ${seg.value}`).join(', ') })}
       >
         <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--line-soft)" strokeWidth="13" />
         {total > 0 &&

@@ -130,10 +130,21 @@ También está en **Configuración → Avanzado → Apariencia**.
 El cambio se guarda en el navegador y se aplica al instante en todas las pantallas,
 incluido el modo Básico. Si tu sistema pide menos movimiento, las animaciones se apagan.
 
+## Idioma
+
+En la barra superior hay un selector **ES / EN** para cambiar el idioma de la interfaz.
+También está en **Configuración → Avanzado → Apariencia** y en la pantalla de entrada.
+
+- **ES** es el idioma de siempre y viene por defecto.
+- **EN** traduce las 7 pantallas, el modo Básico, los avisos y el informe HTML.
+
+El cambio se guarda en el navegador (`yed.ui.lang`) y se aplica al instante. Los mensajes
+que envía el motor siguen llegando en español.
+
 ## Aviso legal en pantalla
 
 Todas las pantallas (modo Básico y Avanzado) muestran abajo un aviso legal corto en
-español. El enlace **Aviso legal completo** abre [docs/LEGAL.md](docs/LEGAL.md) en
+español o inglés, según el idioma elegido. El enlace **Aviso legal completo** abre [docs/LEGAL.md](docs/LEGAL.md) en
 GitHub. El texto dice que YEDBot es software, no un asesor financiero, que operar futuros
 puede hacerte perder mucho dinero y que los resultados simulados no son reales.
 

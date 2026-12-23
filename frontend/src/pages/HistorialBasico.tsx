@@ -7,18 +7,23 @@ import { Card, Metric, SkeletonRows } from '../components/ui';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import type { Trade } from '../types';
 import { moneySigned, opsLabel, pct } from '../utils';
+import { Lang, useI18n } from '../i18n';
 
 const LIMIT = 50;
-const MONTH = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'America/New_York' });
+const MONTH: Record<Lang, Intl.DateTimeFormat> = {
+  es: new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'America/New_York' }),
+  en: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'America/New_York' }),
+};
 
-function monthLabel(ts: number): string {
-  const label = MONTH.format(new Date(ts * 1000));
+function monthLabel(ts: number, lang: Lang): string {
+  const label = MONTH[lang].format(new Date(ts * 1000));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export default function HistorialBasico() {
   const { snap } = useApp();
   const { setMode } = useUIMode();
+  const { lang, t } = useI18n();
   const [items, setItems] = useState<Trade[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -71,13 +76,13 @@ export default function HistorialBasico() {
   const grupos = useMemo(() => {
     const map = new Map<string, Trade[]>();
     for (const t of items) {
-      const key = monthLabel(t.exit_ts);
+      const key = monthLabel(t.exit_ts, lang);
       const list = map.get(key);
       if (list) list.push(t);
       else map.set(key, [t]);
     }
     return Array.from(map.entries());
-  }, [items]);
+  }, [items, lang]);
 
   const stats = snap?.stats;
   const resumen = useMemo(() => {
@@ -89,50 +94,50 @@ export default function HistorialBasico() {
     <div className="basic">
       <div className="basic-head">
         <div>
-          <span className="basic-kicker">Modo básico</span>
-          <h1 className="page-title">Historial</h1>
-          <p className="page-sub">Tus operaciones cerradas, contadas en simple y agrupadas por mes.</p>
+          <span className="basic-kicker">{t('Modo básico')}</span>
+          <h1 className="page-title">{t('Historial')}</h1>
+          <p className="page-sub">{t('Tus operaciones cerradas, contadas en simple y agrupadas por mes.')}</p>
         </div>
         <button type="button" className="btn ghost sm" onClick={() => setMode('avanzado')}>
-          Ver historial detallado
+          {t('Ver historial detallado')}
         </button>
       </div>
 
       <div className="grid cols-3">
         <Card bodyClass="tight">
-          <Metric label="Operaciones cerradas" value={stats ? stats.trades : '—'} sub="Desde el inicio de la cuenta" />
+          <Metric label={t('Operaciones cerradas')} value={stats ? stats.trades : '—'} sub={t('Desde el inicio de la cuenta')} />
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="Resultado total"
+            label={t('Resultado total')}
             value={stats ? moneySigned(stats.net_profit) : '—'}
             tone={stats && stats.net_profit > 0 ? 'pos' : stats && stats.net_profit < 0 ? 'neg' : 'neutral'}
-            sub={stats ? `Después de comisiones` : undefined}
+            sub={stats ? t('Después de comisiones') : undefined}
           />
         </Card>
         <Card bodyClass="tight">
           <Metric
-            label="Aciertos"
+            label={t('Aciertos')}
             value={stats ? pct(stats.win_rate, 1) : '—'}
-            sub={stats ? `${stats.wins} ganadoras · ${stats.losses} perdedoras` : undefined}
+            sub={stats ? t('{wins} ganadoras · {losses} perdedoras', { wins: stats.wins, losses: stats.losses }) : undefined}
           />
         </Card>
       </div>
 
       <Card
-        title="Operaciones una a una"
-        actions={<span className="card-sub">{loading ? 'Cargando…' : `${items.length} de ${total}`}</span>}
+        title={t('Operaciones una a una')}
+        actions={<span className="card-sub">{loading ? t('Cargando…') : t('{shown} de {total}', { shown: items.length, total })}</span>}
         noBody
       >
         {loading ? (
-          <SkeletonRows rows={5} label="Cargando tus operaciones…" />
+          <SkeletonRows rows={5} label={t('Cargando tus operaciones…')} />
         ) : error ? (
           <div className="basic-empty">
             <Icon name="alert" size={20} />
-            <strong>No se pudo cargar el historial</strong>
-            <span>Revisa que el motor esté encendido y vuelve a intentarlo.</span>
+            <strong>{t('No se pudo cargar el historial')}</strong>
+            <span>{t('Revisa que el motor esté encendido y vuelve a intentarlo.')}</span>
             <button type="button" className="btn sm" onClick={() => cargar(0)}>
-              Reintentar
+              {t('Reintentar')}
             </button>
           </div>
         ) : grupos.length ? (
@@ -148,8 +153,8 @@ export default function HistorialBasico() {
                     </strong>
                   </header>
                   <div className="trade-list">
-                    {lista.map((t) => (
-                      <SimpleTradeRow key={t.id} trade={t} />
+                    {lista.map((trade) => (
+                      <SimpleTradeRow key={trade.id} trade={trade} />
                     ))}
                   </div>
                 </section>
@@ -159,15 +164,15 @@ export default function HistorialBasico() {
         ) : (
           <div className="basic-empty">
             <Icon name="history" size={20} />
-            <strong>Sin operaciones todavía</strong>
-            <span>El historial se llena cuando el bot cierra operaciones.</span>
+            <strong>{t('Sin operaciones todavía')}</strong>
+            <span>{t('El historial se llena cuando el bot cierra operaciones.')}</span>
           </div>
         )}
 
         {!loading && items.length < total && (
           <div className="basic-more">
             <button type="button" className="btn" disabled={more} onClick={() => cargar(items.length)}>
-              {more ? 'Cargando…' : 'Ver más operaciones'}
+              {more ? t('Cargando…') : t('Ver más operaciones')}
             </button>
           </div>
         )}
@@ -175,18 +180,19 @@ export default function HistorialBasico() {
 
       <div className="basic-summary-line">
         <span>
-          En pantalla: <strong className={resumen.neto >= 0 ? 'pos' : 'neg'}>{moneySigned(resumen.neto)}</strong> sobre {items.length} operaciones.
+          {t('En pantalla:')} <strong className={resumen.neto >= 0 ? 'pos' : 'neg'}>{moneySigned(resumen.neto)}</strong>{' '}
+          {t('sobre {count} operaciones.', { count: items.length })}
         </span>
-        <span className="muted">Los filtros, el detalle técnico y la exportación están en el modo avanzado.</span>
+        <span className="muted">{t('Los filtros, el detalle técnico y la exportación están en el modo avanzado.')}</span>
       </div>
 
       <div className="basic-cta">
         <div>
-          <strong>¿Buscas una operación concreta?</strong>
-          <span>En avanzado puedes filtrar por fecha, dirección, resultado y tipo de señal, y exportar a CSV.</span>
+          <strong>{t('¿Buscas una operación concreta?')}</strong>
+          <span>{t('En avanzado puedes filtrar por fecha, dirección, resultado y tipo de señal, y exportar a CSV.')}</span>
         </div>
         <button type="button" className="btn primary" onClick={() => setMode('avanzado')}>
-          <Icon name="stats" size={14} /> Abrir historial avanzado
+          <Icon name="stats" size={14} /> {t('Abrir historial avanzado')}
         </button>
       </div>
     </div>

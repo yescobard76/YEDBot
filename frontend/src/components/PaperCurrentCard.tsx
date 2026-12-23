@@ -2,6 +2,7 @@ import React from 'react';
 import type { Snapshot, Stats } from '../types';
 import { Card, Empty, Metric, Pill } from './ui';
 import { moneySigned, num, pct } from '../utils';
+import { useI18n } from '../i18n';
 
 /**
  * Tarjeta del paper con la configuración viva.
@@ -29,6 +30,7 @@ export function useCurrentPaper(snap: Snapshot | null) {
 }
 
 export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
+  const { t } = useI18n();
   const settings = (snap.settings || {}) as Record<string, any>;
   const strategy = settings.strategy || {};
   const risk = settings.risk || {};
@@ -37,33 +39,35 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
   const { stats, trades, configSha256 } = useCurrentPaper(snap);
 
   const entryLabel = `${strategy.entry_reference ?? '—'}/${strategy.entry_trigger ?? '—'}`;
-  const configLabel = `${num(Number(risk.max_contracts ?? 0), 0)} contratos · TP ${num(
-    Number(strategy.tp_rr ?? 0),
-    1,
-  )} · ${entryLabel} · ${execution.fill_model ?? '—'}`;
-  const hashLabel = configSha256 ? `${configSha256.slice(0, 12)}…` : 'sin hash';
+  const configLabel = t('{qty} contratos · TP {tp} · {entry} · {fill}', {
+    qty: num(Number(risk.max_contracts ?? 0), 0),
+    tp: num(Number(strategy.tp_rr ?? 0), 1),
+    entry: entryLabel,
+    fill: execution.fill_model ?? '—',
+  });
+  const hashLabel = configSha256 ? `${configSha256.slice(0, 12)}…` : t('sin hash');
 
   return (
     <Card
-      title="Paper actual"
-      sub="Operaciones cerradas del paper con la configuración viva"
+      title={t('Paper actual')}
+      sub={t('Operaciones cerradas del paper con la configuración viva')}
       actions={
         <Pill tone={running ? 'success' : 'muted'} dot>
-          {running ? 'Motor en marcha' : 'Motor parado'}
+          {running ? t('Motor en marcha') : t('Motor parado')}
         </Pill>
       }
       className="validation-card"
     >
       <div className="validation-meta">
-        <Pill tone="info">Config viva · {hashLabel}</Pill>
+        <Pill tone="info">{t('Config viva · {hash}', { hash: hashLabel })}</Pill>
         <span className="muted">{configLabel}</span>
-        <span className="muted">Fuente: operaciones del paper con la misma configuración (SHA-256). El informe forward congelado no entra aquí.</span>
+        <span className="muted">{t('Fuente: operaciones del paper con la misma configuración (SHA-256). El informe forward congelado no entra aquí.')}</span>
       </div>
 
       {trades === 0 && (
         <Empty
-          title="Sin datos con la config actual"
-          text="Aún no hay operaciones cerradas con esta configuración. Aparecerán aquí cuando el bot las cierre."
+          title={t('Sin datos con la config actual')}
+          text={t('Aún no hay operaciones cerradas con esta configuración. Aparecerán aquí cuando el bot las cierre.')}
           icon="history"
         />
       )}
@@ -71,34 +75,35 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
       {trades > 0 && (
         <div className="grid cols-4" style={{ marginBottom: 12 }}>
           <Metric
-            label="Neto de la config"
+            label={t('Neto de la config')}
             value={moneySigned(Number(stats.net_profit || 0))}
             tone={Number(stats.net_profit) > 0 ? 'pos' : Number(stats.net_profit) < 0 ? 'neg' : 'neutral'}
-            sub={`${trades} operaciones cerradas`}
+            sub={t('{count} operaciones cerradas', { count: trades })}
           />
           <Metric
             label="Profit Factor"
             value={stats.profit_factor === null ? '∞' : num(Number(stats.profit_factor))}
             tone={stats.profit_factor !== null && Number(stats.profit_factor) >= 1 ? 'pos' : 'neg'}
-            sub={`${Number(stats.wins || 0)} ganadoras`}
+            sub={t('{count} ganadoras', { count: Number(stats.wins || 0) })}
           />
-          <Metric label="Win rate" value={pct(Number(stats.win_rate || 0), 1)} sub={`${trades} operaciones`} />
+          <Metric label="Win rate" value={pct(Number(stats.win_rate || 0), 1)} sub={t('{count} operaciones', { count: trades })} />
           <Metric
-            label="Drawdown máximo"
+            label={t('Drawdown máximo')}
             value={moneySigned(-Number(stats.max_drawdown || 0))}
             tone="neg"
-            sub="Solo esta configuración"
+            sub={t('Solo esta configuración')}
           />
         </div>
       )}
 
       <div className="validation-note">
-        <strong>Solo entra la config viva:</strong> se filtran las operaciones por su SHA-256
-        (<code>{hashLabel}</code>) y por la entrada <code>{entryLabel}</code>, TP{' '}
-        <code>{num(Number(strategy.tp_rr ?? 0), 1)}</code>, máximo{' '}
-        <code>{num(Number(risk.max_contracts ?? 0), 0)}</code> contratos y riesgo{' '}
-        <code>{num(Number(risk.risk_per_trade_pct ?? 0), 1)} %</code>. Las configuraciones anteriores
-        no se suman. Si no hay operaciones, la tarjeta dice «Sin datos».
+        <strong>{t('Solo entra la config viva:')}</strong>{' '}
+        {t('se filtran las operaciones por su SHA-256')}{' '}
+        (<code>{hashLabel}</code>) {t('y por la entrada')} <code>{entryLabel}</code>, TP{' '}
+        <code>{num(Number(strategy.tp_rr ?? 0), 1)}</code>, {t('máximo')}{' '}
+        <code>{num(Number(risk.max_contracts ?? 0), 0)}</code> {t('contratos y riesgo')}{' '}
+        <code>{num(Number(risk.risk_per_trade_pct ?? 0), 1)} %</code>.{' '}
+        {t('Las configuraciones anteriores no se suman. Si no hay operaciones, la tarjeta dice «Sin datos».')}
       </div>
     </Card>
   );

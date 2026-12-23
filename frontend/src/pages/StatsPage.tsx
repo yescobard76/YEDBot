@@ -13,6 +13,7 @@ import {
   Stats,
 } from '../types';
 import { dateTimeET, drawdownSeries, elapsed, money, moneySigned, num, pct } from '../utils';
+import { TFunction, useI18n } from '../i18n';
 
 const PERIODS = [
   { value: 'all', label: 'Todo' },
@@ -31,14 +32,19 @@ const SAMPLE_TITLES: Record<string, string> = {
   insufficient: 'Muestra insuficiente',
 };
 
-function sampleOrigin(sample: PresetCatalogSample): string {
-  const kind = sample.kind === 'csv' ? 'CSV real' : 'sintético';
+function sampleOrigin(sample: PresetCatalogSample, t: TFunction): string {
+  const kind = sample.kind === 'csv' ? t('CSV real') : t('sintético');
   const file =
     sample.file_name ||
     sample.path ||
-    (sample.kind === 'csv' ? 'CSV configurado' : 'generador sintético');
-  const series = sample.series_mode === 'adjusted' ? 'serie ajustada' : 'serie raw';
-  return `${kind} · ${file} · ${series}${sample.exclude_roll_sessions ? ' · rolls excluidos' : ''}`;
+    (sample.kind === 'csv' ? t('CSV configurado') : t('generador sintético'));
+  const series = sample.series_mode === 'adjusted' ? t('serie ajustada') : t('serie raw');
+  return t('{kind} · {file} · {series}{rolls}', {
+    kind,
+    file,
+    series,
+    rolls: sample.exclude_roll_sessions ? t(' · rolls excluidos') : '',
+  });
 }
 
 function daysDetailFromTrades(result: BacktestResult): BacktestResult['days_detail'] {
@@ -76,6 +82,7 @@ function normalizeSavedBacktest(result: BacktestResult): BacktestResult {
 
 export default function StatsPage() {
   const { snap, act } = useApp();
+  const { lang, t } = useI18n();
   const [period, setPeriod] = useState('all');
   const [stats, setStats] = useState<Stats | null>(snap?.stats || null);
   const [tab, setTab] = useState<Tab>('resumen');
@@ -198,7 +205,7 @@ export default function StatsPage() {
       if (compare) setVariants(result.variants || []);
       else setBt(result);
     } catch (e: any) {
-      setError(e?.message || 'El backtest falló');
+      setError(e?.message || t('El backtest falló'));
     } finally {
       setRunning(false);
     }
@@ -219,7 +226,7 @@ export default function StatsPage() {
       setPresetComparison(result);
       setPresetResultKey(resultKey);
     } catch (e: any) {
-      setPresetError(e?.message || 'La comparación de presets falló');
+      setPresetError(e?.message || t('La comparación de presets falló'));
     } finally {
       setPresetRunning(false);
     }
@@ -233,7 +240,11 @@ export default function StatsPage() {
       for (let index = 0; index < activeWindowCandidates.length; index += 1) {
         const start = activeWindowCandidates[index];
         setPresetSearchMessage(
-          `Probando ventana ${index + 1}/${activeWindowCandidates.length}: ${start}…`,
+          t('Probando ventana {index}/{total}: {start}…', {
+            index: index + 1,
+            total: activeWindowCandidates.length,
+            start,
+          }),
         );
         const probe = await api.presets({
           days: 3,
@@ -247,14 +258,14 @@ export default function StatsPage() {
         setPresetStartDate(start);
         setPresetComparison(result);
         setPresetResultKey(`3|${start}`);
-        setPresetSearchMessage(`Ventana con actividad encontrada desde ${start}.`);
+        setPresetSearchMessage(t('Ventana con actividad encontrada desde {start}.', { start }));
         return;
       }
       setPresetSearchMessage(
-        `Sin actividad en las ${activeWindowCandidates.length} ventanas anteriores probadas.`,
+        t('Sin actividad en las {count} ventanas anteriores probadas.', { count: activeWindowCandidates.length }),
       );
     } catch (e: any) {
-      setPresetSearchMessage(e?.message || 'La búsqueda de ventana falló');
+      setPresetSearchMessage(e?.message || t('La búsqueda de ventana falló'));
     } finally {
       setPresetSearching(false);
     }
@@ -266,15 +277,17 @@ export default function StatsPage() {
   const exportReport = () =>
     act(async () => {
       const { trades, total } = await loadReportTrades({ period });
+      const periodLabel = t(PERIODS.find((p) => p.value === period)?.label ?? period);
       const html = buildReportHtml({
         stats: s,
         trades,
         snapshot: snap,
-        periodLabel: PERIODS.find((p) => p.value === period)?.label ?? period,
+        periodLabel,
         totalTrades: total,
+        lang,
       });
-      saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename());
-      return { message: 'Informe descargado' };
+      saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename(undefined, lang));
+      return { message: t('Informe descargado') };
     });
   const presetSample = presetComparison?.sample;
   const presetStale = Boolean(presetComparison && presetResultKey !== presetInputKey);
@@ -283,25 +296,26 @@ export default function StatsPage() {
         .map((key) => presetCatalog.presets.find((preset) => preset.key === key))
         .filter((preset): preset is PresetCatalogEntry => Boolean(preset))
     : [];
-  const catalogOrigin = presetCatalog ? sampleOrigin(presetCatalog.sample) : null;
+  const catalogOrigin = presetCatalog ? sampleOrigin(presetCatalog.sample, t) : null;
   const provenance = bt?.dataset?.id ? bt.dataset : variants[0]?.dataset;
   const contractText = provenance
     ? Object.entries(provenance.contracts || {})
         .flatMap(([symbol, contracts]) => (contracts || []).map((contract) => `${symbol}:${contract}`))
-        .join(' · ') || 'sin contrato declarado'
+        .join(' · ') || t('sin contrato declarado')
     : '';
   const presetDataset = presetComparison?.dataset;
   const presetRange = presetDataset?.selected_range;
+  const sampleTitle = presetSample ? SAMPLE_TITLES[presetSample.status] : undefined;
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Estadísticas y rendimiento</h1>
-          <p className="page-sub">Métricas calculadas solo con operaciones registradas por el motor.</p>
+          <h1 className="page-title">{t('Estadísticas y rendimiento')}</h1>
+          <p className="page-sub">{t('Métricas calculadas solo con operaciones registradas por el motor.')}</p>
         </div>
         <div className="page-actions">
-          <div className="segmented" role="group" aria-label="Periodo">
+          <div className="segmented" role="group" aria-label={t('Periodo')}>
             {PERIODS.map((p) => (
               <button
                 key={p.value}
@@ -310,12 +324,12 @@ export default function StatsPage() {
                 aria-pressed={period === p.value}
                 onClick={() => setPeriod(p.value)}
               >
-                {p.label}
+                {t(p.label)}
               </button>
             ))}
           </div>
           <button type="button" className="btn" onClick={exportReport}>
-            <Icon name="download" size={13} /> Exportar informe
+            <Icon name="download" size={13} /> {t('Exportar informe')}
           </button>
           <button
             type="button"
@@ -324,7 +338,7 @@ export default function StatsPage() {
               act(async () => {
                 const blob = await api.exportTrades({ period });
                 saveBlob(blob, 'trades.csv');
-                return { message: 'CSV descargado' };
+                return { message: t('CSV descargado') };
               })
             }
           >
@@ -337,34 +351,33 @@ export default function StatsPage() {
         <div className="banner info" style={{ marginBottom: 12 }}>
           <Icon name="alert" size={15} />
           <div>
-            No hay operaciones en este periodo, así que las métricas están a cero. Ejecuta el motor o un backtest para ver datos
-            reales.
+            {t('No hay operaciones en este periodo, así que las métricas están a cero. Ejecuta el motor o un backtest para ver datos reales.')}
           </div>
         </div>
       )}
 
       <div className="grid cols-6" style={{ marginBottom: 12 }}>
-        <Card bodyClass="tight"><Metric label="Win rate" value={pct(s.win_rate, 1)} sub={`${s.wins}G / ${s.losses}P`} /></Card>
-        <Card bodyClass="tight"><Metric label="Profit factor" value={s.trades === 0 ? '—' : s.profit_factor === null ? '∞' : num(s.profit_factor)} sub="Bruto G / P" /></Card>
-        <Card bodyClass="tight"><Metric label="Expectativa" value={moneySigned(s.expectancy)} tone={s.expectancy >= 0 ? 'pos' : 'neg'} sub="Por operación" /></Card>
-        <Card bodyClass="tight"><Metric label="Beneficio neto" value={moneySigned(s.net_profit)} tone={s.net_profit >= 0 ? 'pos' : 'neg'} sub={`${s.trades} operaciones`} /></Card>
-        <Card bodyClass="tight"><Metric label="Drawdown máx." value={pct(s.max_drawdown_pct, 2)} tone="neg" sub={money(-s.max_drawdown)} /></Card>
+        <Card bodyClass="tight"><Metric label="Win rate" value={pct(s.win_rate, 1)} sub={t('{wins}G / {losses}P', { wins: s.wins, losses: s.losses })} /></Card>
+        <Card bodyClass="tight"><Metric label="Profit factor" value={s.trades === 0 ? '—' : s.profit_factor === null ? '∞' : num(s.profit_factor)} sub={t('Bruto G / P')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Expectativa')} value={moneySigned(s.expectancy)} tone={s.expectancy >= 0 ? 'pos' : 'neg'} sub={t('Por operación')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Beneficio neto')} value={moneySigned(s.net_profit)} tone={s.net_profit >= 0 ? 'pos' : 'neg'} sub={t('{count} operaciones', { count: s.trades })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Drawdown máx.')} value={pct(s.max_drawdown_pct, 2)} tone="neg" sub={money(-s.max_drawdown)} /></Card>
         <Card bodyClass="tight">
-          <Metric label="Sharpe / Sortino" value={`${s.sharpe === null ? '—' : num(s.sharpe)} / ${s.sortino === null ? '—' : num(s.sortino)}`} sub="Anualizado (252)" />
+          <Metric label="Sharpe / Sortino" value={`${s.sharpe === null ? '—' : num(s.sharpe)} / ${s.sortino === null ? '—' : num(s.sortino)}`} sub={t('Anualizado (252)')} />
         </Card>
-        <Card bodyClass="tight"><Metric label="Promedio R" value={num(s.avg_r)} tone={s.avg_r >= 0 ? 'pos' : 'neg'} sub={`Total ${num(s.total_r)} R`} /></Card>
-        <Card bodyClass="tight"><Metric label="MFE medio" value={`${num(s.avg_mfe_r ?? 0)} R`} tone="pos" sub="Excursión favorable" /></Card>
-        <Card bodyClass="tight"><Metric label="MAE medio" value={`${num(s.avg_mae_r ?? 0)} R`} tone="neg" sub="Excursión adversa" /></Card>
-        <Card bodyClass="tight"><Metric label="DD abierto máx." value={money(-(s.max_open_drawdown ?? 0))} tone="neg" sub="P&amp;L no realizado" /></Card>
-        <Card bodyClass="tight"><Metric label="Ganancia media" value={moneySigned(s.avg_win)} tone="pos" sub={`Mejor ${moneySigned(s.best_trade)}`} /></Card>
-        <Card bodyClass="tight"><Metric label="Pérdida media" value={moneySigned(s.avg_loss)} tone="neg" sub={`Peor ${moneySigned(s.worst_trade)}`} /></Card>
-        <Card bodyClass="tight"><Metric label="Racha ganadora" value={s.best_win_streak} sub={`Perdedora ${s.worst_loss_streak}`} /></Card>
-        <Card bodyClass="tight"><Metric label="Comisiones" value={money(s.fees)} sub="Acumuladas" /></Card>
-        <Card bodyClass="tight"><Metric label="Duración media" value={`${Math.round(s.avg_duration_sec / 60)} min`} sub={`${s.trades} cerradas`} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Promedio R')} value={num(s.avg_r)} tone={s.avg_r >= 0 ? 'pos' : 'neg'} sub={t('Total {total} R', { total: num(s.total_r) })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('MFE medio')} value={`${num(s.avg_mfe_r ?? 0)} R`} tone="pos" sub={t('Excursión favorable')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('MAE medio')} value={`${num(s.avg_mae_r ?? 0)} R`} tone="neg" sub={t('Excursión adversa')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('DD abierto máx.')} value={money(-(s.max_open_drawdown ?? 0))} tone="neg" sub={t('P&L no realizado')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Ganancia media')} value={moneySigned(s.avg_win)} tone="pos" sub={t('Mejor {value}', { value: moneySigned(s.best_trade) })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Pérdida media')} value={moneySigned(s.avg_loss)} tone="neg" sub={t('Peor {value}', { value: moneySigned(s.worst_trade) })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Racha ganadora')} value={s.best_win_streak} sub={t('Perdedora {value}', { value: s.worst_loss_streak })} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Comisiones')} value={money(s.fees)} sub={t('Acumuladas')} /></Card>
+        <Card bodyClass="tight"><Metric label={t('Duración media')} value={`${Math.round(s.avg_duration_sec / 60)} min`} sub={t('{count} cerradas', { count: s.trades })} /></Card>
       </div>
 
       <Card noBody>
-        <div className="tab-row" role="group" aria-label="Vistas de estadísticas">
+        <div className="tab-row" role="group" aria-label={t('Vistas de estadísticas')}>
           {[
             ['resumen', 'Resumen'],
             ['rendimiento', 'Rendimiento'],
@@ -379,31 +392,31 @@ export default function StatsPage() {
               aria-pressed={tab === key}
               onClick={() => setTab(key as Tab)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
 
         {tab === 'resumen' && (
           <div className="grid cols-2" style={{ padding: 14 }}>
-            <Card title="Curva de equity" actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
-              {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={(v) => `$${num(v, 0)}`} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title="Sin curva todavía" text="Se dibuja cuando haya operaciones cerradas." />}
+            <Card title={t('Curva de equity')} actions={<span className="card-sub">{money(s.equity_curve.length ? s.equity_curve[s.equity_curve.length - 1].equity : snap.risk.equity)}</span>}>
+              {equity.length > 1 ? <><AreaChart points={equity} height={190} formatValue={(v) => `$${num(v, 0)}`} />{equityPeriod && <div className="chart-period mono">{equityPeriod}</div>}</> : <Empty title={t('Sin curva todavía')} text={t('Se dibuja cuando haya operaciones cerradas.')} />}
             </Card>
             <Card title="Drawdown" actions={<span className="card-sub neg">{pct(s.max_drawdown_pct, 2)}</span>}>
-              {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={(v) => `${num(v, 2)}%`} /> : <Empty title="Sin drawdown registrado" text="Aparece cuando la curva baja desde un máximo." />}
+              {dd.length > 1 ? <AreaChart points={dd} height={190} color="#f6465d" formatValue={(v) => `${num(v, 2)}%`} /> : <Empty title={t('Sin drawdown registrado')} text={t('Aparece cuando la curva baja desde un máximo.')} />}
             </Card>
-            <Card title="Distribución de resultados">
+            <Card title={t('Distribución de resultados')}>
               <Donut
                 segments={[
-                  { label: 'Ganadoras', value: s.wins, color: '#18c37e' },
-                  { label: 'Perdedoras', value: s.losses, color: '#f6465d' },
+                  { label: t('Ganadoras'), value: s.wins, color: '#18c37e' },
+                  { label: t('Perdedoras'), value: s.losses, color: '#f6465d' },
                   { label: 'Breakeven', value: s.breakeven, color: '#637389' },
                 ]}
                 centerLabel={pct(s.win_rate, 1)}
                 centerSub="WIN RATE"
               />
             </Card>
-            <Card title="Resultados diarios" actions={<span className="card-sub">P&L por sesión</span>}>
+            <Card title={t('Resultados diarios')} actions={<span className="card-sub">{t('P&L por sesión')}</span>}>
               <BarsChart items={s.daily.map((d) => ({ label: d.label, value: d.pnl }))} height={150} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
             </Card>
           </div>
@@ -411,24 +424,24 @@ export default function StatsPage() {
 
         {tab === 'rendimiento' && (
           <div className="grid cols-2" style={{ padding: 14 }}>
-            <Card title="Resultado diario">
+            <Card title={t('Resultado diario')}>
               <BarsChart items={s.daily.map((d) => ({ label: d.label, value: d.pnl }))} height={170} showEvery={Math.max(1, Math.ceil(s.daily.length / 8))} />
             </Card>
-            <Card title="Resultado semanal">
+            <Card title={t('Resultado semanal')}>
               <BarsChart items={weekly} height={170} showEvery={Math.max(1, Math.ceil(weekly.length / 8))} />
             </Card>
-            <Card title="Resultados por día de la semana">
+            <Card title={t('Resultados por día de la semana')}>
               <BarsChart items={s.by_weekday.map((d) => ({ label: d.label, value: d.pnl }))} height={150} />
             </Card>
-            <Card title="Tipos de señal">
+            <Card title={t('Tipos de señal')}>
               <BarsChart items={s.by_signal.map((d) => ({ label: d.label, value: d.pnl }))} height={150} />
             </Card>
-            <Card title="Rachas" className="span-2">
+            <Card title={t('Rachas')} className="span-2">
               <div className="grid cols-4">
-                <Metric label="Mejor racha ganadora" value={s.best_win_streak} tone="pos" sub="operaciones" />
-                <Metric label="Peor racha perdedora" value={s.worst_loss_streak} tone="neg" sub="operaciones" />
-                <Metric label="Ganancia media R" value={num(s.avg_win_r)} tone="pos" />
-                <Metric label="Pérdida media R" value={num(s.avg_loss_r)} tone="neg" />
+                <Metric label={t('Mejor racha ganadora')} value={s.best_win_streak} tone="pos" sub={t('operaciones')} />
+                <Metric label={t('Peor racha perdedora')} value={s.worst_loss_streak} tone="neg" sub={t('operaciones')} />
+                <Metric label={t('Ganancia media R')} value={num(s.avg_win_r)} tone="pos" />
+                <Metric label={t('Pérdida media R')} value={num(s.avg_loss_r)} tone="neg" />
               </div>
             </Card>
           </div>
@@ -436,10 +449,10 @@ export default function StatsPage() {
 
         {tab === 'direccion' && (
           <div className="grid cols-2" style={{ padding: 14 }}>
-            <Card title="Resultado por dirección">
+            <Card title={t('Resultado por dirección')}>
               {s.by_direction.length ? (
                 <table className="table">
-                  <thead><tr><th>Dirección</th><th>Operaciones</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                  <thead><tr><th>{t('Dirección')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
                   <tbody>
                     {s.by_direction.map((d) => (
                       <tr key={d.key}>
@@ -451,9 +464,9 @@ export default function StatsPage() {
                     ))}
                   </tbody>
                 </table>
-              ) : <Empty title="Sin operaciones" text="Aún no hay operaciones en este periodo." />}
+              ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
             </Card>
-            <Card title="Distribución de P&L">
+            <Card title={t('Distribución de P&L')}>
               <BarsChart items={s.by_direction.map((d) => ({ label: d.label, value: d.pnl }))} height={180} />
             </Card>
           </div>
@@ -461,13 +474,13 @@ export default function StatsPage() {
 
         {tab === 'hora' && (
           <div className="grid cols-2" style={{ padding: 14 }}>
-            <Card title="P&L por hora (ET)">
+            <Card title={t('P&L por hora (ET)')}>
               <BarsChart items={s.by_hour.map((h) => ({ label: h.label, value: h.pnl }))} height={200} />
             </Card>
-            <Card title="Detalle por hora">
+            <Card title={t('Detalle por hora')}>
               {s.by_hour.length ? (
                 <table className="table">
-                  <thead><tr><th>Hora</th><th>Operaciones</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                  <thead><tr><th>{t('Hora')}</th><th>{t('Operaciones')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
                   <tbody>
                     {s.by_hour.map((h) => (
                       <tr key={h.key}>
@@ -479,17 +492,17 @@ export default function StatsPage() {
                     ))}
                   </tbody>
                 </table>
-              ) : <Empty title="Sin operaciones" text="Aún no hay operaciones en este periodo." />}
+              ) : <Empty title={t('Sin operaciones')} text={t('Aún no hay operaciones en este periodo.')} />}
             </Card>
           </div>
         )}
 
         {tab === 'mes' && (
           <div style={{ padding: 14 }}>
-            <Card title="Resultado mensual" noBody>
+            <Card title={t('Resultado mensual')} noBody>
               {s.monthly.length ? (
                 <table className="table">
-                  <thead><tr><th>Mes</th><th>Operaciones</th><th>Ganadoras</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
+                  <thead><tr><th>{t('Mes')}</th><th>{t('Operaciones')}</th><th>{t('Ganadoras')}</th><th>Win rate</th><th className="right">P&L</th></tr></thead>
                   <tbody>
                     {s.monthly.map((m) => (
                       <tr key={m.key}>
@@ -502,7 +515,7 @@ export default function StatsPage() {
                     ))}
                   </tbody>
                 </table>
-              ) : <Empty title="Sin operaciones mensuales" text="Cuando cierres operaciones verás el resumen por mes." />}
+              ) : <Empty title={t('Sin operaciones mensuales')} text={t('Cuando cierres operaciones verás el resumen por mes.')} />}
             </Card>
           </div>
         )}
@@ -510,27 +523,27 @@ export default function StatsPage() {
 
       <Card
         title={<><Icon name="chart" size={14} /> Backtesting</>}
-        sub="Motor independiente. Los backtests sintéticos se etiquetan como tales y no representan el mercado real."
-        actions={<span className="card-sub">Datos del sistema · comisiones y slippage incluidos</span>}
+        sub={t('Motor independiente. Los backtests sintéticos se etiquetan como tales y no representan el mercado real.')}
+        actions={<span className="card-sub">{t('Datos del sistema · comisiones y slippage incluidos')}</span>}
       >
         <div className="hstack" style={{ marginBottom: 12 }}>
           <div className="field" style={{ width: 130 }}>
-            <label htmlFor={daysId}>Sesiones</label>
+            <label htmlFor={daysId}>{t('Sesiones')}</label>
             <input id={daysId} className="input" type="number" min={3} max={250} value={days} onChange={(e) => setDays(Number(e.target.value) || 20)} />
           </div>
           <button type="button" className="btn primary" disabled={running} onClick={() => runBacktest(false)}>
-            <Icon name="play" size={12} /> {running ? 'Ejecutando…' : 'Ejecutar backtest'}
+            <Icon name="play" size={12} /> {running ? t('Ejecutando…') : t('Ejecutar backtest')}
           </button>
           <button type="button" className="btn" disabled={running} onClick={() => runBacktest(true)}>
-            <Icon name="stats" size={13} /> Comparar 4 variantes
+            <Icon name="stats" size={13} /> {t('Comparar 4 variantes')}
           </button>
           <div className="field" style={{ width: 160 }}>
-            <label htmlFor={startDateId}>Muestra desde (opcional)</label>
+            <label htmlFor={startDateId}>{t('Muestra desde (opcional)')}</label>
             <input id={startDateId} className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
           {running && <span className="spinner" style={{ width: 16, height: 16 }} />}
           <span className="muted" style={{ fontSize: 10.5 }}>
-            ORB · ORB+SMT · ORB+retesteo · completa
+            {t('ORB · ORB+SMT · ORB+retesteo · completa')}
           </span>
         </div>
 
@@ -540,7 +553,7 @@ export default function StatsPage() {
           <div className="banner info" style={{ marginBottom: 12 }} data-loaded-backtest="true">
             <Icon name="history" size={14} />
             <div>
-              <strong>Último backtest guardado.</strong> {bt.label} · {dateTimeET(bt.created_ts / 1000)}
+              <strong>{t('Último backtest guardado.')}</strong> {bt.label} · {dateTimeET(bt.created_ts / 1000)}
             </div>
           </div>
         )}
@@ -549,8 +562,8 @@ export default function StatsPage() {
           <div className="banner warn" style={{ marginBottom: 12 }}>
             <Icon name="alert" size={14} />
             <div>
-              Resultado sobre <strong>datos sintéticos generados</strong> por el simulador de replay, no sobre historia real del MNQ.
-              Sirve para validar la lógica, no para estimar rentabilidad. Importa un CSV real para un backtest válido.
+              {t('Resultado sobre')} <strong>{t('datos sintéticos generados')}</strong>{' '}
+              {t('por el simulador de replay, no sobre historia real del MNQ. Sirve para validar la lógica, no para estimar rentabilidad. Importa un CSV real para un backtest válido.')}
             </div>
           </div>
         )}
@@ -560,26 +573,26 @@ export default function StatsPage() {
             <Icon name="shield" size={15} />
             <div style={{ width: '100%' }}>
               <div>
-                <strong>Procedencia del dataset</strong>{' '}
+                <strong>{t('Procedencia del dataset')}</strong>{' '}
                 <span className="mono">{provenance.id.slice(0, 12)}…</span>{' '}
                 <span className="muted">
-                  · {provenance.kind === 'csv' ? 'CSV' : 'sintético'}
+                  {t('· {kind}', { kind: provenance.kind === 'csv' ? 'CSV' : t('sintético') })}
                   {provenance.selection === 'start_date' && provenance.requested_start
-                    ? ` · desde ${provenance.requested_start}`
-                    : ` · ${provenance.sessions?.count ?? 0} sesiones`}
+                    ? t(' · desde {start}', { start: provenance.requested_start })
+                    : t(' · {count} sesiones', { count: provenance.sessions?.count ?? 0 })}
                 </span>
               </div>
               <div className="muted" style={{ marginTop: 3 }}>
                 {provenance.file_name || provenance.path || provenance.generator || '—'}
-                {' · '}{provenance.sessions?.count ?? 0}/{provenance.sessions?.available ?? 0} sesiones
+                {t(' · {count}/{available} sesiones', { count: provenance.sessions?.count ?? 0, available: provenance.sessions?.available ?? 0 })}
                 {provenance.selected_range?.first_et && provenance.selected_range?.last_et
                   ? ` · ${provenance.selected_range.first_et} → ${provenance.selected_range.last_et}`
                   : ''}
                 {' · '}{contractText}
-                {provenance.series_mode ? ` · serie ${provenance.series_mode === 'adjusted' ? 'ajustada' : 'raw'}` : ''}
-                {provenance.roll_sessions?.length ? ` · ${provenance.roll_sessions.length} roll(s)` : ''}
-                {provenance.excluded_sessions?.length ? ` · ${provenance.excluded_sessions.length} sesión(es) de roll excluida(s)` : ''}
-                {provenance.file_hash ? ` · hash ${provenance.file_hash.slice(0, 10)}…` : ''}
+                {provenance.series_mode ? t(' · serie {series}', { series: provenance.series_mode === 'adjusted' ? t('ajustada') : 'raw' }) : ''}
+                {provenance.roll_sessions?.length ? t(' · {count} roll(s)', { count: provenance.roll_sessions.length }) : ''}
+                {provenance.excluded_sessions?.length ? t(' · {count} sesión(es) de roll excluida(s)', { count: provenance.excluded_sessions.length }) : ''}
+                {provenance.file_hash ? t(' · hash {hash}…', { hash: provenance.file_hash.slice(0, 10) }) : ''}
               </div>
             </div>
           </div>
@@ -588,26 +601,26 @@ export default function StatsPage() {
         {bt && !variants.length && (
           <>
             <div className="grid cols-4" style={{ marginBottom: 12 }}>
-              <Metric label="Operaciones" value={bt.metrics.trades} sub={`${bt.metrics.days_traded} sesiones`} />
-              <Metric label="Win rate" value={pct(bt.metrics.win_rate, 1)} sub={`${bt.metrics.wins}G / ${bt.metrics.losses}P`} />
+              <Metric label={t('Operaciones')} value={bt.metrics.trades} sub={t('{count} sesiones', { count: bt.metrics.days_traded })} />
+              <Metric label="Win rate" value={pct(bt.metrics.win_rate, 1)} sub={t('{wins}G / {losses}P', { wins: bt.metrics.wins, losses: bt.metrics.losses })} />
               <Metric label="Profit factor" value={bt.metrics.profit_factor === null ? '∞' : num(bt.metrics.profit_factor)} />
-              <Metric label="Beneficio neto" value={moneySigned(bt.metrics.net_profit)} tone={bt.metrics.net_profit >= 0 ? 'pos' : 'neg'} />
-              <Metric label="Drawdown máx." value={pct(bt.metrics.max_drawdown_pct, 2)} tone="neg" />
-              <Metric label="MFE medio" value={`${num(bt.metrics.avg_mfe_r ?? 0)} R`} tone="pos" />
-              <Metric label="MAE medio" value={`${num(bt.metrics.avg_mae_r ?? 0)} R`} tone="neg" />
-              <Metric label="DD abierto" value={money(-(bt.metrics.max_open_drawdown ?? 0))} tone="neg" />
+              <Metric label={t('Beneficio neto')} value={moneySigned(bt.metrics.net_profit)} tone={bt.metrics.net_profit >= 0 ? 'pos' : 'neg'} />
+              <Metric label={t('Drawdown máx.')} value={pct(bt.metrics.max_drawdown_pct, 2)} tone="neg" />
+              <Metric label={t('MFE medio')} value={`${num(bt.metrics.avg_mfe_r ?? 0)} R`} tone="pos" />
+              <Metric label={t('MAE medio')} value={`${num(bt.metrics.avg_mae_r ?? 0)} R`} tone="neg" />
+              <Metric label={t('DD abierto')} value={money(-(bt.metrics.max_open_drawdown ?? 0))} tone="neg" />
               <Metric label="Sharpe" value={bt.metrics.sharpe === null ? '—' : num(bt.metrics.sharpe)} />
               <Metric label="Sortino" value={bt.metrics.sortino === null ? '—' : num(bt.metrics.sortino)} />
-              <Metric label="Expectativa" value={moneySigned(bt.metrics.expectancy)} tone={bt.metrics.expectancy >= 0 ? 'pos' : 'neg'} />
+              <Metric label={t('Expectativa')} value={moneySigned(bt.metrics.expectancy)} tone={bt.metrics.expectancy >= 0 ? 'pos' : 'neg'} />
             </div>
             <div className="grid cols-2">
               <div>
-                <div className="section-title">Curva de equity</div>
+                <div className="section-title">{t('Curva de equity')}</div>
                 <AreaChart points={(bt.equity || []).map((p) => ({ ts: p.ts, value: p.equity }))} height={180} formatValue={(v) => `$${num(v, 0)}`} />
                 {backtestPeriod && <div className="chart-period mono">{backtestPeriod}</div>}
               </div>
               <div>
-                <div className="section-title">Resultado por sesión</div>
+                <div className="section-title">{t('Resultado por sesión')}</div>
                 <BarsChart items={(bt.days_detail || []).map((d) => ({ label: d.date.slice(5), value: d.pnl }))} height={150} showEvery={2} />
               </div>
             </div>
@@ -618,28 +631,28 @@ export default function StatsPage() {
           <div className="banner warn" style={{ marginTop: 12, alignItems: 'flex-start' }}>
             <Icon name="alert" size={15} />
             <div style={{ width: '100%' }}>
-              <strong>Informe de velas ambiguas: {bt.diagnostics.ambiguous_bars.count}</strong>{' '}
-              <span className="muted">Se tocaron SL y TP en la misma vela; se resolvió con SL primero.</span>
+              <strong>{t('Informe de velas ambiguas: {count}', { count: bt.diagnostics.ambiguous_bars.count })}</strong>{' '}
+              <span className="muted">{t('Se tocaron SL y TP en la misma vela; se resolvió con SL primero.')}</span>
               <div className="table-wrap" style={{ marginTop: 8 }}>
                 <table className="table">
-                  <thead><tr><th>Hora ET</th><th>Dirección</th><th>Open</th><th>SL</th><th>TP</th><th>Gap SL</th><th>Resolución</th></tr></thead>
+                  <thead><tr><th>{t('Hora ET')}</th><th>{t('Dirección')}</th><th>Open</th><th>SL</th><th>TP</th><th>Gap SL</th><th>{t('Resolución')}</th></tr></thead>
                   <tbody>
                     {bt.diagnostics.ambiguous_bars.items.slice(0, 12).map((item) => (
                       <tr key={`${item.ts}-${item.trade_id || item.direction}`}>
                         <td className="mono">{dateTimeET(item.ts)}</td>
-                        <td>{item.direction === 'long' ? 'Larga' : 'Corta'}</td>
+                        <td>{item.direction === 'long' ? t('Larga') : t('Corta')}</td>
                         <td className="mono">{num(item.open)}</td>
                         <td className="mono neg">{num(item.stop)}</td>
                         <td className="mono pos">{num(item.target)}</td>
-                        <td>{item.gap_stop ? 'Sí' : 'No'}</td>
-                        <td>Stop Loss primero</td>
+                        <td>{item.gap_stop ? t('Sí') : t('No')}</td>
+                        <td>{t('Stop Loss primero')}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               {bt.diagnostics.ambiguous_bars.count > 12 && (
-                <div className="muted" style={{ marginTop: 5 }}>Mostrando las primeras 12; el JSON del backtest conserva el informe completo.</div>
+                <div className="muted" style={{ marginTop: 5 }}>{t('Mostrando las primeras 12; el JSON del backtest conserva el informe completo.')}</div>
               )}
             </div>
           </div>
@@ -649,7 +662,7 @@ export default function StatsPage() {
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Variante</th><th>Ops.</th><th>Win rate</th><th>PF</th><th>Expectativa</th><th>Neto</th><th>DD máx.</th><th>Amb.</th><th>Sharpe</th><th>Avg R</th><th>Días+</th></tr>
+                <tr><th>{t('Variante')}</th><th>Ops.</th><th>Win rate</th><th>PF</th><th>{t('Expectativa')}</th><th>{t('Neto')}</th><th>{t('DD máx.')}</th><th>Amb.</th><th>Sharpe</th><th>Avg R</th><th>{t('Días+')}</th></tr>
               </thead>
               <tbody>
                 {variants.map((v) => (
@@ -673,40 +686,40 @@ export default function StatsPage() {
         )}
 
         {!bt && !variants.length && !running && (
-          <Empty title="Sin backtest ejecutado" text="Ejecuta una simulación para comparar variantes con comisiones y slippage." icon="chart" />
+          <Empty title={t('Sin backtest ejecutado')} text={t('Ejecuta una simulación para comparar variantes con comisiones y slippage.')} icon="chart" />
         )}
       </Card>
 
       <div style={{ marginTop: 12 }}>
         <Card
-          title={<><Icon name="stats" size={14} /> Comparación de presets</>}
+          title={<><Icon name="stats" size={14} /> {t('Comparación de presets')}</>}
           sub={
             presetCatalog
-              ? `${presetCatalog.count} presets por defecto sobre el mismo dataset. Solo simulación: no altera la configuración activa.`
-              : 'Catálogo de presets del backend. Solo simulación: no altera la configuración activa.'
+              ? t('{count} presets por defecto sobre el mismo dataset. Solo simulación: no altera la configuración activa.', { count: presetCatalog.count })
+              : t('Catálogo de presets del backend. Solo simulación: no altera la configuración activa.')
           }
           actions={
             <span className="card-sub">
               {presetComparison
-                ? `${presetComparison.comparison.length} presets · ${presetComparison.sessions} sesiones`
+                ? t('{presets} presets · {sessions} sesiones', { presets: presetComparison.comparison.length, sessions: presetComparison.sessions })
                 : presetCatalog
-                  ? `${presetCatalog.count} presets por defecto`
-                  : 'Catálogo no disponible'}
+                  ? t('{count} presets por defecto', { count: presetCatalog.count })
+                  : t('Catálogo no disponible')}
             </span>
           }
         >
           <div className="banner info" style={{ marginBottom: 12 }}>
             <Icon name="shield" size={15} />
             <div>
-              <strong>La configuración activa no cambia.</strong>{' '}
+              <strong>{t('La configuración activa no cambia.')}</strong>{' '}
               {presetCatalog?.note ??
-                'No se pudo cargar el aviso del catálogo; los presets se aplican solo a esta simulación.'}
+                t('No se pudo cargar el aviso del catálogo; los presets se aplican solo a esta simulación.')}
             </div>
           </div>
 
           <div className="hstack" style={{ marginBottom: 12 }}>
             <div className="field" style={{ width: 130 }}>
-              <label htmlFor={presetDaysId}>Sesiones</label>
+              <label htmlFor={presetDaysId}>{t('Sesiones')}</label>
               <input
                 id={presetDaysId}
                 className="input"
@@ -718,7 +731,7 @@ export default function StatsPage() {
               />
             </div>
             <div className="field" style={{ width: 160 }}>
-              <label htmlFor={presetStartDateId}>Muestra desde (opcional)</label>
+              <label htmlFor={presetStartDateId}>{t('Muestra desde (opcional)')}</label>
               <input
                 id={presetStartDateId}
                 className="input"
@@ -728,7 +741,7 @@ export default function StatsPage() {
               />
             </div>
             <button type="button" className="btn primary" disabled={presetRunning} onClick={runPresetComparison}>
-              <Icon name="stats" size={13} /> {presetRunning ? 'Comparando…' : 'Comparar presets'}
+              <Icon name="stats" size={13} /> {presetRunning ? t('Comparando…') : t('Comparar presets')}
             </button>
             {presetComparison?.sample.status === 'no_trades' && activeWindowCandidates.length > 0 && (
               <button
@@ -736,27 +749,28 @@ export default function StatsPage() {
                 className="btn"
                 disabled={presetSearching || presetRunning}
                 onClick={searchActiveWindow}
-                title="Prueba ventanas anteriores de 3 sesiones solo cuando pulses este botón"
+                title={t('Prueba ventanas anteriores de 3 sesiones solo cuando pulses este botón')}
               >
                 <Icon name="search" size={13} />{' '}
-                {presetSearching ? 'Buscando ventana…' : 'Buscar ventana con actividad'}
+                {presetSearching ? t('Buscando ventana…') : t('Buscar ventana con actividad')}
               </button>
             )}
             {presetRunning && <span className="spinner" style={{ width: 16, height: 16 }} />}
             <span className="muted" style={{ fontSize: 10.5 }}>
               {presetCatalog
-                ? `Baseline + ${Math.max(presetCatalog.count - 1, 0)} ${
-                    presetCatalog.count - 1 === 1 ? 'variante' : 'variantes'
-                  }`
-                : 'Catálogo no disponible'}
+                ? t('Baseline + {count} {variant}', {
+                    count: Math.max(presetCatalog.count - 1, 0),
+                    variant: t(presetCatalog.count - 1 === 1 ? 'variante' : 'variantes'),
+                  })
+                : t('Catálogo no disponible')}
             </span>
           </div>
 
           {presetComparison?.sample.status === 'no_trades' && (
             <div className="muted" style={{ marginBottom: 8, fontSize: 10.5 }}>
               {activeWindowCandidates.length
-                ? `La búsqueda no se ejecuta sola: probará hasta ${activeWindowCandidates.length} ventana(s) anteriores de 3 sesiones al pulsar el botón.`
-                : 'No hay ventanas anteriores de 3 sesiones en este dataset para buscar.'}
+                ? t('La búsqueda no se ejecuta sola: probará hasta {count} ventana(s) anteriores de 3 sesiones al pulsar el botón.', { count: activeWindowCandidates.length })
+                : t('No hay ventanas anteriores de 3 sesiones en este dataset para buscar.')}
             </div>
           )}
 
@@ -769,8 +783,8 @@ export default function StatsPage() {
 
           {presetCatalog && (
             <div className="muted" style={{ marginBottom: 8, fontSize: 10.5, lineHeight: 1.6 }}>
-              <strong>{presetCatalog.total} presets</strong> en el catálogo ·{' '}
-              <strong>{presetCatalog.count} por defecto</strong>
+              <strong>{t('{count} presets', { count: presetCatalog.total })}</strong> {t('en el catálogo')} ·{' '}
+              <strong>{t('{count} por defecto', { count: presetCatalog.count })}</strong>
               {defaultPresets.length
                 ? `: ${defaultPresets.map((preset) => preset.label).join(' · ')}`
                 : ''}
@@ -788,8 +802,8 @@ export default function StatsPage() {
             <div className="banner warn" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
               <div>
-                <strong>Resultado obsoleto.</strong> Cambiaste la fecha o las sesiones desde esta
-                comparación. Vuelve a comparar para actualizar la tabla.
+                <strong>{t('Resultado obsoleto.')}</strong>{' '}
+                {t('Cambiaste la fecha o las sesiones desde esta comparación. Vuelve a comparar para actualizar la tabla.')}
               </div>
             </div>
           )}
@@ -802,7 +816,7 @@ export default function StatsPage() {
             >
               <Icon name={presetSample.status === 'activity' ? 'shield' : 'alert'} size={15} />
               <div>
-                <strong>{SAMPLE_TITLES[presetSample.status] ?? presetSample.status}.</strong>{' '}
+                <strong>{sampleTitle ? t(sampleTitle) : presetSample.status}.</strong>{' '}
                 {presetSample.detail}
               </div>
             </div>
@@ -812,23 +826,26 @@ export default function StatsPage() {
             <div className="banner warn" style={{ marginBottom: 12 }}>
               <Icon name="alert" size={14} />
               <div>
-                Resultado sobre <strong>datos sintéticos</strong> generados por el simulador. No representa
-                historia real del MNQ ni sirve para estimar rentabilidad.
+                {t('Resultado sobre')} <strong>{t('datos sintéticos')}</strong>{' '}
+                {t('generados por el simulador. No representa historia real del MNQ ni sirve para estimar rentabilidad.')}
               </div>
             </div>
           )}
 
           {!presetComparison && catalogOrigin && (
             <div className="muted" style={{ marginBottom: 8, fontSize: 10.5 }}>
-              <strong>Procedencia de la muestra configurada:</strong> {catalogOrigin}
+              <strong>{t('Procedencia de la muestra configurada:')}</strong> {catalogOrigin}
             </div>
           )}
 
           {presetComparison && (
             <>
               <div className="muted" style={{ marginBottom: 8, fontSize: 10.5 }}>
-                <strong>Procedencia de la muestra:</strong>{' '}
-                {presetComparison.sessions} sesiones · {presetComparison.data_source === 'csv' ? 'CSV real' : 'sintético'}
+                <strong>{t('Procedencia de la muestra:')}</strong>{' '}
+                {t('{sessions} sesiones · {kind}', {
+                  sessions: presetComparison.sessions,
+                  kind: presetComparison.data_source === 'csv' ? t('CSV real') : t('sintético'),
+                })}
                 {presetDataset?.file_name
                   ? ` · ${presetDataset.file_name}`
                   : presetDataset?.path
@@ -845,11 +862,11 @@ export default function StatsPage() {
                     <tr>
                       <th>Preset</th>
                       <th className="right">Ops.</th>
-                      <th className="right">Señales</th>
+                      <th className="right">{t('Señales')}</th>
                       <th className="right">WR</th>
                       <th className="right">PF</th>
-                      <th className="right">Expectativa</th>
-                      <th className="right">Neto</th>
+                      <th className="right">{t('Expectativa')}</th>
+                      <th className="right">{t('Neto')}</th>
                       <th className="right">DD</th>
                       <th className="right">SL</th>
                       <th className="right">ST ticks</th>
@@ -888,20 +905,19 @@ export default function StatsPage() {
               </div>
 
               <div className="muted" style={{ marginTop: 8, fontSize: 10.5, lineHeight: 1.5 }}>
-                Mismas métricas que el CLI. <strong>Caps</strong>: sesiones con al menos un rechazo por
-                stop &gt; <code>max_sl_ticks</code>; <strong>Qty0</strong>: sesiones sin contratos por sizing.
-                No son operaciones.
+                {t('Mismas métricas que el CLI.')} <strong>Caps</strong>: {t('sesiones con al menos un rechazo por stop >')}{' '}
+                <code>max_sl_ticks</code>; <strong>Qty0</strong>: {t('sesiones sin contratos por sizing. No son operaciones.')}
               </div>
             </>
           )}
 
           {!presetComparison && !presetRunning && (
             <Empty
-              title="Sin comparación de presets"
+              title={t('Sin comparación de presets')}
               text={
                 presetCatalog
-                  ? `Ejecuta la comparación para ver los ${presetCatalog.count} presets default sobre el mismo dataset, sin tocar la configuración activa.`
-                  : 'Ejecuta la comparación para ver los presets default sobre el mismo dataset, sin tocar la configuración activa.'
+                  ? t('Ejecuta la comparación para ver los {count} presets default sobre el mismo dataset, sin tocar la configuración activa.', { count: presetCatalog.count })
+                  : t('Ejecuta la comparación para ver los presets default sobre el mismo dataset, sin tocar la configuración activa.')
               }
               icon="stats"
             />

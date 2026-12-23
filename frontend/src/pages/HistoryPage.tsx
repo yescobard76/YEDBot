@@ -6,6 +6,7 @@ import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
 import { Trade, TradesResponse, WeeklyReview } from '../types';
 import { dateTimeET, duration, exitReasonLabel, money, moneySigned, num, pct } from '../utils';
+import { useI18n } from '../i18n';
 
 const PERIODS = [
   { value: 'today', label: 'Hoy' },
@@ -19,6 +20,7 @@ const SIGNALS = ['all', 'ORB', 'ORB+SMT', 'ORB+Retest', 'ORB+SMT+Retest'];
 
 export default function HistoryPage() {
   const { snap, act } = useApp();
+  const { lang, t } = useI18n();
   const [period, setPeriod] = useState('all');
   const [direction, setDirection] = useState('all');
   const [result, setResult] = useState('all');
@@ -85,7 +87,7 @@ export default function HistoryPage() {
     act(async () => {
       const blob = await api.exportTrades(filters);
       saveBlob(blob, 'trades.csv');
-      return { message: 'CSV descargado' };
+      return { message: t('CSV descargado') };
     });
 
   const exportReport = () =>
@@ -95,23 +97,25 @@ export default function HistoryPage() {
         loadReportTrades(filters),
       ]);
       const filterLabels: string[] = [];
-      if (direction !== 'all') filterLabels.push(direction === 'long' ? 'Largas' : 'Cortas');
+      if (direction !== 'all') filterLabels.push(direction === 'long' ? t('Largas') : t('Cortas'));
       if (result !== 'all') {
         filterLabels.push(
-          result === 'win' ? 'Ganadoras' : result === 'loss' ? 'Perdedoras' : 'Breakeven',
+          result === 'win' ? t('Ganadoras') : result === 'loss' ? t('Perdedoras') : 'Breakeven',
         );
       }
       if (signal !== 'all') filterLabels.push(signal);
+      const periodLabel = t(PERIODS.find((p) => p.value === period)?.label ?? period);
       const html = buildReportHtml({
         stats,
         trades,
         snapshot: snap,
-        periodLabel: PERIODS.find((p) => p.value === period)?.label ?? period,
+        periodLabel,
         filters: filterLabels,
         totalTrades: total,
+        lang,
       });
-      saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename());
-      return { message: 'Informe descargado' };
+      saveBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), reportFilename(undefined, lang));
+      return { message: t('Informe descargado') };
     });
 
   const openDetail = (trade: Trade) => {
@@ -145,7 +149,7 @@ export default function HistoryPage() {
       );
       setSaved(true);
     } catch (e: any) {
-      setSaveError(e?.message || 'No se pudo guardar el diario');
+      setSaveError(e?.message || t('No se pudo guardar el diario'));
     } finally {
       setSaving(false);
     }
@@ -160,51 +164,51 @@ export default function HistoryPage() {
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Historial de operaciones</h1>
-          <p className="page-sub">Todas las operaciones cerradas, con filtros y exportación.</p>
+          <h1 className="page-title">{t('Historial de operaciones')}</h1>
+          <p className="page-sub">{t('Todas las operaciones cerradas, con filtros y exportación.')}</p>
         </div>
         <div className="page-actions">
           <button type="button" className="btn" onClick={exportReport}>
-            <Icon name="download" size={13} /> Exportar informe
+            <Icon name="download" size={13} /> {t('Exportar informe')}
           </button>
           <button type="button" className="btn primary" onClick={exportCsv}>
-            <Icon name="download" size={13} /> Exportar CSV
+            <Icon name="download" size={13} /> {t('Exportar CSV')}
           </button>
         </div>
       </div>
 
       <Card
-        title="Resumen semanal"
-        sub={weekly ? `Semana del ${weekly.week_start} al ${weekly.week_end}` : 'Cargando resumen…'}
-        actions={weekly ? <span className="card-sub">{weekly.trades} operaciones</span> : undefined}
+        title={t('Resumen semanal')}
+        sub={weekly ? t('Semana del {start} al {end}', { start: weekly.week_start, end: weekly.week_end }) : t('Cargando resumen…')}
+        actions={weekly ? <span className="card-sub">{t('{count} operaciones', { count: weekly.trades })}</span> : undefined}
       >
         {weekly ? (
           <>
             <div className="grid cols-4">
               <Metric
-                label="Expectativa"
+                label={t('Expectativa')}
                 value={moneySigned(weekly.expectancy)}
                 tone={weekly.expectancy > 0 ? 'pos' : weekly.expectancy < 0 ? 'neg' : 'neutral'}
-                sub={`${num(weekly.expectancy_r)} R por operación`}
+                sub={t('{r} R por operación', { r: num(weekly.expectancy_r) })}
               />
               <Metric
                 label="Win rate"
                 value={pct(weekly.win_rate, 1)}
-                sub={`${weekly.wins} ganadoras · ${weekly.losses} perdedoras`}
+                sub={t('{wins} ganadoras · {losses} perdedoras', { wins: weekly.wins, losses: weekly.losses })}
               />
               <Metric
                 label="Profit factor"
                 value={weekly.trades === 0 ? '—' : weekly.profit_factor === null ? '∞' : num(weekly.profit_factor)}
-                sub={`P&L neto ${moneySigned(weekly.net_profit)}`}
+                sub={t('P&L neto {net}', { net: moneySigned(weekly.net_profit) })}
               />
               <Metric
-                label="Drawdown máx."
+                label={t('Drawdown máx.')}
                 value={pct(weekly.max_drawdown_pct, 2)}
                 tone="neg"
                 sub={money(-weekly.max_drawdown)}
               />
             </div>
-            <div className="section-title" style={{ marginTop: 12 }}>Histograma de R</div>
+            <div className="section-title" style={{ marginTop: 12 }}>{t('Histograma de R')}</div>
             <div className="r-histogram">
               {weekly.r_histogram.map((bucket) => (
                 <div key={bucket.label} className="r-histogram-row">
@@ -221,7 +225,7 @@ export default function HistoryPage() {
             </div>
           </>
         ) : (
-          <span className="muted">Sin resumen semanal disponible.</span>
+          <span className="muted">{t('Sin resumen semanal disponible.')}</span>
         )}
       </Card>
 
@@ -230,7 +234,7 @@ export default function HistoryPage() {
           <div className="chart-toolbar-left">
             <select
               className="select"
-              aria-label="Periodo"
+              aria-label={t('Periodo')}
               value={period}
               onChange={(e) => {
                 setPeriod(e.target.value);
@@ -239,12 +243,12 @@ export default function HistoryPage() {
               style={{ width: 160 }}
             >
               {PERIODS.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
+                <option key={p.value} value={p.value}>{t(p.label)}</option>
               ))}
             </select>
             <select
               className="select"
-              aria-label="Dirección"
+              aria-label={t('Dirección')}
               value={direction}
               onChange={(e) => {
                 setDirection(e.target.value);
@@ -252,13 +256,13 @@ export default function HistoryPage() {
               }}
               style={{ width: 140 }}
             >
-              <option value="all">Todas</option>
-              <option value="long">Largas</option>
-              <option value="short">Cortas</option>
+              <option value="all">{t('Todas')}</option>
+              <option value="long">{t('Largas')}</option>
+              <option value="short">{t('Cortas')}</option>
             </select>
             <select
               className="select"
-              aria-label="Resultado"
+              aria-label={t('Resultado')}
               value={result}
               onChange={(e) => {
                 setResult(e.target.value);
@@ -266,14 +270,14 @@ export default function HistoryPage() {
               }}
               style={{ width: 130 }}
             >
-              <option value="all">Todos</option>
-              <option value="win">Ganadoras</option>
-              <option value="loss">Perdedoras</option>
+              <option value="all">{t('Todos')}</option>
+              <option value="win">{t('Ganadoras')}</option>
+              <option value="loss">{t('Perdedoras')}</option>
               <option value="be">Breakeven</option>
             </select>
             <select
               className="select"
-              aria-label="Tipo de señal"
+              aria-label={t('Tipo de señal')}
               value={signal}
               onChange={(e) => {
                 setSignal(e.target.value);
@@ -281,70 +285,70 @@ export default function HistoryPage() {
               }}
               style={{ width: 180 }}
             >
-              <option value="all">Todas las señales</option>
+              <option value="all">{t('Todas las señales')}</option>
               {SIGNALS.filter((s) => s !== 'all').map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
             {hasFilters && (
               <button type="button" className="btn ghost sm" onClick={clearFilters}>
-                Limpiar filtros
+                {t('Limpiar filtros')}
               </button>
             )}
           </div>
-          <span className="card-sub">{loading ? 'Cargando…' : `${total} operaciones`}</span>
+          <span className="card-sub">{loading ? t('Cargando…') : t('{count} operaciones', { count: total })}</span>
         </div>
 
         <div className="table-wrap" aria-busy={loading}>
           {loading && !items.length ? (
-            <SkeletonTable rows={6} cols={6} label="Cargando operaciones…" />
+            <SkeletonTable rows={6} cols={6} label={t('Cargando operaciones…')} />
           ) : items.length ? (
             <table className="table">
               <thead>
                 <tr>
-                  <th>Fecha y hora (ET)</th><th>Instrumento</th><th>Dirección</th><th>Cant.</th>
-                  <th>Entrada</th><th>Salida</th><th>SL</th><th>TP</th><th>Resultado</th><th>R</th>
-                  <th>Duración</th><th>Tipo de señal</th><th>Motivo salida</th><th>Diario</th>
+                  <th>{t('Fecha y hora (ET)')}</th><th>{t('Instrumento')}</th><th>{t('Dirección')}</th><th>{t('Cant.')}</th>
+                  <th>{t('Entrada')}</th><th>{t('Salida')}</th><th>SL</th><th>TP</th><th>{t('Resultado')}</th><th>R</th>
+                  <th>{t('Duración')}</th><th>{t('Tipo de señal')}</th><th>{t('Motivo salida')}</th><th>{t('Diario')}</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((t) => (
+                {items.map((trade) => (
                   <tr
-                    key={t.id}
+                    key={trade.id}
                     className="clickable"
                     tabIndex={0}
                     aria-haspopup="dialog"
-                    onClick={() => openDetail(t)}
+                    onClick={() => openDetail(trade)}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
-                        openDetail(t);
+                        openDetail(trade);
                       }
                     }}
                   >
                     <td className="mono">
-                      <div>{dateTimeET(t.exit_ts)}</div>
-                      <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>Entrada {dateTimeET(t.entry_ts)}</div>
+                      <div>{dateTimeET(trade.exit_ts)}</div>
+                      <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{t('Entrada {date}', { date: dateTimeET(trade.entry_ts) })}</div>
                     </td>
-                    <td className="strong">{t.symbol}</td>
-                    <td><Pill tone={t.direction === 'long' ? 'success' : 'danger'} className="direction">{t.direction === 'long' ? 'Larga' : 'Corta'}</Pill></td>
-                    <td>{t.qty}</td>
-                    <td className="mono">{num(t.entry_price)}</td>
-                    <td className="mono">{num(t.exit_price)}</td>
-                    <td className="mono neg">{num(t.stop)}</td>
-                    <td className="mono pos">{num(t.target)}</td>
-                    <td className={`result ${t.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(t.pnl)}</td>
-                    <td className={t.r_multiple >= 0 ? 'pos' : 'neg'}>{num(t.r_multiple)}</td>
-                    <td className="mono">{duration(t.duration_sec)}</td>
-                    <td><span className="chip">{t.signal_type}</span></td>
-                    <td className="muted">{exitReasonLabel(t.exit_reason)}</td>
+                    <td className="strong">{trade.symbol}</td>
+                    <td><Pill tone={trade.direction === 'long' ? 'success' : 'danger'} className="direction">{trade.direction === 'long' ? t('Larga') : t('Corta')}</Pill></td>
+                    <td>{trade.qty}</td>
+                    <td className="mono">{num(trade.entry_price)}</td>
+                    <td className="mono">{num(trade.exit_price)}</td>
+                    <td className="mono neg">{num(trade.stop)}</td>
+                    <td className="mono pos">{num(trade.target)}</td>
+                    <td className={`result ${trade.pnl >= 0 ? 'pos' : 'neg'}`}>{moneySigned(trade.pnl)}</td>
+                    <td className={trade.r_multiple >= 0 ? 'pos' : 'neg'}>{num(trade.r_multiple)}</td>
+                    <td className="mono">{duration(trade.duration_sec)}</td>
+                    <td><span className="chip">{trade.signal_type}</span></td>
+                    <td className="muted">{exitReasonLabel(trade.exit_reason, lang)}</td>
                     <td>
                       <div className="hstack" style={{ gap: 4, flexWrap: 'wrap' }}>
-                        {(t.tags || []).map((tag) => (
+                        {(trade.tags || []).map((tag) => (
                           <span key={tag} className="chip">{tag}</span>
                         ))}
-                        {t.notes ? <span className="chip">Nota</span> : null}
-                        {!t.tags?.length && !t.notes ? <span className="muted">—</span> : null}
+                        {trade.notes ? <span className="chip">{t('Nota')}</span> : null}
+                        {!trade.tags?.length && !trade.notes ? <span className="muted">—</span> : null}
                       </div>
                     </td>
                   </tr>
@@ -353,33 +357,33 @@ export default function HistoryPage() {
             </table>
           ) : (
             <Empty
-              title="Sin operaciones en el periodo"
-              text="Prueba con otro periodo o quita los filtros. Las operaciones aparecen aquí cuando el bot las cierra."
+              title={t('Sin operaciones en el periodo')}
+              text={t('Prueba con otro periodo o quita los filtros. Las operaciones aparecen aquí cuando el bot las cierra.')}
               icon="history"
             />
           )}
         </div>
 
-        <nav className="pagination" aria-label="Paginación">
-          <span>Mostrando {items.length ? page * limit + 1 : 0}–{page * limit + items.length} de {total}</span>
+        <nav className="pagination" aria-label={t('Paginación')}>
+          <span>{t('Mostrando {from}–{to} de {total}', { from: items.length ? page * limit + 1 : 0, to: page * limit + items.length, total })}</span>
           <div className="hstack">
             <button type="button" className="btn sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-              <Icon name="chevronLeft" size={12} /> Anterior
+              <Icon name="chevronLeft" size={12} /> {t('Anterior')}
             </button>
-            <span>Página {page + 1} / {pages}</span>
+            <span>{t('Página {page} / {pages}', { page: page + 1, pages })}</span>
             <button type="button" className="btn sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
-              Siguiente <Icon name="chevronRight" size={12} />
+              {t('Siguiente')} <Icon name="chevronRight" size={12} />
             </button>
           </div>
         </nav>
       </Card>
 
-      <Modal open={!!detail} title="Detalle de la operación" onClose={() => setDetail(null)} width={640}>
+      <Modal open={!!detail} title={t('Detalle de la operación')} onClose={() => setDetail(null)} width={640}>
         {detail && (
           <>
             <div className="hstack" style={{ justifyContent: 'space-between' }}>
               <div>
-                <span className={`pill direction ${detail.direction === 'long' ? 'success' : 'danger'}`}>{detail.direction === 'long' ? 'Larga' : 'Corta'}</span>{' '}
+                <span className={`pill direction ${detail.direction === 'long' ? 'success' : 'danger'}`}>{detail.direction === 'long' ? t('Larga') : t('Corta')}</span>{' '}
                 <span className="chip">{detail.signal_type}</span>
               </div>
               <div className={detail.pnl >= 0 ? 'pos' : 'neg'} style={{ fontSize: 20, fontWeight: 700 }}>
@@ -388,69 +392,69 @@ export default function HistoryPage() {
             </div>
             <div className="grid cols-2">
               <div className="kv">
-                <div className="kv-row"><span className="kv-label">Instrumento</span><span className="kv-value">{detail.symbol}</span></div>
-                <div className="kv-row"><span className="kv-label">Cantidad</span><span className="kv-value">{detail.qty} contratos</span></div>
-                <div className="kv-row"><span className="kv-label">Entrada</span><span className="kv-value mono">{num(detail.entry_price)} · {dateTimeET(detail.entry_ts)}</span></div>
-                <div className="kv-row"><span className="kv-label">Salida</span><span className="kv-value mono">{num(detail.exit_price)} · {dateTimeET(detail.exit_ts)}</span></div>
-                <div className="kv-row"><span className="kv-label">Duración</span><span className="kv-value mono">{duration(detail.duration_sec)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Instrumento')}</span><span className="kv-value">{detail.symbol}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Cantidad')}</span><span className="kv-value">{t('{qty} contratos', { qty: detail.qty })}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Entrada')}</span><span className="kv-value mono">{num(detail.entry_price)} · {dateTimeET(detail.entry_ts)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Salida')}</span><span className="kv-value mono">{num(detail.exit_price)} · {dateTimeET(detail.exit_ts)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Duración')}</span><span className="kv-value mono">{duration(detail.duration_sec)}</span></div>
               </div>
               <div className="kv">
                 <div className="kv-row"><span className="kv-label">Stop Loss</span><span className="kv-value mono neg">{num(detail.stop)}</span></div>
                 <div className="kv-row"><span className="kv-label">Take Profit</span><span className="kv-value mono pos">{num(detail.target)}</span></div>
-                <div className="kv-row"><span className="kv-label">Bruto / comisiones</span><span className="kv-value mono">{moneySigned(detail.gross_pnl)} / -${num(detail.fees)}</span></div>
-                <div className="kv-row"><span className="kv-label">Riesgo</span><span className="kv-value mono">${num(detail.risk_amount)}</span></div>
-                <div className="kv-row"><span className="kv-label">R-múltiplo</span><span className={`kv-value mono ${detail.r_multiple >= 0 ? 'pos' : 'neg'}`}>{num(detail.r_multiple)} R</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Bruto / comisiones')}</span><span className="kv-value mono">{moneySigned(detail.gross_pnl)} / -${num(detail.fees)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Riesgo')}</span><span className="kv-value mono">${num(detail.risk_amount)}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('R-múltiplo')}</span><span className={`kv-value mono ${detail.r_multiple >= 0 ? 'pos' : 'neg'}`}>{num(detail.r_multiple)} R</span></div>
                 <div className="kv-row"><span className="kv-label">MFE / MAE</span><span className="kv-value mono">{num(detail.mfe_r ?? 0)} R / {num(detail.mae_r ?? 0)} R</span></div>
-                <div className="kv-row"><span className="kv-label">Drawdown abierto</span><span className="kv-value mono neg">{money(-(detail.open_drawdown ?? 0))}</span></div>
-                <div className="kv-row"><span className="kv-label">Modo</span><span className="kv-value">{detail.mode === 'paper' ? 'Paper' : detail.mode}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Drawdown abierto')}</span><span className="kv-value mono neg">{money(-(detail.open_drawdown ?? 0))}</span></div>
+                <div className="kv-row"><span className="kv-label">{t('Modo')}</span><span className="kv-value">{detail.mode === 'paper' ? 'Paper' : detail.mode}</span></div>
               </div>
             </div>
             <div>
-              <div className="section-title">Motivo de entrada</div>
+              <div className="section-title">{t('Motivo de entrada')}</div>
               <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)', lineHeight: 1.5 }}>{detail.entry_reason}</p>
             </div>
             <div>
-              <div className="section-title">Motivo de salida</div>
-              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)' }}>{exitReasonLabel(detail.exit_reason)} ({detail.exit_reason})</p>
+              <div className="section-title">{t('Motivo de salida')}</div>
+              <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-2)' }}>{exitReasonLabel(detail.exit_reason, lang)} ({detail.exit_reason})</p>
             </div>
             <div>
-              <div className="section-title">Diario</div>
+              <div className="section-title">{t('Diario')}</div>
               <div className="vstack" style={{ gap: 8 }}>
                 <div className="field">
-                  <label htmlFor="journal-notes">Notas</label>
+                  <label htmlFor="journal-notes">{t('Notas')}</label>
                   <textarea
                     id="journal-notes"
                     className="input"
                     rows={3}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Qué pasó y qué harías distinto"
+                    placeholder={t('Qué pasó y qué harías distinto')}
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="journal-tags">Etiquetas</label>
+                  <label htmlFor="journal-tags">{t('Etiquetas')}</label>
                   <input
                     id="journal-tags"
                     className="input"
                     value={tagsText}
                     onChange={(e) => setTagsText(e.target.value)}
-                    placeholder="error, noticia, salida temprana"
+                    placeholder={t('error, noticia, salida temprana')}
                   />
-                  <span className="hint">Separa las etiquetas con comas.</span>
+                  <span className="hint">{t('Separa las etiquetas con comas.')}</span>
                 </div>
                 <div className="field">
-                  <label htmlFor="journal-screenshot">Captura (ruta o URL)</label>
+                  <label htmlFor="journal-screenshot">{t('Captura (ruta o URL)')}</label>
                   <input
                     id="journal-screenshot"
                     className="input"
                     value={screenshot}
                     onChange={(e) => setScreenshot(e.target.value)}
-                    placeholder="https://... o capturas/operacion.png"
+                    placeholder={t('https://... o capturas/operacion.png')}
                   />
                 </div>
                 {detail.screenshot && (
                   <div className="card-sub">
-                    Captura actual:{' '}
+                    {t('Captura actual:')}{' '}
                     {/^https?:\/\//i.test(detail.screenshot) || detail.screenshot.startsWith('/') ? (
                       <a href={detail.screenshot} target="_blank" rel="noreferrer">{detail.screenshot}</a>
                     ) : (
@@ -460,14 +464,14 @@ export default function HistoryPage() {
                 )}
                 {saveError && <div className="banner danger">{saveError}</div>}
                 <div className="hstack" style={{ justifyContent: 'space-between' }}>
-                  <span className="card-sub">{saved ? 'Diario guardado.' : ''}</span>
+                  <span className="card-sub">{saved ? t('Diario guardado.') : ''}</span>
                   <button className="btn primary" disabled={saving} onClick={saveJournal}>
-                    {saving ? 'Guardando…' : 'Guardar diario'}
+                    {saving ? t('Guardando…') : t('Guardar diario')}
                   </button>
                 </div>
               </div>
             </div>
-            <div className="card-sub">ID {detail.id} · señal {String((detail.meta as any)?.signal_id || '—')}</div>
+            <div className="card-sub">{t('ID {id} · señal {signal}', { id: detail.id, signal: String((detail.meta as any)?.signal_id || '—') })}</div>
           </>
         )}
       </Modal>

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { useI18n } from './i18n';
 
 export type UIMode = 'basico' | 'avanzado';
 
@@ -46,29 +47,30 @@ export function useUIMode() {
 
 export function ModeSwitch({ vertical = false }: { vertical?: boolean }) {
   const { mode, setMode } = useUIMode();
+  const { t } = useI18n();
   return (
     <div
       className={`mode-switch ${vertical ? 'vertical' : ''}`}
       role="group"
-      aria-label="Nivel de detalle de la interfaz"
+      aria-label={t('Nivel de detalle de la interfaz')}
     >
       <button
         type="button"
         className={mode === 'basico' ? 'active' : ''}
         aria-pressed={mode === 'basico'}
-        title="Solo lo esencial: estado, dinero y operaciones"
+        title={t('Solo lo esencial: estado, dinero y operaciones')}
         onClick={() => setMode('basico')}
       >
-        Básico
+        {t('Básico')}
       </button>
       <button
         type="button"
         className={mode === 'avanzado' ? 'active' : ''}
         aria-pressed={mode === 'avanzado'}
-        title="Gráfico, fases de la estrategia, estadísticas y configuración"
+        title={t('Gráfico, fases de la estrategia, estadísticas y configuración')}
         onClick={() => setMode('avanzado')}
       >
-        Avanzado
+        {t('Avanzado')}
       </button>
     </div>
   );

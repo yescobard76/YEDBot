@@ -12,6 +12,7 @@ import {
 import { Marker, OHLC, OpeningRange, Position } from '../types';
 import { chartPalette, useTheme } from '../theme';
 import { aggregate, atr, dateTimeET, vwap } from '../utils';
+import { useI18n } from '../i18n';
 
 interface Props {
   bars: OHLC[];
@@ -61,6 +62,7 @@ export default function CandleChart({
   height = 420,
 }: Props) {
   const { resolved } = useTheme();
+  const { t } = useI18n();
   const palette = chartPalette(resolved);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -300,7 +302,7 @@ export default function CandleChart({
       addLine(openingRange.mid, palette.mid, '50%');
     }
     if (position) {
-      addLine(position.entry_price, palette.entry, 'ENT', LineStyle.Solid);
+      addLine(position.entry_price, palette.entry, t('ENT'), LineStyle.Solid);
       addLine(position.stop, palette.stop, 'SL');
       addLine(position.target, palette.target, 'TP');
     }
@@ -323,13 +325,16 @@ export default function CandleChart({
     }
     try {
       candle.setMarkers(
-        unique.map((m) => ({
-          time: m.ts as UTCTimestamp,
-          position: m.direction === 'short' || m.direction === 'bearish' ? ('aboveBar' as const) : ('belowBar' as const),
-          color: colorFor(m),
-          shape: m.type === 'smt' ? ('circle' as const) : m.type === 'trade_exit' ? ('square' as const) : ('arrowUp' as const),
-          text: SHORT_LABEL[m.type] || m.label.slice(0, 14),
-        })),
+        unique.map((m) => {
+          const short = SHORT_LABEL[m.type];
+          return {
+            time: m.ts as UTCTimestamp,
+            position: m.direction === 'short' || m.direction === 'bearish' ? ('aboveBar' as const) : ('belowBar' as const),
+            color: colorFor(m),
+            shape: m.type === 'smt' ? ('circle' as const) : m.type === 'trade_exit' ? ('square' as const) : ('arrowUp' as const),
+            text: short ? t(short) : m.label.slice(0, 14),
+          };
+        }),
       );
     } catch {
       candle.setMarkers([]);
@@ -359,7 +364,7 @@ export default function CandleChart({
       drawRef.current();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved]);
+  }, [bars, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t]);
 
   const draw = () => {
     const canvas = canvasRef.current;
@@ -402,7 +407,7 @@ export default function CandleChart({
         ctx.setLineDash([]);
         ctx.fillStyle = palette.orLabel;
         ctx.font = '600 9px Inter, sans-serif';
-        ctx.fillText('OPENING RANGE', left + 7, yH + 13);
+        ctx.fillText(t('OPENING RANGE'), left + 7, yH + 13);
       }
     }
 
@@ -425,7 +430,7 @@ export default function CandleChart({
         ctx.setLineDash([]);
         ctx.fillStyle = palette.retestLabel;
         ctx.font = '600 9px Inter, sans-serif';
-        ctx.fillText('ZONA DE RETESTEO', Math.min(x1, x2) + 7, y - 7);
+        ctx.fillText(t('ZONA DE RETESTEO'), Math.min(x1, x2) + 7, y - 7);
       }
     }
 
@@ -457,7 +462,7 @@ export default function CandleChart({
   drawRef.current = draw;
 
   return (
-    <div className="chart-shell" ref={wrapRef} style={{ height }} role="group" aria-label="Gráfico de velas MNQ">
+    <div className="chart-shell" ref={wrapRef} style={{ height }} role="group" aria-label={t('Gráfico de velas MNQ')}>
       <div ref={chartContainerRef} style={{ position: 'absolute', inset: 0 }} />
       <canvas ref={canvasRef} className="chart-overlay" style={{ width: '100%', height: '100%' }} />
       <div
@@ -465,22 +470,22 @@ export default function CandleChart({
         className="chart-price-handle"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Ancho de la columna de precios"
-        title="Arrastra para expandir o contraer la columna de precios · doble clic para restablecer"
+        aria-label={t('Ancho de la columna de precios')}
+        title={t('Arrastra para expandir o contraer la columna de precios · doble clic para restablecer')}
         onPointerDown={startPriceResize}
         onDoubleClick={resetPriceWidth}
       />
       {bars.length > 0 && (
-        <div className="chart-time-stamp" title="Fecha y hora de la última vela mostrada">
-          <span>Última vela</span>
+        <div className="chart-time-stamp" title={t('Fecha y hora de la última vela mostrada')}>
+          <span>{t('Última vela')}</span>
           <strong>{dateTimeET(bars[bars.length - 1].t)}</strong>
         </div>
       )}
       {!bars.length && (
         <div className="chart-empty" style={{ position: 'absolute', inset: 0 }}>
-          Esperando velas de la sesión…
+          {t('Esperando velas de la sesión…')}
           <br />
-          <span style={{ fontSize: 10 }}>El motor entrega datos por WebSocket en tiempo real.</span>
+          <span style={{ fontSize: 10 }}>{t('El motor entrega datos por WebSocket en tiempo real.')}</span>
         </div>
       )}
     </div>

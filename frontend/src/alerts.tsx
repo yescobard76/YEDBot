@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, IconName } from './icons';
 import { useApp } from './store';
+import { TFunction, useI18n } from './i18n';
 import {
   AlertDetector,
   AlertKind,
@@ -40,6 +41,7 @@ const URGENT_DISMISS_MS = 12000;
 
 export function AlertsProvider({ children }: { children: React.ReactNode }) {
   const { snap, events } = useApp();
+  const { lang } = useI18n();
   const [enabled, setEnabledState] = useState<boolean>(() => readAlertsEnabled());
   const [permission, setPermission] = useState<AlertPermission>(() => notificationPermission());
   const [alerts, setAlerts] = useState<TradeAlert[]>([]);
@@ -64,7 +66,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!detectorRef.current) detectorRef.current = createAlertDetector();
-    const fresh = detectorRef.current.update({ events: events ?? [], snap });
+    const fresh = detectorRef.current.update({ events: events ?? [], snap, lang });
     if (!fresh.length || !enabled) return;
 
     setAlerts((prev) => {
@@ -83,7 +85,7 @@ export function AlertsProvider({ children }: { children: React.ReactNode }) {
       const timer = window.setTimeout(() => dismissAlert(alert.id), ms);
       timersRef.current.set(alert.id, timer);
     }
-  }, [events, snap, enabled, clearTimer, dismissAlert]);
+  }, [events, snap, enabled, clearTimer, dismissAlert, lang]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -123,30 +125,31 @@ export function useAlerts() {
   return useContext(AlertsContext);
 }
 
-function toggleTitle(enabled: boolean, permission: AlertPermission): string {
-  if (!enabled) return 'Activar alertas de operaciones (aviso en pantalla, notificación y sonido)';
+function toggleTitle(enabled: boolean, permission: AlertPermission, t: TFunction): string {
+  if (!enabled) return t('Activar alertas de operaciones (aviso en pantalla, notificación y sonido)');
   if (permission === 'denied') {
-    return 'Alertas activadas · el navegador bloqueó las notificaciones; verás avisos en pantalla y oirás un sonido';
+    return t('Alertas activadas · el navegador bloqueó las notificaciones; verás avisos en pantalla y oirás un sonido');
   }
   if (permission === 'granted') {
-    return 'Alertas activadas · aviso en pantalla, notificación del navegador y sonido';
+    return t('Alertas activadas · aviso en pantalla, notificación del navegador y sonido');
   }
-  return 'Alertas activadas · aviso en pantalla y sonido';
+  return t('Alertas activadas · aviso en pantalla y sonido');
 }
 
 export function AlertsToggle() {
   const { enabled, setEnabled, permission } = useAlerts();
+  const { t } = useI18n();
   return (
     <button
       type="button"
       className={`alerts-toggle ${enabled ? 'on' : ''}`}
-      aria-label="Alertas"
+      aria-label={t('Alertas')}
       aria-pressed={enabled}
-      title={toggleTitle(enabled, permission)}
+      title={toggleTitle(enabled, permission, t)}
       onClick={() => setEnabled(!enabled)}
     >
       <Icon name="bell" size={13} />
-      <span className="alerts-toggle-label">Alertas</span>
+      <span className="alerts-toggle-label">{t('Alertas')}</span>
     </button>
   );
 }
@@ -162,11 +165,12 @@ const ALERT_ICON: Record<AlertKind, IconName> = {
 
 export function AlertToasts() {
   const { alerts, dismissAlert } = useAlerts();
+  const { t } = useI18n();
   return (
     <div
       className="alert-stack"
       role="region"
-      aria-label="Alertas de operaciones"
+      aria-label={t('Alertas de operaciones')}
       aria-live="polite"
       aria-atomic="false"
     >
@@ -186,7 +190,7 @@ export function AlertToasts() {
           <button
             type="button"
             className="btn ghost icon alert-toast-close"
-            aria-label={`Cerrar alerta: ${alert.title}`}
+            aria-label={t('Cerrar alerta: {title}', { title: alert.title })}
             onClick={() => dismissAlert(alert.id)}
           >
             <Icon name="close" size={12} />

@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { NotifyConfigInput, NotifyStatus, NotifyTestResult } from '../api';
 import { Icon } from '../icons';
 import { Card, Pill } from './ui';
+import { useI18n } from '../i18n';
 
 type Provider = 'off' | 'telegram' | 'ntfy';
 
@@ -33,6 +34,7 @@ function providerLabel(provider: Provider): string {
 }
 
 export default function NotifyCard() {
+  const { t } = useI18n();
   const providerId = useId();
   const tokenId = useId();
   const chatId = useId();
@@ -63,7 +65,7 @@ export default function NotifyCard() {
       .notifyStatus()
       .then(applyStatus)
       .catch((e: any) =>
-        setLoadError(e?.message || 'No se pudo cargar el estado de las notificaciones'),
+        setLoadError(e?.message || t('No se pudo cargar el estado de las notificaciones')),
       );
   };
 
@@ -85,9 +87,9 @@ export default function NotifyCard() {
     try {
       const res = await api.saveNotifyConfig(payload());
       applyStatus(res.status);
-      setFeedback({ ok: true, text: res.message || 'Notificaciones guardadas.' });
+      setFeedback({ ok: true, text: res.message || t('Notificaciones guardadas.') });
     } catch (e: any) {
-      setFeedback({ ok: false, text: e?.message || 'No se pudieron guardar las notificaciones.' });
+      setFeedback({ ok: false, text: e?.message || t('No se pudieron guardar las notificaciones.') });
     } finally {
       setBusy(null);
     }
@@ -95,7 +97,7 @@ export default function NotifyCard() {
 
   const test = async () => {
     if (provider === 'off') {
-      setFeedback({ ok: false, text: 'Elige Telegram o ntfy para probar.' });
+      setFeedback({ ok: false, text: t('Elige Telegram o ntfy para probar.') });
       return;
     }
     setBusy('test');
@@ -105,15 +107,15 @@ export default function NotifyCard() {
       applyStatus(saved.status);
       const res: NotifyTestResult = await api.testNotify();
       if (res.ok) {
-        setFeedback({ ok: true, text: res.message || 'Mensaje de prueba enviado.' });
+        setFeedback({ ok: true, text: res.message || t('Mensaje de prueba enviado.') });
       } else {
         setFeedback({
           ok: false,
-          text: res.error || res.message || 'No se pudo enviar el mensaje de prueba.',
+          text: res.error || res.message || t('No se pudo enviar el mensaje de prueba.'),
         });
       }
     } catch (e: any) {
-      setFeedback({ ok: false, text: e?.message || 'No se pudo enviar el mensaje de prueba.' });
+      setFeedback({ ok: false, text: e?.message || t('No se pudo enviar el mensaje de prueba.') });
     } finally {
       setBusy(null);
     }
@@ -122,8 +124,8 @@ export default function NotifyCard() {
   if (!status) {
     return (
       <Card
-        title="Notificaciones"
-        sub="Avisos de entradas, salidas y errores por Telegram o ntfy."
+        title={t('Notificaciones')}
+        sub={t('Avisos de entradas, salidas y errores por Telegram o ntfy.')}
         className="notify-card"
       >
         {loadError ? (
@@ -133,14 +135,14 @@ export default function NotifyCard() {
               {loadError}
               <div style={{ marginTop: 8 }}>
                 <button type="button" className="btn sm" onClick={load}>
-                  Reintentar
+                  {t('Reintentar')}
                 </button>
               </div>
             </div>
           </div>
         ) : (
           <p className="muted" role="status">
-            Cargando notificaciones…
+            {t('Cargando notificaciones…')}
           </p>
         )}
       </Card>
@@ -151,26 +153,29 @@ export default function NotifyCard() {
   const incomplete = !active && status.provider !== 'off';
   const name = providerLabel(status.provider);
   const statusLine = active
-    ? `Activas por ${name} · ${status.source === 'env' ? 'desde variables de entorno' : 'guardadas en la app'}.`
+    ? t('Activas por {provider} · {source}.', {
+        provider: name,
+        source: status.source === 'env' ? t('desde variables de entorno') : t('guardadas en la app'),
+      })
     : incomplete
-      ? `Faltan datos para activar ${name}.`
-      : 'Las notificaciones están apagadas.';
+      ? t('Faltan datos para activar {provider}.', { provider: name })
+      : t('Las notificaciones están apagadas.');
   const pill = active ? (
     <Pill tone="success" dot>
-      Activas
+      {t('Activas')}
     </Pill>
   ) : incomplete ? (
     <Pill tone="warn" dot>
-      Faltan datos
+      {t('Faltan datos')}
     </Pill>
   ) : (
-    <Pill tone="muted">Apagadas</Pill>
+    <Pill tone="muted">{t('Apagadas')}</Pill>
   );
 
   return (
     <Card
-      title="Notificaciones"
-      sub="Avisos de entradas, salidas y errores por Telegram o ntfy."
+      title={t('Notificaciones')}
+      sub={t('Avisos de entradas, salidas y errores por Telegram o ntfy.')}
       actions={pill}
       className="notify-card"
     >
@@ -179,7 +184,7 @@ export default function NotifyCard() {
       </p>
 
       <div className="form-grid cols-3">
-        <Field id={providerId} label="Proveedor" hint="Elige por dónde quieres recibir los avisos.">
+        <Field id={providerId} label={t('Proveedor')} hint={t('Elige por dónde quieres recibir los avisos.')}>
           <select
             id={providerId}
             className="select"
@@ -189,7 +194,7 @@ export default function NotifyCard() {
               setFeedback(null);
             }}
           >
-            <option value="off">Apagado</option>
+            <option value="off">{t('Apagado')}</option>
             <option value="telegram">Telegram</option>
             <option value="ntfy">ntfy</option>
           </select>
@@ -199,8 +204,8 @@ export default function NotifyCard() {
           <>
             <Field
               id={tokenId}
-              label="Token del bot"
-              hint="Te lo da @BotFather. Si lo dejas vacío, se conserva el actual."
+              label={t('Token del bot')}
+              hint={t('Te lo da @BotFather. Si lo dejas vacío, se conserva el actual.')}
             >
               <input
                 id={tokenId}
@@ -212,7 +217,7 @@ export default function NotifyCard() {
                 onChange={(e) => setToken(e.target.value)}
               />
             </Field>
-            <Field id={chatId} label="Chat ID" hint="Tu id de chat o grupo. Ejemplo: 123456789.">
+            <Field id={chatId} label="Chat ID" hint={t('Tu id de chat o grupo. Ejemplo: 123456789.')}>
               <input
                 id={chatId}
                 className="input"
@@ -226,19 +231,19 @@ export default function NotifyCard() {
 
         {provider === 'ntfy' && (
           <>
-            <Field id={urlId} label="URL del tema" hint="Por ejemplo: https://ntfy.sh/mi-tema">
+            <Field id={urlId} label={t('URL del tema')} hint={t('Por ejemplo: https://ntfy.sh/mi-tema')}>
               <input
                 id={urlId}
                 className="input"
                 value={url}
-                placeholder="https://ntfy.sh/mi-tema"
+                placeholder={t('https://ntfy.sh/mi-tema')}
                 onChange={(e) => setUrl(e.target.value)}
               />
             </Field>
             <Field
               id={ntfyTokenId}
-              label="Token (opcional)"
-              hint="Solo si tu tema es privado. Si lo dejas vacío, se conserva el actual."
+              label={t('Token (opcional)')}
+              hint={t('Solo si tu tema es privado. Si lo dejas vacío, se conserva el actual.')}
             >
               <input
                 id={ntfyTokenId}
@@ -255,12 +260,12 @@ export default function NotifyCard() {
       </div>
 
       {provider === 'off' && (
-        <p className="notify-off">No se enviarán avisos externos. El bot sigue funcionando igual.</p>
+        <p className="notify-off">{t('No se enviarán avisos externos. El bot sigue funcionando igual.')}</p>
       )}
 
       <div className="hstack" style={{ marginTop: 12 }}>
         <button type="button" className="btn primary" onClick={save} disabled={busy !== null}>
-          <Icon name="check" size={13} /> {busy === 'save' ? 'Guardando…' : 'Guardar notificaciones'}
+          <Icon name="check" size={13} /> {busy === 'save' ? t('Guardando…') : t('Guardar notificaciones')}
         </button>
         <button
           type="button"
@@ -268,10 +273,10 @@ export default function NotifyCard() {
           onClick={test}
           disabled={busy !== null || provider === 'off'}
         >
-          <Icon name="play" size={13} /> {busy === 'test' ? 'Enviando…' : 'Probar'}
+          <Icon name="play" size={13} /> {busy === 'test' ? t('Enviando…') : t('Probar')}
         </button>
         <span className="muted" style={{ fontSize: 10.5 }}>
-          Los avisos salen al abrir o cerrar una operación, al detener el motor o si hay un error.
+          {t('Los avisos salen al abrir o cerrar una operación, al detener el motor o si hay un error.')}
         </span>
       </div>
 
@@ -287,7 +292,7 @@ export default function NotifyCard() {
       )}
 
       <p className="notify-secret-note">
-        El token se guarda solo en este equipo y no se muestra en pantalla.
+        {t('El token se guarda solo en este equipo y no se muestra en pantalla.')}
       </p>
     </Card>
   );

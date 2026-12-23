@@ -3,6 +3,7 @@ import { Icon } from '../icons';
 import { navigateTo } from '../navigation';
 import type { Snapshot } from '../types';
 import { Card } from './ui';
+import { useI18n } from '../i18n';
 import styles from './FirstStepsCard.module.css';
 
 export const FIRST_STEPS_STORAGE_KEY = 'yed.firstSteps.hidden';
@@ -45,6 +46,7 @@ export default function FirstStepsCard({
   snap: Snapshot;
   onGoToBot?: () => void;
 }) {
+  const { t } = useI18n();
   const [hidden, setHidden] = useState(readHidden);
   if (hidden) return null;
 
@@ -52,25 +54,25 @@ export default function FirstStepsCard({
   const steps: Step[] = [
     {
       key: 'datos',
-      title: 'Elige tus datos',
-      hint: 'Usa un CSV histórico o datos en vivo. El simulado es solo una demo.',
-      action: 'Elegir datos',
+      title: t('Elige tus datos'),
+      hint: t('Usa un CSV histórico o datos en vivo. El simulado es solo una demo.'),
+      action: t('Elegir datos'),
       done: done.datos,
       onAction: () => navigateTo({ page: 'configuracion', mode: 'avanzado', section: 'avanzado' }),
     },
     {
       key: 'bot',
-      title: 'Pon el bot a andar',
-      hint: 'Pulsa «Empezar» y el bot buscará operaciones por ti.',
-      action: 'Ir al bot',
+      title: t('Pon el bot a andar'),
+      hint: t('Pulsa «Empezar» y el bot buscará operaciones por ti.'),
+      action: t('Ir al bot'),
       done: done.bot,
       onAction: () => (onGoToBot ? onGoToBot() : navigateTo({ page: 'inicio' })),
     },
     {
       key: 'operaciones',
-      title: 'Mira tus operaciones',
-      hint: 'Cuando cierre la primera, la verás en el historial.',
-      action: 'Ver historial',
+      title: t('Mira tus operaciones'),
+      hint: t('Cuando cierre la primera, la verás en el historial.'),
+      action: t('Ver historial'),
       done: done.operaciones,
       onAction: () => navigateTo({ page: 'historial' }),
     },
@@ -90,16 +92,16 @@ export default function FirstStepsCard({
   return (
     <Card
       className={styles.card}
-      title="Primeros pasos"
+      title={t('Primeros pasos')}
       actions={
         <>
           {!allDone && (
             <span className={styles.progress}>
-              {completed} de {steps.length}
+              {t('{done} de {total}', { done: completed, total: steps.length })}
             </span>
           )}
           <button type="button" className="btn ghost sm" onClick={hide}>
-            Ocultar
+            {t('Ocultar')}
           </button>
         </>
       }
@@ -110,12 +112,14 @@ export default function FirstStepsCard({
             <Icon name="check" size={16} />
           </span>
           <div>
-            <strong>¡Listo!</strong>
-            <p className={styles.doneCopy}>Ya elegiste tus datos, pusiste el bot a andar y tienes operaciones para ver.</p>
+            <strong>{t('¡Listo!')}</strong>
+            <p className={styles.doneCopy}>
+              {t('Ya elegiste tus datos, pusiste el bot a andar y tienes operaciones para ver.')}
+            </p>
           </div>
         </div>
       ) : (
-        <ol className={styles.steps} aria-label="Pasos para empezar">
+        <ol className={styles.steps} aria-label={t('Pasos para empezar')}>
           {steps.map((step, index) => (
             <li key={step.key} className={`${styles.step} ${step.done ? styles.stepDone : ''}`}>
               <span className={styles.marker} aria-hidden="true">
@@ -124,7 +128,7 @@ export default function FirstStepsCard({
               <div className={styles.body}>
                 <strong className={styles.title}>{step.title}</strong>
                 {step.done ? (
-                  <span className={styles.doneText}>Listo</span>
+                  <span className={styles.doneText}>{t('Listo')}</span>
                 ) : (
                   <>
                     <p className={styles.hint}>{step.hint}</p>

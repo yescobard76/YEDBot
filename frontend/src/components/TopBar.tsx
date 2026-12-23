@@ -4,23 +4,26 @@ import { AlertsToggle } from '../alerts';
 import { Icon } from '../icons';
 import { useApp } from '../store';
 import { ThemeSwitch } from '../theme';
+import { LanguageSwitch, useI18n } from '../i18n';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
 import { Pill } from './ui';
 import UpdateChip from './UpdateChip';
 
 function FeedBadge({ data }: { data: any }) {
-  if (!data) return <span className="feed-badge offline">SIN CONEXIÓN</span>;
-  if (!data.connected || data.stale) return <span className="feed-badge offline">{data.stale ? 'DATOS RETRASADOS' : 'SIN CONEXIÓN'}</span>;
+  const { t } = useI18n();
+  if (!data) return <span className="feed-badge offline">{t('SIN CONEXIÓN')}</span>;
+  if (!data.connected || data.stale) return <span className="feed-badge offline">{data.stale ? t('DATOS RETRASADOS') : t('SIN CONEXIÓN')}</span>;
   if (data.quality === 'simulated')
-    return <span className="feed-badge simulated" title={data.detail}>SIMULADO · NO ES MERCADO REAL</span>;
+    return <span className="feed-badge simulated" title={data.detail}>{t('SIMULADO · NO ES MERCADO REAL')}</span>;
   if (data.quality === 'historical')
-    return <span className="feed-badge historical" title={data.detail}>HISTÓRICO REAL · CSV</span>;
-  if (data.quality === 'live') return <span className="feed-badge live" title={data.detail}>DATOS EN VIVO</span>;
-  return <span className="feed-badge offline">CALIDAD DESCONOCIDA</span>;
+    return <span className="feed-badge historical" title={data.detail}>{t('HISTÓRICO REAL · CSV')}</span>;
+  if (data.quality === 'live') return <span className="feed-badge live" title={data.detail}>{t('DATOS EN VIVO')}</span>;
+  return <span className="feed-badge offline">{t('CALIDAD DESCONOCIDA')}</span>;
 }
 
 export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
   const { snap, act, refresh, wsState, auth, logout } = useApp();
+  const { lang, t } = useI18n();
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -28,9 +31,9 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
     return () => window.clearInterval(id);
   }, []);
 
-  const clock = clockET(now);
+  const clock = clockET(now, lang);
   const lastBarTs = snap?.data?.last_bar_ts ?? null;
-  const sessionClock = snap?.data?.quality === 'historical' && lastBarTs ? clockET(new Date(lastBarTs * 1000)) : null;
+  const sessionClock = snap?.data?.quality === 'historical' && lastBarTs ? clockET(new Date(lastBarTs * 1000), lang) : null;
   const quotes = snap?.quotes || {};
   const or = snap?.opening_range;
   const risk = snap?.risk;
@@ -39,7 +42,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
   const paused = status === 'paused';
   const live = snap?.mode === 'live';
 
-  const statusText = running ? 'BOT ACTIVO' : paused ? 'BOT PAUSADO' : 'BOT DETENIDO';
+  const statusText = running ? t('BOT ACTIVO') : paused ? t('BOT PAUSADO') : t('BOT DETENIDO');
   const statusTone = running ? 'green' : paused ? 'amber' : 'red';
 
   return (
@@ -55,8 +58,8 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           <button
             type="button"
             className="btn icon ghost"
-            title={running ? 'Pausar motor' : paused ? 'Reanudar motor' : 'Iniciar motor'}
-            aria-label={running ? 'Pausar motor' : paused ? 'Reanudar motor' : 'Iniciar motor'}
+            title={running ? t('Pausar motor') : paused ? t('Reanudar motor') : t('Iniciar motor')}
+            aria-label={running ? t('Pausar motor') : paused ? t('Reanudar motor') : t('Iniciar motor')}
             onClick={() =>
               act(() => (running ? api.bot('pause') : paused ? api.bot('resume') : api.bot('start')))
             }
@@ -66,8 +69,8 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           <button
             type="button"
             className="btn icon ghost"
-            title="Detener motor"
-            aria-label="Detener motor"
+            title={t('Detener motor')}
+            aria-label={t('Detener motor')}
             onClick={() => act(() => api.bot('stop'))}
           >
             <Icon name="stop" size={13} />
@@ -75,34 +78,35 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
           <button
             type="button"
             className="btn icon ghost"
-            title="Actualizar estado"
-            aria-label="Actualizar estado"
+            title={t('Actualizar estado')}
+            aria-label={t('Actualizar estado')}
             onClick={() => refresh()}
           >
             <Icon name="refresh" size={14} />
           </button>
           <AlertsToggle />
           <ThemeSwitch />
+          <LanguageSwitch />
           <button
             type="button"
             className="btn icon ghost"
-            title="Atajos de teclado (?)"
-            aria-label="Atajos de teclado"
+            title={t('Atajos de teclado (?)')}
+            aria-label={t('Atajos de teclado')}
             onClick={onOpenHelp}
           >
             <Icon name="help" size={14} />
           </button>
           {auth && logout && (
-            <button type="button" className="btn sm ghost" title="Cerrar sesión" onClick={logout}>
-              Salir
+            <button type="button" className="btn sm ghost" title={t('Cerrar sesión')} onClick={logout}>
+              {t('Salir')}
             </button>
           )}
           <span
             className={`dot ${wsState === 'open' ? 'green' : wsState === 'connecting' ? 'amber' : 'red'}`}
             style={{ marginLeft: 2 }}
             role="img"
-            aria-label={`Conexión en vivo: ${wsState}`}
-            title={`Conexión en vivo: ${wsState}`}
+            aria-label={t('Conexión en vivo: {state}', { state: wsState })}
+            title={t('Conexión en vivo: {state}', { state: wsState })}
           />
           <span className="muted tb-ws" aria-hidden="true">{wsState === 'open' ? 'WS' : wsState === 'connecting' ? '…' : 'POLL'}</span>
         </div>
@@ -119,7 +123,7 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
               </span>
               <span className="quote-price">{q && q.last ? num(q.last, 2) : '—'}</span>
               <span className={`quote-change ${change > 0 ? 'pos' : change < 0 ? 'neg' : 'muted'}`}>
-                {q && q.last ? `${change >= 0 ? '+' : ''}${num(change, 2)} (${pct(q.change_pct, 2, true)})` : 'sin datos'}
+                {q && q.last ? `${change >= 0 ? '+' : ''}${num(change, 2)} (${pct(q.change_pct, 2, true)})` : t('sin datos')}
               </span>
             </div>
           );
@@ -146,30 +150,30 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
       </div>
 
       <div className="tb-section tb-pnl">
-        <span className="tb-label">P&L del día</span>
+        <span className="tb-label">{t('P&L del día')}</span>
         <span className={`tb-value ${(risk?.daily_pnl || 0) > 0 ? 'pos' : (risk?.daily_pnl || 0) < 0 ? 'neg' : ''}`}>
           {moneySigned(risk?.daily_pnl || 0)}
         </span>
-        <span className="tb-sub muted">Acumulado histórico {moneySigned(risk?.cum_pnl || 0)}</span>
+        <span className="tb-sub muted">{t('Acumulado histórico {value}', { value: moneySigned(risk?.cum_pnl || 0) })}</span>
       </div>
 
       <div className="tb-section tb-dd">
-        <span className="tb-label">Drawdown máx. histórico</span>
+        <span className="tb-label">{t('Drawdown máx. histórico')}</span>
         <span className="tb-value sm neg">{pct(risk?.max_drawdown_pct || 0, 2)}</span>
-        <span className="tb-sub muted">Riesgo abierto {pct(risk?.risk_open_pct || 0, 2)}</span>
+        <span className="tb-sub muted">{t('Riesgo abierto {value}', { value: pct(risk?.risk_open_pct || 0, 2) })}</span>
       </div>
 
       <div className="tb-section tb-clock" style={{ marginLeft: 'auto' }}>
         {sessionClock ? (
           <>
-            <span className="tb-label">Hora de la sesión</span>
+            <span className="tb-label">{t('Hora de la sesión')}</span>
             <span className="tb-clock-time">{sessionClock.time}</span>
-            <span className="tb-clock-date">{dateET(lastBarTs)} ET</span>
-            <span className="tb-sub muted">Hora real {clock.time} ET</span>
+            <span className="tb-clock-date">{dateET(lastBarTs, lang)} ET</span>
+            <span className="tb-sub muted">{t('Hora real {time} ET', { time: clock.time })}</span>
           </>
         ) : (
           <>
-            <span className="tb-label">Hora Nueva York (real)</span>
+            <span className="tb-label">{t('Hora Nueva York (real)')}</span>
             <span className="tb-clock-time">{clock.time}</span>
             <span className="tb-clock-date">{clock.date} ET</span>
           </>
@@ -179,9 +183,11 @@ export default function TopBar({ onOpenHelp }: { onOpenHelp?: () => void }) {
       <div className="tb-section tb-feed" style={{ borderLeft: '1px solid var(--line-soft)' }}>
         <FeedBadge data={snap?.data} />
         <span className="tb-sub muted">
-          {snap?.data?.last_bar_ts ? `Última vela ${clockET(new Date(snap.data.last_bar_ts * 1000)).time}` : 'Esperando datos'}
+          {snap?.data?.last_bar_ts
+            ? t('Última vela {time}', { time: clockET(new Date(snap.data.last_bar_ts * 1000), lang).time })
+            : t('Esperando datos')}
         </span>
-        <span className="tb-sub muted">{snap?.session?.date ? `Sesión ${snap.session.date}` : 'Sin sesión'}</span>
+        <span className="tb-sub muted">{snap?.session?.date ? t('Sesión {date}', { date: snap.session.date }) : t('Sin sesión')}</span>
       </div>
     </header>
     <UpdateChip />
