@@ -48,11 +48,40 @@ def test_news_defaults_are_off() -> None:
     settings = Settings()
     assert settings.news.filter_enabled is False
     assert settings.news.slippage_extra_ticks == 0
+    assert settings.news.calendar_sha256 == ""
     assert settings.strategy.require_smt is True
     with pytest.raises(ValidationError):
         Settings(news={"slippage_extra_ticks": -1})
     with pytest.raises(ValidationError):
         Settings(news={"slippage_extra_ticks": 21})
+
+
+def test_calendar_digest_is_empty_when_news_is_off() -> None:
+    settings = Settings(news={"calendar_path": "missing.csv"})
+    assert settings.news.calendar_sha256 == ""
+
+
+def test_calendar_digest_changes_config_identity(tmp_path) -> None:
+    from server.experiments import config_sha256
+
+    calendar = tmp_path / "calendar.csv"
+    header = (
+        "date_et,weekday,time_et,zone_et,time_ct,zone_ct,time_utc,utc_iso,"
+        "event,currency,impact,category,critical,event_id,snapshot_utc,snapshot_url\n"
+    )
+    row = (
+        "2025-06-03,Tue,10:00,EDT,09:00,CDT,14:00,2025-06-03T14:00:00Z,"
+        "JOLTS Job Openings,USD,High,OTHER_HIGH,0,1,20250603000000,http://example.com\n"
+    )
+    calendar.write_text(header + row, encoding="utf-8")
+    settings = Settings(news={"filter_enabled": True, "calendar_path": str(calendar)})
+    first = config_sha256(settings)
+    assert settings.news.calendar_sha256
+
+    calendar.write_text(header + row.replace("JOLTS Job Openings", "JOLTS Job Openings "), encoding="utf-8")
+    changed = Settings(news={"filter_enabled": True, "calendar_path": str(calendar)})
+    assert changed.news.calendar_sha256 != settings.news.calendar_sha256
+    assert config_sha256(changed) != first
 
 
 def test_apply_settings_news_patch() -> None:
@@ -81,6 +110,62 @@ def test_engine_update_settings_reloads_news_calendar(tmp_path, monkeypatch) -> 
     assert ok is True
     assert engine.execution.settings is engine.settings
     assert engine.execution._news is not None
+    store.close()
+
+
+def test_engine_update_settings_rejects_missing_calendar_without_mutation(
+    tmp_path, monkeypatch
+) -> None:
+    import asyncio
+
+    from server.db import Store
+    from server.engine import TradingEngine
+
+    config_path = tmp_path / "config.json"
+    config_path.write_text(Settings().model_dump_json(indent=2), encoding="utf-8")
+    monkeypatch.setattr("server.config.CONFIG_PATH", config_path)
+    store = Store(tmp_path / "news.db")
+    engine = TradingEngine(store, Settings())
+    before = engine.settings.model_dump()
+    ok, message = asyncio.run(
+        engine.update_settings(
+            {"news": {"filter_enabled": True, "calendar_path": "missing.csv"}}
+        )
+    )
+    assert ok is False
+    assert "Configuración inválida" in message
+    assert engine.settings.model_dump() == before
+    assert engine.execution.settings is engine.settings
+    assert engine.execution._news is None
+    store.close()
+
+
+def test_engine_update_settings_rejects_bad_calendar_without_mutation(
+    tmp_path, monkeypatch
+) -> None:
+    import asyncio
+
+    from server.db import Store
+    from server.engine import TradingEngine
+
+    bad = tmp_path / "bad.csv"
+    bad.write_text("date_et,time_et\n2025-06-03,10:00\n", encoding="utf-8")
+    config_path = tmp_path / "config.json"
+    config_path.write_text(Settings().model_dump_json(indent=2), encoding="utf-8")
+    monkeypatch.setattr("server.config.CONFIG_PATH", config_path)
+    store = Store(tmp_path / "news.db")
+    engine = TradingEngine(store, Settings())
+    before = engine.settings.model_dump()
+    ok, message = asyncio.run(
+        engine.update_settings(
+            {"news": {"filter_enabled": True, "calendar_path": str(bad)}}
+        )
+    )
+    assert ok is False
+    assert "Configuración inválida" in message
+    assert engine.settings.model_dump() == before
+    assert engine.execution.settings is engine.settings
+    assert engine.execution._news is None
     store.close()
 
 
@@ -116,9 +201,10 @@ def test_news_filter_allows_entry_outside_quarantine_window() -> None:
 
 
 def test_news_filter_missing_calendar_fails() -> None:
-    settings = Settings(news={"filter_enabled": True, "calendar_path": "missing.csv"})
-    with pytest.raises(FileNotFoundError):
-        ORBStrategy(settings)
+    with pytest.raises(ValidationError):
+        Settings(news={"filter_enabled": True, "calendar_path": "missing.csv"})
+    with pytest.raises(ValidationError):
+        Settings(news={"slippage_extra_ticks": 2, "calendar_path": "missing.csv"})
 
 
 def test_news_bar_adds_extra_slippage() -> None:
@@ -141,6 +227,39 @@ def test_news_bar_adds_extra_slippage() -> None:
     engine.on_bar(Bar(outside, 100.0, 100.5, 99.5, 100.0, 100))
     assert engine.position is not None
     assert engine.position.entry_price == pytest.approx(100.0 + 1 * 0.25)
+
+
+def test_news_slippage_uses_et_calendar_with_other_orb_timezone() -> None:
+    day = date(2025, 6, 3)
+    inside = timestamp_for(day, "10:00")
+    settings = Settings(
+        orb={"timezone": "America/Chicago"},
+        news={"slippage_extra_ticks": 2},
+        execution={"slippage_ticks": 1, "max_slippage_ticks": 10},
+    )
+    engine = ExecutionEngine(settings)
+    engine.arm(_signal(inside))
+    engine.on_bar(Bar(inside, 100.0, 100.5, 99.5, 100.0, 100))
+    assert engine.position is not None
+    assert engine.position.entry_price == pytest.approx(100.0 + 3 * 0.25)
+
+
+def test_news_filter_blocks_delayed_fill_inside_window() -> None:
+    day = date(2025, 6, 3)
+    inside = timestamp_for(day, "10:00")
+    outside = timestamp_for(day, "11:00")
+    settings = Settings(news={"filter_enabled": True})
+
+    engine = ExecutionEngine(settings)
+    engine.arm(_signal(inside - 300))
+    engine.on_bar(Bar(inside, 100.0, 100.5, 99.5, 100.0, 100))
+    assert engine.position is None
+    assert engine.pending_entry is None
+
+    engine = ExecutionEngine(settings)
+    engine.arm(_signal(inside - 300))
+    engine.on_bar(Bar(outside, 100.0, 100.5, 99.5, 100.0, 100))
+    assert engine.position is not None
 
 
 def test_news_slippage_is_capped_by_max_slippage_ticks() -> None:

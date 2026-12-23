@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..config import BASE_DIR, Settings
 from ..models import Bar, Divergence, Signal
-from ..news_filter import STATE_BLOCKED, NewsCalendar, in_quarantine
+from ..news_filter import CALENDAR_TIMEZONE, STATE_BLOCKED, NewsCalendar, in_quarantine
 from ..timeutil import et_date, et_hm, local_dt, timestamp_for
 from .indicators import aggregate, atr, find_swing
 from .orb import OpeningRange, build_opening_range
@@ -422,21 +422,22 @@ class ORBStrategy:
             return assess
 
         if self._news is not None:
+            fill_ts = max(entry_ts, now_ts)
             decision = self._news.decision(day, enabled=True)
             if decision.state == STATE_BLOCKED:
                 reason = f"Día bloqueado por noticia: {decision.reason}"
-                ph.set("entry", REJECTED, reason, entry_ts)
+                ph.set("entry", REJECTED, reason, fill_ts)
                 assess.reject = reason
                 assess.reject_code = "news_blocked"
-                assess.reject_ts = entry_ts
+                assess.reject_ts = fill_ts
                 assess.phases = ph.as_list()
                 return assess
-            if in_quarantine(local_dt(entry_ts, oc.timezone), decision):
+            if in_quarantine(local_dt(fill_ts, CALENDAR_TIMEZONE), decision):
                 reason = f"Entrada en ventana de noticia: {decision.reason}"
-                ph.set("entry", REJECTED, reason, entry_ts)
+                ph.set("entry", REJECTED, reason, fill_ts)
                 assess.reject = reason
                 assess.reject_code = "news_window"
-                assess.reject_ts = entry_ts
+                assess.reject_ts = fill_ts
                 assess.phases = ph.as_list()
                 return assess
 

@@ -31,6 +31,8 @@ QUARANTINE_BEFORE_MIN = 15
 QUARANTINE_AFTER_MIN = 30
 TRADING_WINDOW_START = time(9, 30)
 TRADING_WINDOW_END = time(15, 55)
+# The calendar stores ET dates and times. Comparisons always use this zone.
+CALENDAR_TIMEZONE = "America/New_York"
 
 STATE_OPERABLE = "OPERABLE"
 STATE_QUARANTINE = "CUARENTENA"

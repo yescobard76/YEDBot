@@ -9,6 +9,7 @@ aislado sin tocar la demo.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -334,6 +335,20 @@ class NewsConfig(BaseModel):
         le=20,
         description="Extra adverse ticks on bars inside a news window; total is capped by max_slippage_ticks.",
     )
+    calendar_sha256: str = ""
+
+    @model_validator(mode="after")
+    def _calendar_digest(self) -> "NewsConfig":
+        if not (self.filter_enabled or self.slippage_extra_ticks > 0):
+            self.calendar_sha256 = ""
+            return self
+        path = Path(self.calendar_path)
+        if not path.is_absolute():
+            path = BASE_DIR / path
+        if not path.is_file():
+            raise ValueError(f"No existe el calendario de noticias: {path}")
+        self.calendar_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        return self
 
 
 class FeedConfig(BaseModel):
