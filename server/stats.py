@@ -8,7 +8,7 @@ import statistics
 from datetime import date, datetime
 from typing import Any, Iterable
 
-from .timeutil import et_date, local_dt
+from .timeutil import local_dt
 
 TRADING_DAYS = 252
 
@@ -64,18 +64,20 @@ def max_drawdown(curve: list[dict], initial: float) -> tuple[float, float, float
     return round(worst_abs, 2), round(worst_pct, 3), round(trough, 2)
 
 
-def _aggregate(trades: list[dict], key_fn) -> list[dict]:
+def _aggregate_keys(trades: list[dict], keys: list[Any]) -> list[dict]:
     buckets: dict[Any, dict] = {}
-    for t in trades:
-        key = key_fn(t)
+    for t, key in zip(trades, keys):
         if key is None:
             continue
-        b = buckets.setdefault(key, {"key": key, "trades": 0, "pnl": 0.0, "wins": 0, "losses": 0})
+        b = buckets.get(key)
+        if b is None:
+            b = buckets[key] = {"key": key, "trades": 0, "pnl": 0.0, "wins": 0, "losses": 0}
         b["trades"] += 1
-        b["pnl"] += float(t["pnl"])
-        if t["pnl"] > 0:
+        pnl = t["pnl"]
+        b["pnl"] += float(pnl)
+        if pnl > 0:
             b["wins"] += 1
-        elif t["pnl"] < 0:
+        elif pnl < 0:
             b["losses"] += 1
     return sorted(buckets.values(), key=lambda x: x["key"])
 
@@ -104,13 +106,14 @@ def compute_stats(
 
     # Rendimiento diario para Sharpe / Sortino. El calendario manda cuando se
     # conoce: una sesión sin trades es un retorno 0, no una sesión inexistente.
+    exit_dts = [local_dt(int(t["exit_ts"])) for t in closed]
     daily: dict[str, float] = {}
     if sessions is not None:
         for session in sessions:
             key = session.isoformat() if isinstance(session, date) else str(session)
             daily[key] = 0.0
-    for t in closed:
-        day = et_date(int(t["exit_ts"])).isoformat()
+    for t, dt in zip(closed, exit_dts):
+        day = dt.date().isoformat()
         daily[day] = daily.get(day, 0.0) + float(t["pnl"])
     returns = [daily[key] / initial_capital for key in sorted(daily)] if initial_capital else []
     sharpe = sortino = None
@@ -126,6 +129,8 @@ def compute_stats(
                 sortino = round(mean_r / dstd * math.sqrt(TRADING_DAYS), 2)
 
     rs = [float(t.get("r_multiple") or 0) for t in closed]
+    win_rs = [r for r in rs if r > 0]
+    loss_rs = [r for r in rs if r < 0]
     mfe_rs = [float(t.get("mfe_r") or 0) for t in closed]
     mae_rs = [float(t.get("mae_r") or 0) for t in closed]
     open_dds = [float(t.get("open_drawdown") or 0) for t in closed]
@@ -141,36 +146,35 @@ def compute_stats(
     max_open_dd = max(open_dds, default=0.0)
 
     by_hour = []
-    for bucket in _aggregate(
-        closed, lambda t: local_dt(int(t["exit_ts"])).hour
-    ):
+    for bucket in _aggregate_keys(closed, [dt.hour for dt in exit_dts]):
         bucket["label"] = f"{int(bucket['key']):02d}:00"
         bucket["win_rate"] = round(bucket["wins"] / bucket["trades"] * 100, 1) if bucket["trades"] else 0
         by_hour.append(bucket)
 
     by_direction = []
-    for bucket in _aggregate(closed, lambda t: t["direction"]):
+    for bucket in _aggregate_keys(closed, [t["direction"] for t in closed]):
         bucket["label"] = "Larga" if bucket["key"] == "long" else "Corta"
         bucket["win_rate"] = round(bucket["wins"] / bucket["trades"] * 100, 1) if bucket["trades"] else 0
         by_direction.append(bucket)
 
     by_signal = []
-    for bucket in _aggregate(closed, lambda t: t.get("signal_type") or "ORB"):
+    for bucket in _aggregate_keys(closed, [t.get("signal_type") or "ORB" for t in closed]):
         bucket["label"] = bucket["key"]
         bucket["win_rate"] = round(bucket["wins"] / bucket["trades"] * 100, 1) if bucket["trades"] else 0
         by_signal.append(bucket)
 
     weekday_names = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
     by_weekday = []
-    for bucket in _aggregate(closed, lambda t: et_date(int(t["exit_ts"])).weekday()):
+    for bucket in _aggregate_keys(closed, [dt.weekday() for dt in exit_dts]):
         bucket["label"] = weekday_names[int(bucket["key"])]
         by_weekday.append(bucket)
 
     monthly: dict[str, dict] = {}
-    for t in closed:
-        d = local_dt(int(t["exit_ts"]))
+    for t, d in zip(closed, exit_dts):
         key = f"{d.year}-{d.month:02d}"
-        m = monthly.setdefault(key, {"key": key, "label": key, "trades": 0, "pnl": 0.0, "wins": 0})
+        m = monthly.get(key)
+        if m is None:
+            m = monthly[key] = {"key": key, "label": key, "trades": 0, "pnl": 0.0, "wins": 0}
         m["trades"] += 1
         m["pnl"] += float(t["pnl"])
         if t["pnl"] > 0:
@@ -218,8 +222,8 @@ def compute_stats(
         "current_win_streak": cur_w,
         "current_loss_streak": cur_l,
         "avg_duration_sec": int(statistics.fmean(durations)) if durations else 0,
-        "avg_win_r": round(statistics.fmean([r for r in rs if r > 0]), 2) if any(r > 0 for r in rs) else 0.0,
-        "avg_loss_r": round(statistics.fmean([r for r in rs if r < 0]), 2) if any(r < 0 for r in rs) else 0.0,
+        "avg_win_r": round(statistics.fmean(win_rs), 2) if win_rs else 0.0,
+        "avg_loss_r": round(statistics.fmean(loss_rs), 2) if loss_rs else 0.0,
         "equity_curve": curve,
         "daily": daily_series,
         "monthly": sorted(monthly.values(), key=lambda x: x["key"]),

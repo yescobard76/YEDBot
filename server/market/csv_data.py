@@ -76,17 +76,7 @@ def parse_timestamp(raw: str, line: int) -> int:
     value = raw.strip()
     if not value:
         raise ValueError(f"Línea {line}: timestamp vacío")
-    try:
-        number = float(value)
-    except ValueError:
-        number = None
-    if number is not None:
-        if number < MIN_EPOCH:
-            raise ValueError(f"Línea {line}: epoch demasiado pequeño; usa segundos (no milisegundos ni YYYYMMDD)")
-        if number >= MAX_EPOCH:
-            raise ValueError(f"Línea {line}: epoch fuera de rango; usa segundos, no milisegundos")
-        ts = int(number)
-    else:
+    if not value.startswith("-") and ("T" in value or ":" in value or value.count("-") >= 2):
         try:
             dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
@@ -96,6 +86,16 @@ def parse_timestamp(raw: str, line: int) -> int:
                 f"Línea {line}: timestamp sin zona horaria ({value!r}); usa ISO-8601 con offset o epoch"
             )
         ts = int(dt.timestamp())
+    else:
+        try:
+            number = float(value)
+        except ValueError:
+            raise ValueError(f"Línea {line}: timestamp inválido {value!r}") from None
+        if number < MIN_EPOCH:
+            raise ValueError(f"Línea {line}: epoch demasiado pequeño; usa segundos (no milisegundos ni YYYYMMDD)")
+        if number >= MAX_EPOCH:
+            raise ValueError(f"Línea {line}: epoch fuera de rango; usa segundos, no milisegundos")
+        ts = int(number)
     if ts % 60:
         raise ValueError(f"Línea {line}: timestamp no alineado al minuto ({value})")
     return ts
@@ -159,10 +159,13 @@ def _read_csv(path: Path) -> CsvRows:
     contract_expiries: dict[str, str] = {}
     columns: list[str] = []
     row_count = 0
+    spec_cache: dict[tuple[str, str, str], tuple[ContractSpec, str]] = {}
+    ts_cache: dict[str, int] = {}
 
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        reader = csv.DictReader(fh)
-        columns = [(f or "").strip().lower() for f in (reader.fieldnames or [])]
+        reader = csv.reader(fh)
+        header = next(reader, None)
+        columns = [(f or "").strip().lower() for f in (header or [])]
         fields = set(columns)
         missing = REQUIRED_COLUMNS - fields
         if missing:
@@ -174,51 +177,90 @@ def _read_csv(path: Path) -> CsvRows:
         expiry_column = "expiry" in fields
         if expiry_column and not contract_column:
             raise ValueError("La columna expiry requiere la columna contract")
-        for line, raw_row in enumerate(reader, start=2):
-            row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw_row.items()}
-            symbol = row.get("symbol", "").upper()
+        index: dict[str, int] = {}
+        for position, name in enumerate(columns):
+            index[name] = position
+        width = len(columns)
+        i_ts = index["timestamp"]
+        i_symbol = index["symbol"]
+        i_open = index["open"]
+        i_high = index["high"]
+        i_low = index["low"]
+        i_close = index["close"]
+        i_volume = index.get("volume", width)
+        i_contract = index.get("contract", width)
+        i_expiry = index.get("expiry", width)
+        pad_to = max(
+            i_ts, i_symbol, i_open, i_high, i_low, i_close, i_volume, i_contract, i_expiry
+        ) + 1
+        line = 1
+        for raw in reader:
+            if not raw:
+                continue
+            line += 1
+            if len(raw) < pad_to:
+                raw = raw + [""] * (pad_to - len(raw))
+            symbol = raw[i_symbol].strip().upper()
             if not symbol:
                 raise ValueError(f"Línea {line}: symbol vacío")
-            contract = row.get("contract", "").upper()
-            expiry_raw = row.get("expiry", "").strip()
+            contract = raw[i_contract].strip().upper()
+            expiry_raw = raw[i_expiry].strip()
             if contract_column and not contract:
                 raise ValueError(f"Línea {line}: contract vacío")
             if expiry_column and expiry_raw and not contract:
                 raise ValueError(f"Línea {line}: expiry requiere la columna contract")
             spec: ContractSpec | None = None
             if contract:
-                try:
-                    spec = parse_contract(contract, symbol)
-                except ValueError as exc:
-                    raise ValueError(f"Línea {line}: {exc}") from None
-                if expiry_raw:
+                cache_key = (contract, symbol, expiry_raw)
+                cached = spec_cache.get(cache_key)
+                if cached is None:
                     try:
-                        spec = spec.with_expiry(parse_expiry(expiry_raw))
+                        spec = parse_contract(contract, symbol)
                     except ValueError as exc:
                         raise ValueError(f"Línea {line}: {exc}") from None
-                ts = parse_timestamp(row.get("timestamp", ""), line)
+                    if expiry_raw:
+                        try:
+                            spec = spec.with_expiry(parse_expiry(expiry_raw))
+                        except ValueError as exc:
+                            raise ValueError(f"Línea {line}: {exc}") from None
+                    expiry_iso = spec.expiry.isoformat()
+                    spec_cache[cache_key] = (spec, expiry_iso)
+                else:
+                    spec, expiry_iso = cached
+                raw_ts = raw[i_ts]
+                ts = ts_cache.get(raw_ts)
+                if ts is None:
+                    ts = parse_timestamp(raw_ts, line)
+                    ts_cache[raw_ts] = ts
                 if spec.expiry < et_date(ts):
                     raise ValueError(
-                        f"Línea {line}: contrato {contract} vencido el {spec.expiry.isoformat()} "
+                        f"Línea {line}: contrato {contract} vencido el {expiry_iso} "
                         f"para una vela del {local_dt(ts):%Y-%m-%d}"
                     )
                 known = contract_specs.get(contract)
                 if known is not None and known.expiry != spec.expiry:
                     raise ValueError(
                         f"Línea {line}: el contrato {contract} tiene dos vencimientos distintos "
-                        f"({known.expiry.isoformat()} y {spec.expiry.isoformat()})"
+                        f"({known.expiry.isoformat()} y {expiry_iso})"
                     )
                 contract_specs[contract] = spec
-                contract_expiries[contract] = spec.expiry.isoformat()
+                contract_expiries[contract] = expiry_iso
             else:
-                ts = parse_timestamp(row.get("timestamp", ""), line)
-            values = {name: _number(row.get(name, ""), name, line) for name in ("open", "high", "low", "close")}
-            volume = _number(row.get("volume") or "0", "volume", line)
+                raw_ts = raw[i_ts]
+                ts = ts_cache.get(raw_ts)
+                if ts is None:
+                    ts = parse_timestamp(raw_ts, line)
+                    ts_cache[raw_ts] = ts
+            o = _number(raw[i_open].strip(), "open", line)
+            h = _number(raw[i_high].strip(), "high", line)
+            l = _number(raw[i_low].strip(), "low", line)
+            c = _number(raw[i_close].strip(), "close", line)
+            volume = _number(raw[i_volume].strip() or "0", "volume", line)
             if volume < 0:
                 raise ValueError(f"Línea {line}: volumen negativo")
-            if min(values.values()) <= 0:
+            if o <= 0 or h <= 0 or l <= 0 or c <= 0:
                 raise ValueError(f"Línea {line}: precios deben ser positivos")
-            if values["high"] < max(values["open"], values["close"]) or values["low"] > min(values["open"], values["close"]):
+            if h < o or h < c or l > o or l > c:
                 raise ValueError(f"Línea {line}: OHLC incoherente para {symbol} en {local_dt(ts):%Y-%m-%d %H:%M}")
             duplicate_key = (symbol, contract, ts)
             if duplicate_key in seen:
@@ -227,20 +269,28 @@ def _read_csv(path: Path) -> CsvRows:
                     f"Línea {line}: timestamp duplicado para {symbol}{suffix} en {local_dt(ts):%Y-%m-%d %H:%M}"
                 )
             seen.add(duplicate_key)
-            bar = Bar(
-                ts=ts,
-                open=values["open"],
-                high=values["high"],
-                low=values["low"],
-                close=values["close"],
-                volume=volume,
-            )
-            out.setdefault(symbol, []).append(bar)
+            bar = Bar(ts, o, h, l, c, volume)
+            bars = out.get(symbol)
+            if bars is None:
+                bars = out[symbol] = []
+            bars.append(bar)
             contract_key = contract or ""
-            contract_bars.setdefault(symbol, {}).setdefault(contract_key, []).append(bar)
+            symbol_contracts = contract_bars.get(symbol)
+            if symbol_contracts is None:
+                symbol_contracts = contract_bars[symbol] = {}
+            contract_list = symbol_contracts.get(contract_key)
+            if contract_list is None:
+                contract_list = symbol_contracts[contract_key] = []
+            contract_list.append(bar)
             if contract:
-                contracts.setdefault(symbol, set()).add(contract)
-                bar_contracts.setdefault(symbol, {}).setdefault(ts, contract)
+                symbol_contract_set = contracts.get(symbol)
+                if symbol_contract_set is None:
+                    symbol_contract_set = contracts[symbol] = set()
+                symbol_contract_set.add(contract)
+                symbol_bar_contracts = bar_contracts.get(symbol)
+                if symbol_bar_contracts is None:
+                    symbol_bar_contracts = bar_contracts[symbol] = {}
+                symbol_bar_contracts.setdefault(ts, contract)
             row_count += 1
 
     if not out:
@@ -295,7 +345,14 @@ def _refuse_holdout(bars: dict[str, list[Bar]]) -> None:
     excepción es el comando confirmatorio, que carga el dataset completo con
     ``allow_holdout=True`` y ejecuta el holdout una sola vez.
     """
-    refuse_holdout_sessions(et_date(bar.ts) for rows in bars.values() for bar in rows)
+    leaked: set[date] = set()
+    for rows in bars.values():
+        for bar in rows:
+            day = et_date(bar.ts)
+            if day >= HOLDOUT_START:
+                leaked.add(day)
+    if leaked:
+        refuse_holdout_sessions(leaked)
 
 
 def _guard_forward_bars(
