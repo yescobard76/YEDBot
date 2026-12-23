@@ -158,6 +158,54 @@ def test_fill_zero_only_when_fill_exceeds_1r():
     assert engine.size_at_fill_zero[0]["stop_ticks_fill"] == 81.0
 
 
+def test_research_engine_enforces_fill_budget():
+    module = load_module()
+    settings = module.build_settings(module.SPECS["NQ"])
+    engine = module.FixedRiskExecution(settings, mode="backtest")
+    sig = Signal(
+        id="sig-1", ts=0, direction="long", entry_price=20_000.0, stop=19_980.0,
+        target=20_040.0, qty=1, risk_amount=400.0, signal_type="ORB",
+        entry_reason="test", reference_level=20_000.0, breakout_level=20_000.0,
+    )
+    engine.arm(sig)
+    engine.on_bar(Bar(60, 20_000.0, 20_010.0, 19_990.0, 20_000.0))
+    assert engine.position is None
+    assert len(engine.size_at_fill_zero) == 1
+    assert engine.size_at_fill_zero[0]["stop_ticks_fill"] == 81.0
+
+
+def test_research_engine_clamps_qty_to_fill_budget():
+    module = load_module()
+    settings = module.build_settings(module.SPECS["MNQ"])
+    engine = module.FixedRiskExecution(settings, mode="backtest")
+    sig = Signal(
+        id="sig-1", ts=0, direction="long", entry_price=20_000.0, stop=19_975.0,
+        target=20_050.0, qty=8, risk_amount=400.0, signal_type="ORB",
+        entry_reason="test", reference_level=20_000.0, breakout_level=20_000.0,
+    )
+    engine.arm(sig)
+    engine.on_bar(Bar(60, 20_000.0, 20_010.0, 19_990.0, 20_000.0))
+    assert engine.position is not None
+    assert engine.position.qty == 7
+    assert engine.position.meta["planned_qty"] == 8
+    assert engine.position.risk_amount == 353.5
+
+
+def test_research_engine_does_not_increase_qty_on_favorable_gap():
+    module = load_module()
+    settings = module.build_settings(module.SPECS["MNQ"])
+    engine = module.FixedRiskExecution(settings, mode="backtest")
+    sig = Signal(
+        id="sig-1", ts=0, direction="long", entry_price=20_000.0, stop=19_975.0,
+        target=20_050.0, qty=8, risk_amount=400.0, signal_type="ORB",
+        entry_reason="test", reference_level=20_000.0, breakout_level=20_000.0,
+    )
+    engine.arm(sig)
+    engine.on_bar(Bar(60, 19_980.0, 19_990.0, 19_979.0, 19_985.0))
+    assert engine.position is not None
+    assert engine.position.qty == 8
+
+
 def test_metrics_keep_usd_and_r():
     module = load_module()
     rows = [

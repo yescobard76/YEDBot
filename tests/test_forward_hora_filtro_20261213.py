@@ -89,6 +89,7 @@ def test_prereg_seal_and_config():
     assert SEAL.read_text(encoding="utf-8").strip().split()[0] == sha(PREREG)
     assert sha(CONFIG) == CONFIG_SHA
     module = load_tracker()
+    assert module.CONFIG_SHA256 == "7061d5fd957fa1897e656d1f6ff7873ab7ba429289081a0dfd1b29106d5ac514"
     assert module.CUTOFF.isoformat() == "2026-12-14T00:00:00-05:00"
     assert module.DEADLINE.isoformat() == "2029-06-30T00:00:00-04:00"
     assert module.PF_GATE == 1.335
@@ -232,6 +233,24 @@ def test_less_than_forty_at_deadline_is_insufficient_sample(tmp_path):
                         now=datetime(2029, 7, 1, 6, 0, tzinfo=timezone.utc), config_sha=cfg_sha)
     assert status["status"] == "insufficient_sample"
     assert status["missing_filtered"] == 1
+
+
+def test_default_config_identity_rejects_current_config_without_writing(tmp_path):
+    module = load_tracker()
+    out = tmp_path / "out"
+    try:
+        module.run(
+            db_path=tmp_path / "missing.db",
+            config_path=CONFIG,
+            out_dir=out,
+            status_md=tmp_path / "status.md",
+            now=datetime(2027, 1, 1, tzinfo=timezone.utc),
+        )
+    except module.TrackerError as exc:
+        assert "SHA de config" in str(exc)
+    else:
+        raise AssertionError("current config should be rejected")
+    assert not (out / "trades_forward.csv").exists()
 
 
 def test_config_mismatch_fails_without_writing(tmp_path):

@@ -168,6 +168,27 @@ def test_panel_solo_lectura(tmp_path):
     assert "+8.00 tk / +8.00 $" in page.text
 
 
+def test_panel_error_page_when_db_missing(tmp_path):
+    import importlib.util
+
+    from fastapi.testclient import TestClient
+
+    panel_path = ROOT / "var/forward_vivo/panel_readonly.py"
+    spec = importlib.util.spec_from_file_location("panel_readonly_error_test", panel_path)
+    panel = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(panel)
+
+    app = panel.build_app(PREREG, SEAL, tmp_path / "missing.db", tmp_path / "sin_activacion.json")
+    client = TestClient(app)
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "SOLO LECTURA" in page.text
+    assert "No se pudo leer el estado" in page.text
+    assert "ROJO" in page.text
+    assert client.get("/api/forward").status_code == 503
+
+
 def test_sello_preregistro():
     monitor = load_monitor()
     assert monitor.sha256(PREREG) == SEAL.read_text(encoding="utf-8").split()[0]

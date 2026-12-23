@@ -179,6 +179,61 @@ def test_shadow_primes_last_session_and_does_not_repeat_signals(tmp_path):
     assert restarted.signals == {}
 
 
+def test_last_session_records_stops_at_end_offset(tmp_path):
+    from var.live_feed.shadow import last_session_records
+
+    journal = tmp_path / "bars.jsonl"
+    first = {"session": "2026-06-17", "ts": 100, "symbol": "NQ"}
+    journal.write_text(json.dumps(first) + "\n", encoding="utf-8")
+    offset = journal.stat().st_size
+    with journal.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"session": "2026-06-17", "ts": 160, "symbol": "NQ"}) + "\n")
+    records = last_session_records(journal, end_offset=offset)
+    assert [r["ts"] for r in records] == [100]
+
+
+def test_shadow_restart_tails_bars_appended_during_priming(tmp_path, monkeypatch):
+    from var.live_feed import shadow
+
+    journal = tmp_path / "bars.jsonl"
+    first = {"session": "2026-06-17", "ts": 100, "symbol": "NQ"}
+    journal.write_text(json.dumps(first) + "\n", encoding="utf-8")
+    offset = journal.stat().st_size
+
+    def fake_last_session_records(path, end_offset=None):
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"session": "2026-06-17", "ts": 160, "symbol": "NQ"}) + "\n")
+        assert end_offset == offset
+        return [first]
+
+    class FakeCore:
+        def __init__(self):
+            self.day = "2026-06-17"
+            self.seen_ids = set()
+
+        def mark_seen(self, ids):
+            self.seen_ids.update(ids)
+
+        def feed(self, record):
+            return []
+
+        def status(self):
+            return {"session": self.day}
+
+    monkeypatch.setattr(shadow, "last_session_records", fake_last_session_records)
+    core = FakeCore()
+    got = shadow.prime_session(
+        core, journal, tmp_path / "signals.jsonl", tmp_path / "state.json", lambda s: None
+    )
+    assert got == offset
+    fh = shadow._open_source(journal, False, got)
+    try:
+        lines = fh.readlines()
+    finally:
+        fh.close()
+    assert [json.loads(line)["ts"] for line in lines] == [160]
+
+
 def test_bridge_does_not_retry_poison_bars(tmp_path):
     """Una barra inválida se rechaza con 200 y detalle: no se reintenta."""
     store = BarStore(tmp_path / "bars.jsonl", tmp_path / "state.json")
