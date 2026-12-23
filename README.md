@@ -54,7 +54,10 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 **Avanzado:** añade 4 pantallas más.
 
 - **Gráfico:** velas 1/5/15/30 min, Opening Range, VWAP, ATR, marcadores de señal, SL/TP
-  y comparación NQ vs ES.
+  y comparación NQ vs ES. La barra de lectura muestra la vela bajo el cursor (o la última)
+  con apertura, máximo, mínimo, cierre y volumen. Con el foco en el gráfico: `←`/`→` mueven
+  el cursor, `Home`/`End` van a la primera o última vela, `+`/`−` hacen zoom y `Esc` quita
+  el cursor. El botón **Ir a la última vela** vuelve a la vela más reciente.
 - **Estadísticas:** win rate, profit factor, expectativa, drawdown, Sharpe, Sortino,
   rachas, curvas y backtesting. En la pestaña **Por mes** hay un **Calendario de resultados**
   con el P&L de cada día, el resumen del mes (total, operaciones, win rate, mejor y peor día)

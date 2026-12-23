@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ColorType,
   CrosshairMode,
@@ -6,12 +6,13 @@ import {
   IPriceLine,
   ISeriesApi,
   LineStyle,
+  MouseEventParams,
   UTCTimestamp,
   createChart,
 } from 'lightweight-charts';
 import { Marker, OHLC, OpeningRange, Position } from '../types';
 import { chartPalette, useTheme } from '../theme';
-import { aggregate, atr, dateTimeET, vwap } from '../utils';
+import { aggregate, atr, dateTimeET, num, vwap } from '../utils';
 import { useI18n } from '../i18n';
 
 interface Props {
@@ -25,6 +26,7 @@ interface Props {
   showVwap?: boolean;
   showAtr?: boolean;
   height?: number;
+  scrollToLastRequest?: number;
 }
 
 const BAR_SPACING = 4;
@@ -60,6 +62,7 @@ export default function CandleChart({
   showVwap = false,
   showAtr = false,
   height = 420,
+  scrollToLastRequest = 0,
 }: Props) {
   const { resolved } = useTheme();
   const { t } = useI18n();
@@ -79,6 +82,10 @@ export default function CandleChart({
   const drawRef = useRef<() => void>(() => {});
   const fittedRef = useRef(false);
   const tfRef = useRef(timeframe);
+  const [crosshairTime, setCrosshairTime] = useState<number | null>(null);
+  const crosshairTimeRef = useRef<number | null>(null);
+  const agg = useMemo(() => aggregate(bars, timeframe), [bars, timeframe]);
+  const aggRef = useRef<OHLC[]>(agg);
 
   const positionHandle = () => {
     const chart = chartRef.current;
@@ -216,6 +223,17 @@ export default function CandleChart({
     volumeRef.current = volume;
     vwapRef.current = vwapLine;
     atrRef.current = atrLine;
+    crosshairTimeRef.current = null;
+    setCrosshairTime(null);
+
+    const onCrosshairMove = (param: MouseEventParams) => {
+      const time = typeof param.time === 'number' ? param.time : null;
+      const next = time !== null && aggRef.current.some((b) => b.t === time) ? time : null;
+      if (crosshairTimeRef.current === next) return;
+      crosshairTimeRef.current = next;
+      setCrosshairTime(next);
+    };
+    chart.subscribeCrosshairMove(onCrosshairMove);
 
     const resize = () => {
       const current = wrapRef.current;
@@ -232,6 +250,7 @@ export default function CandleChart({
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', resize);
+      chart.unsubscribeCrosshairMove(onCrosshairMove);
       chart.remove();
       chartRef.current = null;
       candleRef.current = null;
@@ -245,7 +264,7 @@ export default function CandleChart({
     const volume = volumeRef.current;
     if (!chart || !candle || !volume) return;
 
-    const agg = aggregate(bars, timeframe);
+    aggRef.current = agg;
     const previousRange = chart.timeScale().getVisibleRange();
     const previousCount = barsCountRef.current;
     candle.setData(
@@ -343,6 +362,13 @@ export default function CandleChart({
     if (tfRef.current !== timeframe) {
       tfRef.current = timeframe;
       fittedRef.current = false;
+      chart.clearCrosshairPosition();
+      crosshairTimeRef.current = null;
+      setCrosshairTime(null);
+    } else if (crosshairTimeRef.current !== null && !agg.some((b) => b.t === crosshairTimeRef.current)) {
+      chart.clearCrosshairPosition();
+      crosshairTimeRef.current = null;
+      setCrosshairTime(null);
     }
     if (!fittedRef.current && agg.length) {
       // El historial puede contener muchas sesiones: encuadra solo la sesión
@@ -364,7 +390,17 @@ export default function CandleChart({
       drawRef.current();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t]);
+  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t]);
+
+  useEffect(() => {
+    if (!scrollToLastRequest) return;
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.clearCrosshairPosition();
+    crosshairTimeRef.current = null;
+    setCrosshairTime(null);
+    chart.timeScale().scrollToRealTime();
+  }, [scrollToLastRequest]);
 
   const draw = () => {
     const canvas = canvasRef.current;
@@ -386,7 +422,6 @@ export default function CandleChart({
 
     const xOf = (ts: number) => chart.timeScale().timeToCoordinate(ts as UTCTimestamp);
     const yOf = (price: number) => series.priceToCoordinate(price);
-    const agg = aggregate(bars, timeframe);
     const last = agg[agg.length - 1];
 
     // Zona del Opening Range
@@ -461,8 +496,120 @@ export default function CandleChart({
   };
   drawRef.current = draw;
 
+  const activeIndex = crosshairTime !== null ? agg.findIndex((b) => b.t === crosshairTime) : -1;
+  const activeBar = activeIndex >= 0 ? agg[activeIndex] : agg[agg.length - 1];
+  const showCrosshair = activeIndex >= 0;
+  const hasVolume = agg.some((b) => Number.isFinite(b.v) && b.v > 0);
+
+  const ensureVisible = (index: number) => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const scale = chart.timeScale();
+    const range = scale.getVisibleLogicalRange();
+    if (!range) return;
+    const span = range.to - range.from;
+    if (span <= 0) return;
+    if (index < range.from + 1) {
+      const from = Math.max(0, index - 1);
+      scale.setVisibleLogicalRange({ from, to: from + span });
+    } else if (index > range.to - 1) {
+      const to = index + 1;
+      scale.setVisibleLogicalRange({ from: to - span, to });
+    }
+  };
+
+  const moveCrosshair = (index: number) => {
+    const chart = chartRef.current;
+    const series = candleRef.current;
+    if (!chart || !series || !agg.length) return;
+    const clamped = Math.max(0, Math.min(agg.length - 1, index));
+    ensureVisible(clamped);
+    const bar = agg[clamped];
+    chart.setCrosshairPosition(bar.c, bar.t as UTCTimestamp, series);
+    crosshairTimeRef.current = bar.t;
+    setCrosshairTime(bar.t);
+  };
+
+  const clearCrosshair = () => {
+    chartRef.current?.clearCrosshairPosition();
+    crosshairTimeRef.current = null;
+    setCrosshairTime(null);
+  };
+
+  const zoomChart = (factor: number) => {
+    const chart = chartRef.current;
+    if (!chart || !agg.length) return;
+    const scale = chart.timeScale();
+    const range = scale.getVisibleLogicalRange();
+    if (!range) return;
+    const span = range.to - range.from;
+    if (span <= 0) return;
+    const minSpan = 4;
+    const maxSpan = Math.max(agg.length + 8, 20, span);
+    const nextSpan = Math.max(minSpan, Math.min(maxSpan, span * factor));
+    const center = activeIndex >= 0 ? activeIndex : (range.from + range.to) / 2;
+    const from = Math.max(0, center - nextSpan / 2);
+    scale.setVisibleLogicalRange({ from, to: from + nextSpan });
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+    if (!agg.length) return;
+    const lastIndex = agg.length - 1;
+    const baseIndex = activeIndex >= 0 ? activeIndex : lastIndex;
+    switch (event.key) {
+      case 'ArrowLeft':
+        event.preventDefault();
+        moveCrosshair(baseIndex - 1);
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        moveCrosshair(baseIndex + 1);
+        break;
+      case 'Home':
+        event.preventDefault();
+        moveCrosshair(0);
+        break;
+      case 'End':
+        event.preventDefault();
+        moveCrosshair(lastIndex);
+        break;
+      case '+':
+      case '=':
+        event.preventDefault();
+        zoomChart(0.8);
+        break;
+      case '-':
+      case '_':
+        event.preventDefault();
+        zoomChart(1.25);
+        break;
+      case 'Escape':
+        if (crosshairTime !== null) {
+          event.preventDefault();
+          clearCrosshair();
+        }
+        break;
+      default:
+        break;
+    }
+  };
+
   return (
-    <div className="chart-shell" ref={wrapRef} style={{ height }} role="group" aria-label={t('Gráfico de velas MNQ')}>
+    <div
+      className="chart-shell"
+      ref={wrapRef}
+      style={{ height }}
+      role="group"
+      aria-label={t('Gráfico de velas MNQ')}
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+    >
+      <span className="sr-only">
+        {t('Usa las flechas para mover el cursor, Home y End para ir a la primera o última vela, + y − para zoom y Esc para quitar el cursor.')}
+      </span>
       <div ref={chartContainerRef} style={{ position: 'absolute', inset: 0 }} />
       <canvas ref={canvasRef} className="chart-overlay" style={{ width: '100%', height: '100%' }} />
       <div
@@ -475,10 +622,32 @@ export default function CandleChart({
         onPointerDown={startPriceResize}
         onDoubleClick={resetPriceWidth}
       />
-      {bars.length > 0 && (
-        <div className="chart-time-stamp" title={t('Fecha y hora de la última vela mostrada')}>
-          <span>{t('Última vela')}</span>
-          <strong>{dateTimeET(bars[bars.length - 1].t)}</strong>
+      {bars.length > 0 && activeBar && (
+        <div className="chart-ohlc" role="group" aria-label={t('Lectura OHLC de la vela')} title={t('Datos de la vela')}>
+          <span className="chart-ohlc-tag">{showCrosshair ? t('Vela') : t('Última vela')}</span>
+          <span className="chart-ohlc-time">{dateTimeET(activeBar.t)}</span>
+          <span className="chart-ohlc-item" title={t('Apertura')}>
+            <span className="chart-ohlc-label">O</span>
+            <span className="chart-ohlc-value">{num(activeBar.o)}</span>
+          </span>
+          <span className="chart-ohlc-item" title={t('Máximo')}>
+            <span className="chart-ohlc-label">H</span>
+            <span className="chart-ohlc-value">{num(activeBar.h)}</span>
+          </span>
+          <span className="chart-ohlc-item" title={t('Mínimo')}>
+            <span className="chart-ohlc-label">L</span>
+            <span className="chart-ohlc-value">{num(activeBar.l)}</span>
+          </span>
+          <span className="chart-ohlc-item" title={t('Cierre')}>
+            <span className="chart-ohlc-label">C</span>
+            <span className={`chart-ohlc-value ${activeBar.c >= activeBar.o ? 'pos' : 'neg'}`}>{num(activeBar.c)}</span>
+          </span>
+          {hasVolume && (
+            <span className="chart-ohlc-item" title={t('Volumen')}>
+              <span className="chart-ohlc-label">V</span>
+              <span className="chart-ohlc-value">{num(activeBar.v, 0)}</span>
+            </span>
+          )}
         </div>
       )}
       {!bars.length && (

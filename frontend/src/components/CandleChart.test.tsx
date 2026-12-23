@@ -1,9 +1,10 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChart } from 'lightweight-charts';
 import type { Marker, OHLC, OpeningRange, Position } from '../types';
 import { ThemeProvider } from '../theme';
+import { dateTimeET } from '../utils';
 import CandleChart from './CandleChart';
 
 const mocks = vi.hoisted(() => {
@@ -22,6 +23,9 @@ const mocks = vi.hoisted(() => {
     applyOptions: vi.fn(),
     subscribeVisibleTimeRangeChange: vi.fn(),
     timeToCoordinate: vi.fn(() => 50),
+    getVisibleLogicalRange: vi.fn(() => null as { from: number; to: number } | null),
+    setVisibleLogicalRange: vi.fn(),
+    scrollToRealTime: vi.fn(),
   };
   const priceScale = { width: vi.fn(() => 60), applyOptions: vi.fn() };
   const chart = {
@@ -32,6 +36,10 @@ const mocks = vi.hoisted(() => {
     timeScale: vi.fn(() => timeScale),
     applyOptions: vi.fn(),
     remove: vi.fn(),
+    subscribeCrosshairMove: vi.fn(),
+    unsubscribeCrosshairMove: vi.fn(),
+    setCrosshairPosition: vi.fn(),
+    clearCrosshairPosition: vi.fn(),
   };
   return { makeSeries, timeScale, priceScale, chart };
 });
@@ -118,6 +126,13 @@ describe('CandleChart', () => {
     mocks.timeScale.getVisibleRange.mockReset().mockReturnValue(null);
     mocks.timeScale.setVisibleRange.mockReset();
     mocks.timeScale.fitContent.mockReset();
+    mocks.timeScale.getVisibleLogicalRange.mockReset().mockReturnValue(null);
+    mocks.timeScale.setVisibleLogicalRange.mockReset();
+    mocks.timeScale.scrollToRealTime.mockReset();
+    mocks.chart.subscribeCrosshairMove.mockReset();
+    mocks.chart.unsubscribeCrosshairMove.mockReset();
+    mocks.chart.setCrosshairPosition.mockReset();
+    mocks.chart.clearCrosshairPosition.mockReset();
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       callback(0);
@@ -368,5 +383,199 @@ describe('CandleChart', () => {
     fireEvent.doubleClick(handle);
     expect(mocks.priceScale.applyOptions).toHaveBeenCalledWith({ minimumWidth: 0 });
     expect(localStorage.getItem('yed.priceScaleWidth')).toBeNull();
+  });
+
+  it('shows the last candle in the OHLC readout and follows the crosshair', () => {
+    const bars = makeBars(5);
+    render(
+      <CandleChart
+        bars={bars}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+      />,
+    );
+
+    const readout = () => screen.getByRole('group', { name: 'Lectura OHLC de la vela' });
+    expect(screen.getByText('Última vela')).toBeInTheDocument();
+    expect(within(readout()).getByText(dateTimeET(BASE + 240))).toBeInTheDocument();
+    expect(within(readout()).getByText('104.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('106.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('103.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('105.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('14')).toBeInTheDocument();
+
+    const handler = mocks.chart.subscribeCrosshairMove.mock.calls[0][0] as (param: {
+      time?: number;
+      seriesData: Map<unknown, unknown>;
+    }) => void;
+    act(() => handler({ time: BASE + 60, seriesData: new Map() }));
+
+    expect(screen.getByText('Vela')).toBeInTheDocument();
+    expect(screen.queryByText('Última vela')).not.toBeInTheDocument();
+    expect(within(readout()).getByText(dateTimeET(BASE + 60))).toBeInTheDocument();
+    expect(within(readout()).getByText('101.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('103.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('100.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('102.00')).toBeInTheDocument();
+    expect(within(readout()).getByText('11')).toBeInTheDocument();
+
+    act(() => handler({ time: undefined, seriesData: new Map() }));
+
+    expect(screen.getByText('Última vela')).toBeInTheDocument();
+    expect(within(readout()).getByText('105.00')).toBeInTheDocument();
+  });
+
+  it('hides volume when the data has no volume', () => {
+    const bars = makeBars(5).map((bar) => ({ ...bar, v: 0 }));
+    render(
+      <CandleChart
+        bars={bars}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+      />,
+    );
+
+    const readout = screen.getByRole('group', { name: 'Lectura OHLC de la vela' });
+    expect(within(readout).queryByText('V')).not.toBeInTheDocument();
+    expect(within(readout).getByText('104.00')).toBeInTheDocument();
+  });
+
+  it('moves the crosshair with the keyboard and clears it with Escape', () => {
+    const bars = makeBars(5);
+    render(
+      <CandleChart
+        bars={bars}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+      />,
+    );
+
+    const shell = screen.getByRole('group', { name: 'Gráfico de velas MNQ' });
+    shell.focus();
+
+    fireEvent.keyDown(shell, { key: 'ArrowLeft' });
+    expect(mocks.chart.setCrosshairPosition).toHaveBeenLastCalledWith(104, BASE + 180, candle);
+    expect(screen.getByText('Vela')).toBeInTheDocument();
+
+    fireEvent.keyDown(shell, { key: 'ArrowLeft' });
+    expect(mocks.chart.setCrosshairPosition).toHaveBeenLastCalledWith(103, BASE + 120, candle);
+
+    fireEvent.keyDown(shell, { key: 'ArrowRight' });
+    expect(mocks.chart.setCrosshairPosition).toHaveBeenLastCalledWith(104, BASE + 180, candle);
+
+    fireEvent.keyDown(shell, { key: 'Home' });
+    expect(mocks.chart.setCrosshairPosition).toHaveBeenLastCalledWith(101, BASE, candle);
+
+    fireEvent.keyDown(shell, { key: 'End' });
+    expect(mocks.chart.setCrosshairPosition).toHaveBeenLastCalledWith(105, BASE + 240, candle);
+
+    fireEvent.keyDown(shell, { key: 'Escape' });
+    expect(mocks.chart.clearCrosshairPosition).toHaveBeenCalled();
+    expect(screen.getByText('Última vela')).toBeInTheDocument();
+
+    fireEvent.keyDown(shell, { key: 'ArrowRight' });
+    expect(mocks.chart.setCrosshairPosition).toHaveBeenLastCalledWith(105, BASE + 240, candle);
+  });
+
+  it('ignores chart keys while typing in an input or with modifiers', () => {
+    render(
+      <CandleChart
+        bars={makeBars(5)}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+      />,
+    );
+
+    const shell = screen.getByRole('group', { name: 'Gráfico de velas MNQ' });
+    const input = document.createElement('input');
+    shell.appendChild(input);
+    fireEvent.keyDown(input, { key: 'ArrowLeft' });
+    fireEvent.keyDown(shell, { key: 'ArrowLeft', ctrlKey: true });
+    input.remove();
+
+    expect(mocks.chart.setCrosshairPosition).not.toHaveBeenCalled();
+  });
+
+  it('zooms in and out with + and -', () => {
+    render(
+      <CandleChart
+        bars={makeBars(20)}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+      />,
+    );
+
+    const shell = screen.getByRole('group', { name: 'Gráfico de velas MNQ' });
+    mocks.timeScale.getVisibleLogicalRange.mockReturnValue({ from: 0, to: 10 });
+
+    fireEvent.keyDown(shell, { key: '+' });
+    expect(mocks.timeScale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 1, to: 9 });
+
+    fireEvent.keyDown(shell, { key: '-' });
+    expect(mocks.timeScale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: 12.5 });
+
+    mocks.timeScale.getVisibleLogicalRange.mockReturnValue({ from: 0, to: 100 });
+    fireEvent.keyDown(shell, { key: '-' });
+    expect(mocks.timeScale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: 100 });
+  });
+
+  it('scrolls the visible range to keep the keyboard crosshair in view', () => {
+    render(
+      <CandleChart
+        bars={makeBars(20)}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+      />,
+    );
+
+    const shell = screen.getByRole('group', { name: 'Gráfico de velas MNQ' });
+    mocks.timeScale.getVisibleLogicalRange.mockReturnValue({ from: 10, to: 19 });
+
+    fireEvent.keyDown(shell, { key: 'Home' });
+    expect(mocks.timeScale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 0, to: 9 });
+
+    mocks.timeScale.getVisibleLogicalRange.mockReturnValue({ from: 0, to: 9 });
+    fireEvent.keyDown(shell, { key: 'End' });
+    expect(mocks.timeScale.setVisibleLogicalRange).toHaveBeenLastCalledWith({ from: 11, to: 20 });
+  });
+
+  it('scrolls to the last candle when requested and clears the crosshair', () => {
+    const bars = makeBars(5);
+    const { rerender } = render(
+      <CandleChart
+        bars={bars}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+        scrollToLastRequest={0}
+      />,
+    );
+    expect(mocks.timeScale.scrollToRealTime).not.toHaveBeenCalled();
+
+    rerender(
+      <CandleChart
+        bars={bars}
+        timeframe={1}
+        openingRange={null}
+        markers={[]}
+        position={null}
+        scrollToLastRequest={1}
+      />,
+    );
+    expect(mocks.timeScale.scrollToRealTime).toHaveBeenCalledTimes(1);
+    expect(mocks.chart.clearCrosshairPosition).toHaveBeenCalled();
   });
 });

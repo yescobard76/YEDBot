@@ -17,13 +17,14 @@ vi.mock('../store', () => ({
 }));
 
 vi.mock('../components/CandleChart', () => ({
-  default: (props: { timeframe: number; showVwap?: boolean; showAtr?: boolean; bars: unknown[] }) => (
+  default: (props: { timeframe: number; showVwap?: boolean; showAtr?: boolean; bars: unknown[]; scrollToLastRequest?: number }) => (
     <div
       data-testid="candle"
       data-tf={props.timeframe}
       data-vwap={String(Boolean(props.showVwap))}
       data-atr={String(Boolean(props.showAtr))}
       data-bars={props.bars.length}
+      data-scroll={props.scrollToLastRequest ?? 0}
     />
   ),
 }));
@@ -125,5 +126,34 @@ describe('ChartPage', () => {
     expect(screen.getByText('Ruptura bajista confirmada')).toBeInTheDocument();
     expect(screen.getByText(/SL 19,950.00/)).toBeInTheDocument();
     expect(screen.getByText(/TP 20,150.00/)).toBeInTheDocument();
+  });
+
+  it('scrolls to the last candle with the button', () => {
+    mocks.state.snap = makeSnapshot({
+      chart: {
+        ...makeSnapshot().chart,
+        bars: [
+          { t: 1_700_000_000, o: 100, h: 101, l: 99, c: 100.5, v: 10 },
+          { t: 1_700_000_060, o: 100.5, h: 102, l: 100, c: 101.5, v: 12 },
+        ],
+      },
+    });
+    render(<ChartPage />);
+
+    const candle = screen.getByTestId('candle');
+    expect(candle).toHaveAttribute('data-scroll', '0');
+    const button = screen.getByRole('button', { name: 'Ir a la última vela' });
+    expect(button).toBeEnabled();
+
+    fireEvent.click(button);
+    expect(candle).toHaveAttribute('data-scroll', '1');
+
+    fireEvent.click(button);
+    expect(candle).toHaveAttribute('data-scroll', '2');
+  });
+
+  it('disables the last-candle button when there are no bars', () => {
+    render(<ChartPage />);
+    expect(screen.getByRole('button', { name: 'Ir a la última vela' })).toBeDisabled();
   });
 });
