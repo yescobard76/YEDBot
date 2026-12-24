@@ -344,9 +344,11 @@ def test_report_page_shows_metrics_curve_table_csv_and_print(dashboard: Dashboar
     page.get_by_role("button", name="Imprimir / PDF", exact=True).click()
     assert page.evaluate("() => window.__printed") == 1
 
+    page.evaluate("() => { const el = document.createElement('div'); el.id = 'test-update-strip'; el.className = 'update-strip'; el.textContent = 'update'; document.body.prepend(el); }")
     page.emulate_media(media="print")
     page.wait_for_timeout(150)
     assert not page.locator(".sidebar").is_visible()
+    assert page.locator(".update-strip").evaluate_all("els => els.every(el => getComputedStyle(el).display === 'none')")
     assert not page.locator(".topbar").is_visible()
     assert not page.locator(".page-head").is_visible()
     print_head = page.locator("header").filter(has_text="Reporte de rendimiento")
@@ -360,6 +362,7 @@ def test_report_page_shows_metrics_curve_table_csv_and_print(dashboard: Dashboar
     assert page.locator("table").is_visible()
     page.emulate_media(media="screen")
     page.wait_for_timeout(100)
+    page.evaluate("() => document.getElementById('test-update-strip')?.remove()")
     assert page.locator(".sidebar").is_visible()
 
     page.get_by_role("button", name="Mes pasado", exact=True).click()
