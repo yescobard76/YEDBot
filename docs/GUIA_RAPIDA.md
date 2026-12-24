@@ -90,7 +90,7 @@ real.
 - **Básico** (por defecto): Inicio, Operaciones e Historial con pantallas simples. Ideal
   para ver estado, dinero y operaciones.
 - **Avanzado**: añade Gráfico, Repetición, Diario, Calendario, Estadísticas,
-  Configuración, Consola y Ayuda (11 pantallas en total). Aquí están los controles
+  Configuración, Consola, Ayuda y Reporte (12 pantallas en total). Aquí están los controles
   finos, el backtest y los parámetros.
 
 Puedes cambiar cuando quieras. El bot sigue igual; solo cambia lo que ves.
@@ -235,9 +235,9 @@ Con el foco en el gráfico (haz clic en él):
 - `+` / `−`: acercan o alejan.
 - `Esc`: quitan el cursor.
 
-En modo **Avanzado**, las teclas `1` a `9`, `0` y `C` abren Inicio, Gráfico, Repetición,
-Operaciones, Historial, Diario, Calendario, Estadísticas, Configuración, Consola y Ayuda
-(`0` es Ayuda y `C` es Calendario). En modo **Básico**, `1` Inicio, `2` Operaciones y `3`
+En modo **Avanzado**, las teclas `1` a `9`, `0`, `C` y `R` abren Inicio, Gráfico,
+Repetición, Operaciones, Historial, Diario, Calendario, Estadísticas, Configuración,
+Consola, Ayuda y Reporte (`0` es Ayuda, `C` es Calendario y `R` es Reporte). En modo **Básico**, `1` Inicio, `2` Operaciones y `3`
 Historial. La tecla `?` abre o cierra la ventana de atajos y `Esc` la cierra. Los atajos
 no se activan mientras escribes en un campo.
 
@@ -258,6 +258,12 @@ operaciones cerró; los días sin operaciones quedan vacíos. Las flechas cambia
 total del mes, el mejor día, el peor día, los días verdes, los días rojos y los días con
 operaciones. Haz clic en un día para ver sus operaciones (hora, lado, P&L y R) y abrirlas
 en **Repetición**.
+
+En **Reporte** (modo Avanzado, tecla `R`) ves el resumen del periodo listo para imprimir
+o guardar en PDF. Elige **Este mes**, **Mes pasado**, **Últimos 3 meses** o **Todo**.
+Arriba están las métricas, luego la curva de equity y la tabla de operaciones.
+**Imprimir / PDF** abre la impresión del navegador y **Descargar CSV** baja las
+operaciones del periodo.
 
 `Ctrl+K` (o `⌘K` en Mac) o el botón **Buscar** de la barra superior abren la paleta de
 comandos. Escribe para buscar una página o una acción (Empezar, Pausar, Detener, tema,
@@ -323,6 +329,8 @@ El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle e
 - **Diario:** cada operación cerrada tiene notas, etiquetas y captura.
 - **Calendario:** página **Calendario** (modo Avanzado) con el P&L de cada día, totales
   por semana y por mes, y el detalle de las operaciones de cada día.
+- **Reporte:** página **Reporte** (modo Avanzado, tecla `R`) con métricas, curva de
+  equity y tabla de operaciones del periodo. **Imprimir / PDF** y **Descargar CSV**.
 - **Aviso legal:** al pie de todas las pantallas, con enlace a [LEGAL.md](LEGAL.md).
 
 ## 23. Qué no esperar

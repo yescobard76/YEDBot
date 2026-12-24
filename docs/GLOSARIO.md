@@ -144,10 +144,14 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
   botón **Hoy**, total por semana a la derecha, resumen del mes (total, mejor día, peor
   día, días verdes, días rojos y días con operaciones) y el detalle de las operaciones
   del día con enlace a **Repetición**.
+- **Reporte:** página de la barra lateral (modo Avanzado, tecla `R`) con las métricas,
+  la curva de equity y la tabla de operaciones de un periodo (**Este mes**, **Mes
+  pasado**, **Últimos 3 meses** o **Todo**). **Imprimir / PDF** abre la impresión del
+  navegador y **Descargar CSV** baja las operaciones del periodo.
 - **Ayuda:** página de la barra lateral (modo Avanzado, tecla `0`) con una guía de 5
   pasos, glosario, preguntas frecuentes, atajos de teclado y buscador. También se abre
   desde **¿Dudas? Abre la Ayuda** al pie de Inicio (modo Básico).
-- **Atajos de teclado:** teclas `1` a `9`, `0` y `C` para cambiar de página en Avanzado
+- **Atajos de teclado:** teclas `1` a `9`, `0`, `C` y `R` para cambiar de página en Avanzado
   (`1` a `3` en Básico), `Ctrl+K` para la paleta de comandos, `?` para la ventana de
   atajos y, en el gráfico, flechas, `Home`/`End`, `+`/`−` y `Esc`.
 - **Lectura OHLC:** barra del gráfico que muestra apertura (O), máximo (H), mínimo (L),

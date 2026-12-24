@@ -21,6 +21,15 @@ periodo elegido.
 El informe se arma en el navegador con los datos que ya muestra el panel. No hay un
 endpoint nuevo en el servidor.
 
+## Página Reporte
+
+En modo **Avanzado**, la página **Reporte** (tecla `R`) muestra el informe en pantalla.
+Elige **Este mes**, **Mes pasado**, **Últimos 3 meses** o **Todo**; las métricas, la
+curva de equity y la tabla de operaciones cambian con el periodo. **Imprimir / PDF**
+abre la impresión del navegador con un encabezado limpio (sin menú ni barra lateral) y
+**Descargar CSV** baja las operaciones del periodo. Si no hay operaciones, la página lo
+dice y el botón de CSV queda apagado.
+
 ## Exportar CSV
 
 En **Historial** (modo Avanzado) el botón **Exportar CSV** descarga las operaciones
