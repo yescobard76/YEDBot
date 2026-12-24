@@ -83,7 +83,10 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   En la pestaña **Avanzado** están **Broker**, **Notificaciones**, **Salud del sistema**,
   **Copia de seguridad** y **Apariencia** (tema e idioma). Arriba hay un buscador
   **Buscar ajuste…** que filtra por sección, campo o ayuda en todas las pestañas; al
-  guardar se envía toda la configuración.
+  guardar se envía toda la configuración. En la pestaña **Estrategia** está el interruptor
+  **Retesteo 33% (experimental)**, apagado por defecto: activa `or_retracement` con 0,33
+  como candidato de investigación; ver
+  [docs/PRE_REGISTRO_H_RETR33_2026-12-24.md](docs/PRE_REGISTRO_H_RETR33_2026-12-24.md).
 - **Consola:** eventos en tiempo real con filtros por nivel, categoría y búsqueda.
 - **Ayuda:** guía rápida con pasos, glosario, preguntas frecuentes, atajos de teclado y
   buscador. También se abre desde el enlace **¿Dudas? Abre la Ayuda** del pie de Básico.

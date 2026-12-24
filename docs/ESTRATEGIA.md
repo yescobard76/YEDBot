@@ -110,6 +110,12 @@ contrario a la ruptura bloquea el setup.
 > `MID = (ORH + ORL)/2`, y se ofrecen `breakout_level` y `half_leg` como variantes
 > configurables para reproducir la metodología original y compararlas con backtests.
 
+> **Flag experimental `strategy.retr33_enabled` (apagado por defecto):** cuando está
+> activo, la estrategia usa `entry_reference = or_retracement` y
+> `or_retracement_pct = 0,33` sin cambiar el resto de la configuración. Es un candidato de
+> investigación (H-RETR33-2026-12-24) y necesita confirmación en una muestra nueva; ver
+> [PRE_REGISTRO_H_RETR33_2026-12-24.md](PRE_REGISTRO_H_RETR33_2026-12-24.md).
+
 Condiciones:
 
 ```

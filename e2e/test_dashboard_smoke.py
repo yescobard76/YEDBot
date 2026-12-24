@@ -128,6 +128,39 @@ def test_main_controls_and_config_form(dashboard: Dashboard) -> None:
     dashboard.assert_clean("controles y configuración")
 
 
+def test_config_retr33_toggle_locks_reference_and_shows_note(dashboard: Dashboard) -> None:
+    dashboard.open()
+    page = dashboard.page
+    set_mode(page, "Avanzado")
+    wait_heading(page, "Inicio")
+    click_nav(page, "Configuración")
+    wait_heading(page, "Configuración")
+    dashboard.wait_idle()
+
+    row = page.locator(".switch-row", has_text="Retesteo 33% (experimental)")
+    row.wait_for(state="visible", timeout=5000)
+    toggle = row.locator("label.switch")
+    checkbox = row.get_by_role("checkbox", name="Retesteo 33% (experimental)")
+    assert not checkbox.is_checked()
+    assert page.get_by_text("Candidato de investigación", exact=False).is_visible()
+
+    toggle.click()
+    assert checkbox.is_checked()
+    reference = page.get_by_label("Referencia de entrada", exact=True)
+    assert reference.is_disabled()
+    assert reference.input_value() == "or_retracement"
+    pct = page.get_by_label("Retroceso del Opening Range (%)", exact=True)
+    assert pct.is_disabled()
+    assert pct.input_value() == "33"
+    assert page.get_by_text("Con Retesteo 33% activo", exact=False).is_visible()
+
+    toggle.click()
+    assert not checkbox.is_checked()
+    assert not reference.is_disabled()
+    assert reference.input_value() == "or_mid"
+    dashboard.assert_clean("toggle retr33")
+
+
 def test_no_horizontal_overflow_at_1280_and_900(dashboard: Dashboard) -> None:
     dashboard.open()
     page = dashboard.page

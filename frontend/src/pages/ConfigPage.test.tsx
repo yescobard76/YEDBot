@@ -43,6 +43,8 @@ function makeSettings() {
       min_range_ticks: 10,
       setup_validity_minutes: 60,
       entry_reference: 'or_mid',
+      or_retracement_pct: 0.382,
+      retr33_enabled: false,
       retest_tolerance_ticks: 4,
       entry_trigger: 'close',
       sl_mode: 'structural',
@@ -384,6 +386,62 @@ describe('ConfigPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Stats reset · previous copy at backups/yedbot.db')).toBeInTheDocument();
+    window.localStorage.clear();
+  });
+
+  it('toggles the experimental 33% retest flag, locks the reference and saves it', async () => {
+    render(<ConfigPage />);
+    await screen.findByRole('button', { name: 'Estrategia' });
+
+    const toggle = screen.getByRole('checkbox', { name: 'Retesteo 33% (experimental)' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/Candidato de investigación/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Referencia de entrada')).not.toBeDisabled();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toBeChecked();
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    expect(screen.getByLabelText('Referencia de entrada')).toBeDisabled();
+    expect(screen.getByLabelText('Referencia de entrada')).toHaveValue('or_retracement');
+    expect(screen.getByLabelText('Retroceso del Opening Range (%)')).toBeDisabled();
+    expect(screen.getByLabelText('Retroceso del Opening Range (%)')).toHaveValue(33);
+    expect(screen.getByText(/Con Retesteo 33% activo/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Guardar cambios' })[0]);
+    await waitFor(() => expect(mocks.api.saveConfig).toHaveBeenCalledTimes(1));
+    const [saved] = mocks.api.saveConfig.mock.calls[0];
+    expect(saved.strategy.retr33_enabled).toBe(true);
+    expect(saved.strategy.entry_reference).toBe('or_mid');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Retesteo 33% (experimental)' }));
+    expect(screen.getByLabelText('Referencia de entrada')).not.toBeDisabled();
+    expect(screen.getByLabelText('Referencia de entrada')).toHaveValue('or_mid');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Guardar cambios' })[0]);
+    await waitFor(() => expect(mocks.api.saveConfig).toHaveBeenCalledTimes(2));
+    expect(mocks.api.saveConfig.mock.calls[1][0].strategy.retr33_enabled).toBe(false);
+  });
+
+  it('shows the 33% retest toggle in English and reflects an enabled config', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    const enabled = makeSettings();
+    enabled.strategy = { ...enabled.strategy, retr33_enabled: true } as any;
+    mocks.api.config.mockResolvedValue({ settings: enabled });
+    render(
+      <I18nProvider>
+        <ConfigPage />
+      </I18nProvider>,
+    );
+    await screen.findByRole('button', { name: 'Strategy' });
+
+    const toggle = screen.getByRole('checkbox', { name: '33% retest (experimental)' });
+    expect(toggle).toBeChecked();
+    expect(screen.getByText(/Research candidate/)).toBeInTheDocument();
+    expect(screen.getByText(/With 33% retest on/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Entry reference')).toBeDisabled();
+    expect(screen.getByLabelText('Entry reference')).toHaveValue('or_retracement');
+    expect(screen.getByLabelText('Opening Range pullback (%)')).toBeDisabled();
+    expect(screen.getByLabelText('Opening Range pullback (%)')).toHaveValue(33);
     window.localStorage.clear();
   });
 });

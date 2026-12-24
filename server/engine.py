@@ -20,7 +20,14 @@ from typing import Any
 
 from . import notify
 from .broker import BracketOrder, Broker, Position as BrokerPosition, ReconcileReport
-from .config import BASE_DIR, CONFIG_PATH, Settings, apply_settings, save_settings
+from .config import (
+    BASE_DIR,
+    CONFIG_PATH,
+    Settings,
+    apply_settings,
+    effective_settings,
+    save_settings,
+)
 from .db import Store
 from .execution import ExecutionEngine
 from .experiments import ExperimentError, assert_parity, identity_from_feed
@@ -55,7 +62,7 @@ class TradingEngine:
         self._subs: set[asyncio.Queue] = set()
         self.settings = self._disable_missing_news(settings)
         self.risk = RiskManager(self.settings)
-        self.strategy = ORBStrategy(self.settings)
+        self.strategy = ORBStrategy(effective_settings(self.settings))
         self.execution = ExecutionEngine(
             self.settings,
             self._emit,
@@ -990,7 +997,7 @@ class TradingEngine:
             except Exception as exc:
                 return False, f"Configuración no aplicada: {exc}"
         try:
-            new_strategy = ORBStrategy(new)
+            new_strategy = ORBStrategy(effective_settings(new))
             new_news = ExecutionEngine._load_news(new)
         except Exception as exc:
             return False, f"Configuración inválida: {exc}"
@@ -1554,6 +1561,7 @@ class TradingEngine:
             )
         markers.sort(key=lambda m: m["ts"])
         risk_cfg = self.settings.risk
+        strategy_cfg = effective_settings(self.settings).strategy
         daily_pnl = self.day_realized + unrealized
         daily_loss_limit = self.risk.daily_loss_limit(self.day_start_equity)
         daily_loss_remaining = self.risk.daily_loss_remaining(daily_pnl, self.day_start_equity)
@@ -1644,11 +1652,13 @@ class TradingEngine:
                 "smt": self.assess.smt or self._session_smt,
             },
             "config": {
-                "confirm_tf": self.settings.strategy.confirm_tf,
-                "entry_reference": self.settings.strategy.entry_reference,
-                "use_smt": self.settings.strategy.use_smt,
-                "sl_mode": self.settings.strategy.sl_mode,
-                "tp_rr": self.settings.strategy.tp_rr,
+                "confirm_tf": strategy_cfg.confirm_tf,
+                "entry_reference": strategy_cfg.entry_reference,
+                "or_retracement_pct": strategy_cfg.or_retracement_pct,
+                "retr33_enabled": strategy_cfg.retr33_enabled,
+                "use_smt": strategy_cfg.use_smt,
+                "sl_mode": strategy_cfg.sl_mode,
+                "tp_rr": strategy_cfg.tp_rr,
                 "risk_per_trade_pct": risk_cfg.risk_per_trade_pct,
                 "daily_loss_limit": round(daily_loss_limit, 2),
                 "vol_sizing_enabled": risk_cfg.vol_sizing_enabled,

@@ -40,6 +40,11 @@ DB_PATH = _profile_path(os.environ.get("YED_DB_PATH"), CONFIG_PATH.parent / "yed
 
 TIMEZONE = "America/New_York"
 
+# Candidato de investigación H-RETR33-2026-12-24. El flag es un atajo de
+# configuración: no cambia los valores guardados, solo la estrategia efectiva.
+RETR33_ENTRY_REFERENCE = "or_retracement"
+RETR33_RETRACEMENT_PCT = 0.33
+
 
 class ORBConfig(BaseModel):
     """Opening Range (Fase A)."""
@@ -117,6 +122,14 @@ class StrategyConfig(BaseModel):
             "0.30 = 30%, 0.382 = 38.2%; 0.50 equivale a or_mid."
         ),
     )
+    retr33_enabled: bool = Field(
+        default=False,
+        description=(
+            "Candidato de investigación H-RETR33-2026-12-24: cuando está activo, "
+            "la estrategia usa entry_reference=or_retracement y "
+            "or_retracement_pct=0.33. Apagado por defecto."
+        ),
+    )
     # E-1: profundidad del retesteo sobre el camino ORH/ORL -> mid.
     # 0 = borde del OR, 0.25 = retesteo superficial, 1 = 50% del OR (or_mid).
     # El default 1.0 conserva exactamente la referencia histórica.
@@ -144,6 +157,17 @@ class StrategyConfig(BaseModel):
     # Take profit
     tp_rr: float = Field(default=3.0, ge=0.5, le=10.0)
     structural_depth: int = Field(default=3, ge=1, le=20)
+
+    def effective(self) -> "StrategyConfig":
+        """Copia con los valores efectivos del candidato retr33 si está activo."""
+        if not self.retr33_enabled:
+            return self
+        return self.model_copy(
+            update={
+                "entry_reference": RETR33_ENTRY_REFERENCE,
+                "or_retracement_pct": RETR33_RETRACEMENT_PCT,
+            }
+        )
 
 
 class RiskConfig(BaseModel):
@@ -398,6 +422,19 @@ class Settings(BaseModel):
         return int(self.strategy.confirm_tf.rstrip("m"))
 
 
+def effective_settings(settings: Settings) -> Settings:
+    """Configuración efectiva que recibe la estrategia.
+
+    Con ``strategy.retr33_enabled`` activo, la estrategia usa
+    ``entry_reference="or_retracement"`` y ``or_retracement_pct=0.33`` sin
+    sobrescribir los valores guardados en el perfil. Apagado, devuelve la misma
+    configuración sin cambios.
+    """
+    if not settings.strategy.retr33_enabled:
+        return settings
+    return settings.model_copy(update={"strategy": settings.strategy.effective()})
+
+
 def _atomic_write(path: Path, payload: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".cfg-", suffix=".tmp")
@@ -462,6 +499,13 @@ def apply_settings(current: Settings, patch: dict) -> Settings:
         base.update(prop_patch)
         merged["prop"] = base
     _deep_merge(merged, patch)
+    strategy_patch = patch.get("strategy") if isinstance(patch, dict) else None
+    if isinstance(strategy_patch, dict):
+        touches_reference = any(
+            key in strategy_patch for key in ("entry_reference", "or_retracement_pct")
+        )
+        if touches_reference and "retr33_enabled" not in strategy_patch:
+            merged["strategy"]["retr33_enabled"] = False
     return Settings.model_validate(merged)
 
 

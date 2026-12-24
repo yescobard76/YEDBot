@@ -38,7 +38,8 @@ export default function PaperCurrentCard({ snap }: { snap: Snapshot }) {
   const running = snap.status === 'running';
   const { stats, trades, configSha256 } = useCurrentPaper(snap);
 
-  const entryLabel = `${strategy.entry_reference ?? '—'}/${strategy.entry_trigger ?? '—'}`;
+  const entryReference = strategy.retr33_enabled ? 'or_retracement' : strategy.entry_reference;
+  const entryLabel = `${entryReference ?? '—'}/${strategy.entry_trigger ?? '—'}`;
   const configLabel = t('{qty} contratos · TP {tp} · {entry} · {fill}', {
     qty: num(Number(risk.max_contracts ?? 0), 0),
     tp: num(Number(strategy.tp_rr ?? 0), 1),

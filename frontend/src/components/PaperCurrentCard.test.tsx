@@ -53,4 +53,12 @@ describe('PaperCurrentCard', () => {
     expect(screen.getAllByText(/9bf4f9c7e1dc/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/4[.,]883/)).toBeNull();
   });
+
+  it('muestra la referencia efectiva cuando retr33 está activo', () => {
+    const active = snap();
+    (active.settings as any).strategy.retr33_enabled = true;
+    render(<PaperCurrentCard snap={active} />);
+
+    expect(screen.getByText(/10 contratos · TP 3.0 · or_retracement\/close · next_open/)).toBeTruthy();
+  });
 });

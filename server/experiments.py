@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from .config import BASE_DIR, Settings
+from .config import BASE_DIR, Settings, effective_settings
 from .confirmatory import (
     CODE_HASH_ALGORITHM,
     _canonical_json,
@@ -283,7 +283,7 @@ def canonical_config(settings: Settings) -> dict[str, Any]:
     ``feed``, ``live`` y ``mode`` quedan fuera: la fuente de datos se fija con
     ``dataset_sha256`` y el modo no cambia las decisiones de la estrategia.
     """
-    payload = settings.model_dump(mode="json")
+    payload = effective_settings(settings).model_dump(mode="json")
     out = {
         key: value
         for key, value in payload.items()
@@ -294,6 +294,9 @@ def canonical_config(settings: Settings) -> dict[str, Any]:
     # entra, porque cambia la regla de sizing.
     if out["risk"].get("size_at_fill") is False:
         del out["risk"]["size_at_fill"]
+    # `retr33_enabled` es un atajo: el hash usa los valores efectivos de
+    # entry_reference y or_retracement_pct, no el flag.
+    out["strategy"].pop("retr33_enabled", None)
     return out
 
 
