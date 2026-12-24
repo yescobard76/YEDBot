@@ -65,7 +65,7 @@
 - [DECISION_RECORD_CONFIG_8765_REVERT_2026-12-13.md](DECISION_RECORD_CONFIG_8765_REVERT_2026-12-13.md) — registro de decisión: reversión de config del 8765 (sustituido).
 - [DECISION_RECORD_NO_CAMBIO_8765_2026-12-05.md](DECISION_RECORD_NO_CAMBIO_8765_2026-12-05.md) — registro de decisión: sin cambio en la config del 8765.
 - [DECISION_SIGUIENTES_PASOS_8765_2026-12-03.md](DECISION_SIGUIENTES_PASOS_8765_2026-12-03.md) — decisión: siguientes pasos del 8765.
-- [ESPECIFICACION_PIPELINE_DATABENTO.md](ESPECIFICACION_PIPELINE_DATABENTO.md) — especificación del pipeline de Databento.
+- [ESPECIFICACION_PIPELINE_DATABENTO.md](ESPECIFICACION_PIPELINE_DATABENTO.md) — especificación del pipeline de Databento; incluye la sección 14 con el uso (`python -m server.market.databento_pipeline`), qué archivos escribe y cómo validar el CSV.
 - [FACTORIAL_STOP_VALIDEZ_2026-11-25.md](FACTORIAL_STOP_VALIDEZ_2026-11-25.md) — factorial stop x frecuencia (qty=1, métricas en R).
 - [FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md](FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md) — follow-ups del carry delta-neutral tras el NO-GO.
 - [INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md](INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md) — informe final: 8765 vs original.
