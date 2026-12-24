@@ -244,6 +244,21 @@ class WeeklyReview(BaseModel):
     r_histogram: list[RHistogramBucket]
 
 
+class TagStats(BaseModel):
+    tag: str
+    trades: int
+    wins: int
+    losses: int
+    win_rate: float
+    net_pnl: float
+    profit_factor: float | None
+    avg_r: float
+
+
+class TagStatsResponse(BaseModel):
+    tags: list[TagStats]
+
+
 class MonteCarloResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
 

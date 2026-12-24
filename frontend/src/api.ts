@@ -13,6 +13,7 @@ import type {
   PresetCatalogResponse,
   PresetComparisonResponse,
   SystemStatus,
+  TagStatsResponse,
   Trade,
   TradeBarsResponse,
   UpdateApplyResult,
@@ -237,6 +238,7 @@ export const api = {
     }),
   weeklyReview: (weekOf?: string) =>
     request<WeeklyReview>(`/journal/weekly${weekOf ? `?week_of=${encodeURIComponent(weekOf)}` : ''}`),
+  journalTags: () => request<TagStatsResponse>('/journal/tags'),
   events: (level?: string, limit = 200) =>
     request<any>(`/events?level=${encodeURIComponent(level || 'all')}&limit=${limit}`),
   stats: (period?: string) => request<any>(`/stats${period ? `?period=${period}` : ''}`),

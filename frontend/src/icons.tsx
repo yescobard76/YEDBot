@@ -36,6 +36,19 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M10 9l5 3-5 3z" />
     </>
   ),
+  journal: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 3v18" />
+      <path d="M12.5 8h3.5M12.5 12h3.5" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+      <path d="M13.5 6.5l3 3" />
+    </>
+  ),
   stats: (
     <>
       <path d="M21 12a9 9 0 1 1-9-9v9z" />

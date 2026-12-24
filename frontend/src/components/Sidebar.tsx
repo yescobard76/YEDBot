@@ -14,6 +14,7 @@ const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'repeticion', label: 'Repetición', icon: 'replay' },
   { key: 'operaciones', label: 'Operaciones', icon: 'trades' },
   { key: 'historial', label: 'Historial', icon: 'history' },
+  { key: 'diario', label: 'Diario', icon: 'journal' },
   { key: 'estadisticas', label: 'Estadísticas', icon: 'stats' },
   { key: 'configuracion', label: 'Configuración', icon: 'config' },
   { key: 'consola', label: 'Consola', icon: 'console' },

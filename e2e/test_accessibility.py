@@ -29,7 +29,7 @@ WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 THEMES = [("Tema oscuro", "dark"), ("Tema claro", "light")]
 
 EN_NAV_BASICO = ["Home", "Trades", "History"]
-EN_NAV_AVANZADO = ["Home", "Chart", "Replay", "Trades", "History", "Stats", "Settings", "Console", "Help"]
+EN_NAV_AVANZADO = ["Home", "Chart", "Replay", "Trades", "History", "Journal", "Stats", "Settings", "Console", "Help"]
 EN_BASIC_PAGES = [
     ("Home", "Your bot, in plain words"),
     ("Trades", "Trades"),
@@ -41,6 +41,7 @@ EN_ADVANCED_PAGES = [
     ("Replay", "Replay"),
     ("Trades", "Trades"),
     ("History", "Trade history"),
+    ("Journal", "Journal"),
     ("Stats", "Stats and performance"),
     ("Settings", "Settings"),
     ("Console", "Console and events"),

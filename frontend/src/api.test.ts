@@ -236,6 +236,11 @@ describe('api client', () => {
     expect(fetchMock).toHaveBeenLastCalledWith('/api/journal/weekly', {
       headers: { 'Content-Type': 'application/json' },
     });
+
+    await api.journalTags();
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/journal/tags', {
+      headers: { 'Content-Type': 'application/json' },
+    });
   });
 });
 
