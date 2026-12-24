@@ -38,6 +38,10 @@ CSV histórico en `data/bars.csv` que **no viene en el repo**. Tienes dos opcion
 
 Sin CSV ni `YED_ALLOW_SIMULATED=1`, el motor rechaza el arranque. No se inventan datos.
 
+La configuración inicial (`data/config.json`) usa **5% de riesgo por operación** con tope
+de 10 contratos. Mira [docs/RIESGO_5PCT.md](docs/RIESGO_5PCT.md) para los números y el
+riesgo que implica.
+
 Guía paso a paso para principiantes: [docs/GUIA_RAPIDA.md](docs/GUIA_RAPIDA.md).
 
 ## Qué ves
@@ -373,6 +377,7 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/REMOTE.md](docs/REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale.
 - [docs/PROTOCOLO_BACKTEST.md](docs/PROTOCOLO_BACKTEST.md) — protocolo pre-registrado.
 - [docs/AJUSTES_FRECUENCIA_SL.md](docs/AJUSTES_FRECUENCIA_SL.md) — presets de frecuencia y stop loss.
+- [docs/RIESGO_5PCT.md](docs/RIESGO_5PCT.md) — riesgo 5% por operación: números y riesgos.
 - [docs/GIT_AUTO_PUSH.md](docs/GIT_AUTO_PUSH.md) — hook de auto-push.
 - [docs/LEGAL.md](docs/LEGAL.md) — legal notices, disclaimers and selling checklist.
 

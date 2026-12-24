@@ -20,6 +20,7 @@
 - [REMOTE.md](REMOTE.md) — abrir el dashboard desde el teléfono con Tailscale o Cloudflare Tunnel.
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) — protocolo de backtest pre-registrado.
 - [AJUSTES_FRECUENCIA_SL.md](AJUSTES_FRECUENCIA_SL.md) — ajustes de frecuencia y stop loss.
+- [RIESGO_5PCT.md](RIESGO_5PCT.md) — riesgo 5% por operación: cambio, números y riesgos.
 - [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — hook de auto-push.
 - [BOT_TRADING_PROMPT_BASE.md](BOT_TRADING_PROMPT_BASE.md) — prompt técnico base.
 

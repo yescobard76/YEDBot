@@ -58,8 +58,8 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
 - **R:** resultado medido en riesgo inicial. +2R = ganaste el doble de lo arriesgado;
   -1R = perdiste lo arriesgado.
 - **R medio:** promedio de R de las operaciones cerradas.
-- **Riesgo por operación:** porcentaje del capital que se arriesga en cada entrada (1% por
-  defecto).
+- **Riesgo por operación:** porcentaje del capital que se arriesga en cada entrada (5% en
+  la configuración inicial).
 - **Tamaño de posición (sizing):** cuántos contratos abre el bot según el riesgo y la
   distancia al stop.
 - **Límite diario:** pérdida máxima del día (3% por defecto). Al tocarlo, el bot deja de
