@@ -83,6 +83,60 @@ def _aggregate_keys(trades: list[dict], keys: list[Any]) -> list[dict]:
     return sorted(buckets.values(), key=lambda x: x["key"])
 
 
+def compute_tag_stats(trades: list[dict]) -> list[dict[str, Any]]:
+    """Resumen por etiqueta: operaciones, aciertos, P&L neto, profit factor y R medio."""
+    buckets: dict[str, dict[str, Any]] = {}
+    for trade in trades:
+        pnl = float(trade.get("pnl") or 0)
+        r_multiple = float(trade.get("r_multiple") or 0)
+        for raw_tag in trade.get("tags") or []:
+            tag = " ".join(str(raw_tag).strip().split())
+            if not tag:
+                continue
+            key = tag.lower()
+            bucket = buckets.get(key)
+            if bucket is None:
+                bucket = buckets[key] = {
+                    "tag": tag,
+                    "trades": 0,
+                    "wins": 0,
+                    "losses": 0,
+                    "gross_profit": 0.0,
+                    "gross_loss": 0.0,
+                    "net_pnl": 0.0,
+                    "r_sum": 0.0,
+                }
+            bucket["trades"] += 1
+            if pnl > 0:
+                bucket["wins"] += 1
+                bucket["gross_profit"] += pnl
+            elif pnl < 0:
+                bucket["losses"] += 1
+                bucket["gross_loss"] += pnl
+            bucket["net_pnl"] += pnl
+            bucket["r_sum"] += r_multiple
+    out: list[dict[str, Any]] = []
+    for bucket in buckets.values():
+        count = bucket["trades"]
+        gross_loss = bucket["gross_loss"]
+        out.append(
+            {
+                "tag": bucket["tag"],
+                "trades": count,
+                "wins": bucket["wins"],
+                "losses": bucket["losses"],
+                "win_rate": round(bucket["wins"] / count * 100, 2) if count else 0.0,
+                "net_pnl": round(bucket["net_pnl"], 2),
+                "profit_factor": round(bucket["gross_profit"] / abs(gross_loss), 2)
+                if gross_loss < 0
+                else None,
+                "avg_r": round(bucket["r_sum"] / count, 2) if count else 0.0,
+            }
+        )
+    out.sort(key=lambda item: (-item["trades"], item["tag"].lower()))
+    return out
+
+
 def compute_stats(
     trades: list[dict],
     initial_capital: float,

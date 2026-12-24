@@ -16,10 +16,11 @@ export const ADVANCED_SHORTCUTS: ShortcutItem[] = [
   { key: '3', page: 'repeticion', label: 'Repetición' },
   { key: '4', page: 'operaciones', label: 'Operaciones' },
   { key: '5', page: 'historial', label: 'Historial' },
-  { key: '6', page: 'estadisticas', label: 'Estadísticas' },
-  { key: '7', page: 'configuracion', label: 'Configuración' },
-  { key: '8', page: 'consola', label: 'Consola' },
-  { key: '9', page: 'ayuda', label: 'Ayuda' },
+  { key: '6', page: 'diario', label: 'Diario' },
+  { key: '7', page: 'estadisticas', label: 'Estadísticas' },
+  { key: '8', page: 'configuracion', label: 'Configuración' },
+  { key: '9', page: 'consola', label: 'Consola' },
+  { key: '0', page: 'ayuda', label: 'Ayuda' },
 ];
 
 export const BASIC_SHORTCUTS: ShortcutItem[] = [
@@ -60,7 +61,7 @@ export function ShortcutsContent({ mode, headings = false }: { mode: UIMode; hea
           ))}
         </div>
         {mode === 'basico' && (
-          <p className="shortcuts-note">{t('En modo avanzado hay 9 páginas: teclas 1 a 9.')}</p>
+          <p className="shortcuts-note">{t('En modo avanzado hay 10 páginas: teclas 1 a 9 y 0.')}</p>
         )}
       </div>
       {mode === 'avanzado' && (

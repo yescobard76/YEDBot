@@ -95,6 +95,7 @@ from .schemas import (
     Snapshot,
     Stats,
     SystemStatus,
+    TagStatsResponse,
     Trade,
     TradeBarsResponse,
     TradesResponse,
@@ -1519,6 +1520,15 @@ def _r_histogram(rows: list[dict]) -> list[dict]:
         else:
             counts[5] += 1
     return [{"label": label, "count": count} for label, count in zip(R_BUCKETS, counts)]
+
+
+@router.get("/journal/tags", response_model=TagStatsResponse)
+async def journal_tags(request: Request) -> dict:
+    engine = _engine(request)
+    rows = engine.store.list_trades({}, limit=100_000)
+    from .stats import compute_tag_stats
+
+    return {"tags": compute_tag_stats(rows)}
 
 
 @router.get("/journal/weekly", response_model=WeeklyReview)

@@ -196,6 +196,21 @@ export interface WeeklyReview {
   r_histogram: RHistogramBucket[];
 }
 
+export interface TagStats {
+  tag: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  win_rate: number;
+  net_pnl: number;
+  profit_factor: number | null;
+  avg_r: number;
+}
+
+export interface TagStatsResponse {
+  tags: TagStats[];
+}
+
 export interface EquityPoint {
   ts: number;
   equity: number;

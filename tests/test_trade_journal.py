@@ -267,6 +267,90 @@ def test_csv_export_includes_journal(client) -> None:
     ]
 
 
+def test_tag_stats_endpoint_groups_by_tag_and_computes_metrics(client) -> None:
+    client.patch("/api/trades/t-loss/journal", json={"tags": ["fomo", "error"]})
+    client.patch("/api/trades/t-win/journal", json={"tags": "plan, fomo"})
+    client.patch("/api/trades/t-small/journal", json={"tags": ["plan"]})
+    client.patch("/api/trades/t-old/journal", json={"tags": ["plan", "news"]})
+
+    response = client.get("/api/journal/tags")
+    assert response.status_code == 200
+    tags = response.json()["tags"]
+    assert [item["tag"] for item in tags] == ["plan", "fomo", "error", "news"]
+    by_tag = {item["tag"]: item for item in tags}
+    assert by_tag["plan"] == {
+        "tag": "plan",
+        "trades": 3,
+        "wins": 3,
+        "losses": 0,
+        "win_rate": 100.0,
+        "net_pnl": 725.0,
+        "profit_factor": None,
+        "avg_r": 2.67,
+    }
+    assert by_tag["fomo"] == {
+        "tag": "fomo",
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "net_pnl": 75.0,
+        "profit_factor": 2.0,
+        "avg_r": 0.5,
+    }
+    assert by_tag["error"] == {
+        "tag": "error",
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "net_pnl": -75.0,
+        "profit_factor": 0.0,
+        "avg_r": -1.0,
+    }
+    assert by_tag["news"] == {
+        "tag": "news",
+        "trades": 1,
+        "wins": 1,
+        "losses": 0,
+        "win_rate": 100.0,
+        "net_pnl": 500.0,
+        "profit_factor": None,
+        "avg_r": 5.0,
+    }
+
+
+def test_tag_stats_groups_case_insensitively_and_follows_journal_edits(client) -> None:
+    client.patch("/api/trades/t-win/journal", json={"tags": ["FOMO", "Plan"]})
+    client.patch("/api/trades/t-loss/journal", json={"tags": ["fomo", "error"]})
+
+    tags = {item["tag"].lower(): item for item in client.get("/api/journal/tags").json()["tags"]}
+    assert tags["fomo"]["trades"] == 2
+    assert tags["fomo"]["net_pnl"] == 75.0
+    assert tags["plan"]["trades"] == 1
+
+    client.patch("/api/trades/t-win/journal", json={"tags": []})
+    tags = {item["tag"].lower(): item for item in client.get("/api/journal/tags").json()["tags"]}
+    assert "plan" not in tags
+    assert tags["fomo"]["trades"] == 1
+    assert tags["fomo"]["net_pnl"] == -75.0
+
+
+def test_tag_stats_empty_database(tmp_path: Path) -> None:
+    empty_store = Store(tmp_path / "empty_journal.db")
+    empty_engine = TradingEngine(empty_store, Settings())
+    app = FastAPI()
+    app.include_router(router, prefix="/api")
+    app.state.engine = empty_engine
+    try:
+        with TestClient(app) as empty_client:
+            response = empty_client.get("/api/journal/tags")
+        assert response.status_code == 200
+        assert response.json() == {"tags": []}
+    finally:
+        empty_store.close()
+
+
 def test_weekly_review_summary_and_histogram(client) -> None:
     body = client.get("/api/journal/weekly", params={"week_of": "2026-12-23"}).json()
     assert body["week_start"] == "2026-12-21"

@@ -270,6 +270,7 @@ ROUTE_CASES = [
         setup=_seed_trades,
         json={"notes": "nota"},
     ),
+    _case("GET", "/journal/tags"),
     _case("GET", "/journal/weekly"),
     _case("GET", "/paper-goal"),
     _case("GET", "/stats"),

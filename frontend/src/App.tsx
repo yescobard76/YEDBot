@@ -24,12 +24,13 @@ const ChartPage = lazy(() => import('./pages/ChartPage'));
 const ReplayPage = lazy(() => import('./pages/ReplayPage'));
 const TradesPage = lazy(() => import('./pages/TradesPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const JournalPage = lazy(() => import('./pages/JournalPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const ConfigPage = lazy(() => import('./pages/ConfigPage'));
 const ConsolePage = lazy(() => import('./pages/ConsolePage'));
 const HelpPage = lazy(() => import('./pages/HelpPage'));
 
-export type PageKey = 'inicio' | 'grafico' | 'repeticion' | 'operaciones' | 'historial' | 'estadisticas' | 'configuracion' | 'consola' | 'ayuda';
+export type PageKey = 'inicio' | 'grafico' | 'repeticion' | 'operaciones' | 'historial' | 'diario' | 'estadisticas' | 'configuracion' | 'consola' | 'ayuda';
 
 function PageLoading() {
   const { t } = useI18n();
@@ -61,6 +62,7 @@ const PAGES: Record<PageKey, React.ComponentType> = {
   repeticion: ReplayPage,
   operaciones: TradesPage,
   historial: HistoryPage,
+  diario: JournalPage,
   estadisticas: StatsPage,
   configuracion: ConfigPage,
   consola: ConsolePage,
