@@ -1441,9 +1441,11 @@ def _trade_bars(engine: TradingEngine, trade: dict[str, Any]) -> tuple[list[dict
     elif kind == "simulated":
         day = start_day
         while day <= end_day:
-            for bar in build_session(day, engine.settings).get("MNQ", []):
-                if start_ts <= bar.ts <= end_ts:
-                    bars.append(bar.as_dict())
+            bars.extend(
+                bar.as_dict()
+                for bar in build_session(day, engine.settings).get("MNQ", [])
+                if start_ts <= bar.ts <= end_ts
+            )
             day += timedelta(days=1)
         source = "simulated"
     else:
