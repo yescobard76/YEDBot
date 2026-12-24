@@ -181,6 +181,7 @@
   :global(body.report-page-active) :global(.legal-footer),
   :global(body.report-page-active) :global(.toast),
   :global(body.report-page-active) :global(.banner),
+  :global(body.report-page-active) :global(.update-strip),
   :global(body.report-page-active) :global(.skip-link),
   :global(body.report-page-active) :global(.page-head) {
     display: none !important;
