@@ -266,6 +266,233 @@ class MonteCarloResponse(BaseModel):
     trades: int
 
 
+class PaperGoalHistogramBucket(BaseModel):
+    key: str
+    label: str
+    count: int
+
+
+class PaperGoalCumulativePoint(BaseModel):
+    trade: int
+    pf: float | None
+
+
+class PaperGoalInfo(BaseModel):
+    start: str | None
+    target_trades: int
+    target_pf: float
+    trades: int
+    wins: int
+    losses: int
+    flat: int
+    gross_profit: float
+    gross_loss: float
+    profit_factor: float | None
+    has_losses: bool
+    has_wins: bool
+    win_rate: float
+    avg_r: float
+    avg_win: float
+    avg_loss: float
+    payoff_ratio: float | None
+    breakeven_win_rate: float | None
+    beats_breakeven: bool | None
+    expectancy: float
+    net: float
+    max_drawdown: float
+    max_drawdown_days: float
+    drawdown_days: float
+    longest_loss_streak: int
+    longest_loss_streak_pnl: float
+    longest_win_streak: int
+    longest_win_streak_pnl: float
+    recovery_factor: float | None
+    r_histogram: list[PaperGoalHistogramBucket]
+    pf_without_best: float | None
+    pf_without_top3: float | None
+    net_without_best: float
+    net_without_top3: float
+    cumulative_pf: list[PaperGoalCumulativePoint]
+    r_std: float | None
+    t_stat: float | None
+    t_trades_needed: int | None
+    avg_hold_hours: float | None
+    avg_win_hold_hours: float | None
+    avg_loss_hold_hours: float | None
+    days: int
+    trades_to_go: int
+    progress_pct: float
+    trades_per_day: float | None
+    eta_days: float | None
+    eta_date: str | None
+    on_track: bool
+    reached: bool
+    status: str
+
+
+class CostStressScenario(BaseModel):
+    multiple: float
+    net: float
+    delta: float
+    net_pct: float
+    profit_factor: float | None
+    wins: int
+    losses: int
+    measured: int
+
+
+class SlippageScenario(BaseModel):
+    bps_per_side: float
+    extra_cost: float
+    net: float
+    delta: float
+    net_pct: float
+    profit_factor: float | None
+    wins: int
+    losses: int
+    measured: int
+    skipped: int
+
+
+class CostStressResponse(BaseModel):
+    trades: int
+    measured: int
+    unmeasured: int
+    initial_capital: float
+    net_total: float
+    net_total_pct: float
+    fees_total: float
+    net_before_fees: float
+    fees_per_trade: float | None
+    fees_share_of_gross_pct: float | None
+    break_even_fee_multiple: float | None
+    profitable_before_fees: bool
+    scenarios: list[CostStressScenario]
+    slippage_scenarios: list[SlippageScenario]
+    slippage_skipped: int
+    ready: bool
+    note: str
+
+
+class BenchmarkWindow(BaseModel):
+    start_ts: str
+    end_ts: str
+    start_price: float
+    end_price: float
+    bars: int
+
+
+class BenchmarkResponse(BaseModel):
+    available: bool
+    reason: str | None
+    trades: int
+    measured: int
+    unmeasured: int
+    initial_capital: float
+    ready: bool
+    window: BenchmarkWindow | None
+    bot_pnl: float | None
+    bot_return_pct: float | None
+    buy_hold_pnl: float | None
+    buy_hold_return_pct: float | None
+    difference_pct: float | None
+    outperformed: bool | None
+    bot_max_drawdown_pct: float | None
+    buy_hold_max_drawdown_pct: float | None
+    note: str
+
+
+class ExitQualityGroup(BaseModel):
+    count: int
+    avg_mfe_r: float | None
+    avg_mae_r: float | None
+    avg_realized_r: float | None
+    avg_giveback_r: float | None = None
+    avg_capture_pct: float | None = None
+    pct_went_negative: float | None = None
+    pct_mfe_above_half_r: float | None = None
+
+
+class ExitQualityRow(BaseModel):
+    id: str | None
+    direction: str
+    exit_reason: str
+    realized_r: float | None
+    mfe_r: float | None
+    mae_r: float | None
+    capture: float | None
+    giveback_r: float | None
+
+
+class ExitQualityResponse(BaseModel):
+    trades: int
+    measured: int
+    unmeasured: int
+    available: bool
+    reason: str | None
+    ready: bool
+    avg_mfe_r: float | None
+    avg_mae_r: float | None
+    avg_realized_r: float | None
+    winners: ExitQualityGroup
+    losers: ExitQualityGroup
+    stopped: ExitQualityGroup
+    left_on_table_r: float | None
+    rows: list[ExitQualityRow]
+    rows_total: int
+    rows_truncated: bool
+    note: str
+
+
+class RiskSizingLevel(BaseModel):
+    risk_pct: float
+    ruin_probability: float
+    loss_probability: float
+    median_final_multiple: float | None
+    p05_final_multiple: float | None
+    p95_final_multiple: float | None
+    median_max_drawdown_pct: float | None
+    p95_max_drawdown_pct: float | None
+    expected_growth_pct: float
+
+
+class RiskSizingResponse(BaseModel):
+    trades: int
+    measured: int
+    unmeasured: int
+    wins: int
+    losses: int
+    flats: int
+    initial_capital: float | None
+    current_risk_pct: float | None
+    win_rate: float | None
+    loss_rate: float | None
+    avg_win_r: float | None
+    avg_loss_r: float | None
+    payoff: float | None
+    expectancy_r: float | None
+    kelly_pct: float | None
+    half_kelly_pct: float | None
+    quarter_kelly_pct: float | None
+    levels: list[RiskSizingLevel]
+    runs: int
+    horizon: int
+    ruin_pct: float
+    seed: int
+    ready: bool
+    small_sample: bool
+    method: str
+    note: str
+
+
+class AnalyticsResponse(BaseModel):
+    paper_goal: PaperGoalInfo
+    cost_stress: CostStressResponse
+    benchmark: BenchmarkResponse
+    exit_quality: ExitQualityResponse
+    risk_sizing: RiskSizingResponse
+
+
 class EquityPoint(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -355,6 +582,13 @@ class Stats(BaseModel):
     avg_loss: float
     avg_trade: float
     avg_r: float
+    r_std: float | None = None
+    t_stat: float | None = None
+    t_trades_needed: int | None = None
+    pf_without_best: float | None = None
+    pf_without_top3: float | None = None
+    net_without_best: float | None = None
+    net_without_top3: float | None = None
     avg_mfe_r: float | None = None
     avg_mae_r: float | None = None
     avg_open_drawdown: float | None = None

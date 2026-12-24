@@ -40,6 +40,11 @@ STATS_TRADE_FIELDS = (
     "open_drawdown, duration_sec, direction, signal_type"
 )
 MONTECARLO_TRADE_FIELDS = "exit_ts, r_multiple, pnl, risk_amount"
+ANALYTICS_TRADE_FIELDS = (
+    "id, mode, direction, qty, entry_ts, exit_ts, entry_price, exit_price, stop, "
+    "pnl, gross_pnl, fees, r_multiple, risk_amount, exit_reason, duration_sec, "
+    "mfe_r, mae_r, signal_type"
+)
 HISTORICAL_TRADE_FIELDS = (
     "qty, gross_pnl, pnl, fees, direction, entry_price, "
     "CASE WHEN json_valid(meta) THEN json_extract(meta, '$.signal_entry') END "
@@ -455,6 +460,10 @@ class Store:
     def montecarlo_trades(self, filters: dict[str, Any] | None = None, limit: int = 100_000) -> list[dict]:
         """Operaciones con las columnas que necesita ``session_r_series``."""
         return self._light_trades(MONTECARLO_TRADE_FIELDS, filters, limit)
+
+    def analytics_trades(self, filters: dict[str, Any] | None = None, limit: int = 100_000) -> list[dict]:
+        """Operaciones con las columnas que necesita el bloque de honestidad."""
+        return self._light_trades(ANALYTICS_TRADE_FIELDS, filters, limit)
 
     def historical_trades(self, limit: int = 100_000) -> list[dict]:
         """Operaciones con el precio de señal ya extraído de ``meta``."""

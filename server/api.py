@@ -45,10 +45,13 @@ from .backtest import (
     run_presets,
     run_variants,
 )
+from .benchmark import build_benchmark
 from .broker import SimulatedBroker
 from .config import BASE_DIR, AuthConfig, Settings, load_auth_config
+from .cost_stress import build_cost_stress
 from .db import IdempotencyConflict, Store
 from .engine import TradingEngine
+from .excursions import build_exit_quality
 from .experiments import (
     ExperimentLedger,
     LedgerError,
@@ -68,7 +71,10 @@ from .montecarlo import (
     DEFAULT_SIMULATIONS,
     simulate,
 )
+from .paper_goal import paper_goal
+from .risk_sizing import build_risk_sizing
 from .schemas import (
+    AnalyticsResponse,
     BacktestVariantsResponse,
     BrokerConnectRequest,
     BrokerConnectResponse,
@@ -82,6 +88,7 @@ from .schemas import (
     MarketStatus,
     MonteCarloResponse,
     OrdersResponse,
+    PaperGoalInfo,
     PresetCatalogResponse,
     PresetSample,
     Snapshot,
@@ -1533,6 +1540,56 @@ async def stats_montecarlo(payload: MonteCarloRequest, request: Request) -> dict
         trailing=payload.trailing,
     )
     return {**result.as_dict(), "sessions": len(sessions), "trades": trade_count}
+
+
+def _analytics_bars(engine: Any) -> list[Any]:
+    """MNQ bars for the benchmark: the CSV dataset when loaded, else chart history."""
+    feed = getattr(engine, "feed", None)
+    dataset = getattr(feed, "dataset", None)
+    ticks = getattr(dataset, "bars", None)
+    if ticks:
+        out = []
+        for tick in ticks:
+            bar = tick.get("MNQ") if isinstance(tick, dict) else None
+            if bar is not None:
+                out.append(bar)
+        if out:
+            return out
+    return list(getattr(engine, "chart_history", []) or [])
+
+
+@router.get("/paper-goal", response_model=PaperGoalInfo)
+async def paper_goal_endpoint(request: Request, period: str | None = None) -> dict:
+    """Paper forward test: 40 closed paper trades with a profit factor above 1.335."""
+    engine = _engine(request)
+    filters = _filters(period, None, None, None, None, None) if period else {}
+    rows = engine.store.analytics_trades(filters)
+    paper_rows = [row for row in rows if (row.get("mode") or "paper") == "paper"]
+    return paper_goal(paper_rows)
+
+
+@router.get("/stats/analytics", response_model=AnalyticsResponse)
+async def stats_analytics(request: Request, period: str | None = None) -> dict:
+    """Honesty block: paper goal, cost stress, benchmark, exit quality and risk sizing."""
+    engine = _engine(request)
+    filters = _filters(period, None, None, None, None, None) if period else {}
+    rows = engine.store.analytics_trades(filters)
+    capital = engine.settings.risk.initial_capital
+    point_value = engine.settings.execution.point_value
+    paper_rows = [row for row in rows if (row.get("mode") or "paper") == "paper"]
+    return {
+        "paper_goal": paper_goal(paper_rows),
+        "cost_stress": build_cost_stress(
+            rows, initial_capital=capital, point_value=point_value
+        ),
+        "benchmark": build_benchmark(rows, _analytics_bars(engine), initial_capital=capital),
+        "exit_quality": build_exit_quality(rows),
+        "risk_sizing": build_risk_sizing(
+            rows,
+            initial_capital=capital,
+            current_risk_pct=engine.settings.risk.risk_per_trade_pct,
+        ),
+    }
 
 
 def _archive_reset_database(store: Any) -> str:

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   BacktestResult,
@@ -10,7 +10,7 @@ import type {
   PresetSample,
   Stats,
 } from '../types';
-import { makeTrade } from '../test/fixtures';
+import { makeAnalytics, makeTrade } from '../test/fixtures';
 import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import StatsPage from './StatsPage';
 
@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   presets: vi.fn(),
   trades: vi.fn(),
   exportTrades: vi.fn(),
+  analytics: vi.fn(),
   saveBlob: vi.fn(),
   act: vi.fn((fn: () => Promise<unknown>) => fn()),
   snap: {
@@ -37,6 +38,7 @@ vi.mock('../api', () => ({
     presets: mocks.presets,
     trades: mocks.trades,
     exportTrades: mocks.exportTrades,
+    analytics: mocks.analytics,
   },
   saveBlob: mocks.saveBlob,
 }));
@@ -316,7 +318,7 @@ const HEADERS = [
 
 async function runComparison() {
   fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
-  await screen.findByRole('table');
+  await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
 }
 
 describe('StatsPage · comparación de presets', () => {
@@ -327,7 +329,9 @@ describe('StatsPage · comparación de presets', () => {
     mocks.presets.mockReset();
     mocks.trades.mockReset();
     mocks.exportTrades.mockReset();
+    mocks.analytics.mockReset();
     mocks.saveBlob.mockReset();
+    mocks.analytics.mockResolvedValue(makeAnalytics());
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
     mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
     mocks.snap.stats = makeStats();
@@ -388,7 +392,7 @@ describe('StatsPage · comparación de presets', () => {
     expect(screen.getAllByText('Long').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Compare presets/i }));
-    await screen.findByRole('table');
+    await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
     expect(screen.getByText('Current baseline (no changes)')).toBeInTheDocument();
     expect(screen.getByText('2.0R target')).toBeInTheDocument();
     expect(
@@ -434,8 +438,8 @@ describe('StatsPage · comparación de presets', () => {
 
     resolveRequest(makeResponse());
 
-    await screen.findByRole('table');
-    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent?.trim());
+    const presetsRegion = await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
+    const headers = within(presetsRegion).getAllByRole('columnheader').map((header) => header.textContent?.trim());
     expect(headers).toEqual(HEADERS);
     expect(mocks.presets).toHaveBeenCalledWith({ days: 3, start_date: undefined });
     expect(screen.getByText(/Muestra con actividad/i)).toBeInTheDocument();
@@ -589,7 +593,7 @@ describe('StatsPage · comparación de presets', () => {
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
 
     expect(await screen.findByText('No se pudo comparar')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /Tabla de presets|Presets table/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Comparar presets/i })).not.toBeDisabled();
   });
 
@@ -649,10 +653,10 @@ describe('StatsPage · comparación de presets', () => {
 
     fireEvent.change(screen.getAllByLabelText('Sesiones')[1], { target: { value: '5' } });
     expect(screen.getByText(/Resultado obsoleto/i)).toBeInTheDocument();
-    expect(document.querySelector('.table-wrap')).toHaveStyle({ opacity: '0.55' });
+    expect(document.querySelector('[aria-label="Tabla de presets"]')).toHaveStyle({ opacity: '0.55' });
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
-    await screen.findByRole('table');
+    await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
 
     expect(screen.queryByText(/Resultado obsoleto/i)).not.toBeInTheDocument();
     expect(mocks.presets).toHaveBeenLastCalledWith({ days: 5, start_date: undefined });
@@ -661,7 +665,7 @@ describe('StatsPage · comparación de presets', () => {
     fireEvent.change(dates[1], { target: { value: '2025-12-24' } });
 
     expect(screen.getByText(/Resultado obsoleto/i)).toBeInTheDocument();
-    expect(document.querySelector('.table-wrap')).toHaveStyle({ opacity: '0.55' });
+    expect(document.querySelector('[aria-label="Tabla de presets"]')).toHaveStyle({ opacity: '0.55' });
   });
 
   it('muestra el calendario de resultados en la pestaña Por mes', async () => {
@@ -691,7 +695,9 @@ describe('StatsPage · medias sin ganadoras o perdedoras', () => {
     mocks.presets.mockReset();
     mocks.trades.mockReset();
     mocks.exportTrades.mockReset();
+    mocks.analytics.mockReset();
     mocks.saveBlob.mockReset();
+    mocks.analytics.mockResolvedValue(makeAnalytics());
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
     mocks.exportTrades.mockResolvedValue(new Blob(['a,b']));
     mocks.latestBacktest.mockResolvedValue({ result: null });

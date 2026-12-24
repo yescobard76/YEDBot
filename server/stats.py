@@ -141,6 +141,34 @@ def compute_stats(
     profit_factor = _safe_div(gross_profit, abs(gross_loss))
     expectancy = _safe_div(net, total) if total else 0.0
     avg_r = statistics.fmean(rs) if rs else 0.0
+    r_count = len(rs)
+    r_std = (
+        math.sqrt(sum((r - avg_r) ** 2 for r in rs) / (r_count - 1))
+        if r_count >= 2
+        else None
+    )
+    t_stat = (
+        avg_r / (r_std / math.sqrt(r_count))
+        if (r_std is not None and r_std > 0)
+        else None
+    )
+    t_trades_needed = (
+        math.ceil((2.0 * r_std / avg_r) ** 2)
+        if (r_std is not None and r_std > 0 and avg_r > 0 and t_stat is not None and t_stat < 2.0)
+        else None
+    )
+    ordered_pnls = sorted(pnls, reverse=True)
+
+    def _without(remove: int) -> tuple[float | None, float]:
+        kept = ordered_pnls[remove:]
+        if not kept:
+            return None, 0.0
+        kept_profit = sum(value for value in kept if value > 0)
+        kept_loss = sum(-value for value in kept if value < 0)
+        return (kept_profit / kept_loss if kept_loss > 0 else None), sum(kept)
+
+    pf_without_best, net_without_best = _without(1)
+    pf_without_top3, net_without_top3 = _without(3)
     avg_mfe_r = statistics.fmean(mfe_rs) if mfe_rs else 0.0
     avg_mae_r = statistics.fmean(mae_rs) if mae_rs else 0.0
     avg_open_dd = statistics.fmean(open_dds) if open_dds else 0.0
@@ -212,6 +240,13 @@ def compute_stats(
         "avg_loss": round(statistics.fmean(losses), 2) if losses else 0.0,
         "avg_trade": round(statistics.fmean(pnls), 2) if pnls else 0.0,
         "avg_r": round(avg_r, 2),
+        "r_std": round(r_std, 4) if r_std is not None else None,
+        "t_stat": round(t_stat, 4) if t_stat is not None else None,
+        "t_trades_needed": t_trades_needed,
+        "pf_without_best": round(pf_without_best, 2) if pf_without_best is not None else None,
+        "pf_without_top3": round(pf_without_top3, 2) if pf_without_top3 is not None else None,
+        "net_without_best": round(net_without_best, 2),
+        "net_without_top3": round(net_without_top3, 2),
         "avg_mfe_r": round(avg_mfe_r, 2),
         "avg_mae_r": round(avg_mae_r, 2),
         "avg_open_drawdown": round(avg_open_dd, 2),

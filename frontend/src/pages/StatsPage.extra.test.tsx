@@ -11,7 +11,7 @@ import type {
   PresetSample,
   Stats,
 } from '../types';
-import { makeStats, makeTrade } from '../test/fixtures';
+import { makeAnalytics, makeStats, makeTrade } from '../test/fixtures';
 import { I18nProvider, LanguageSwitch } from '../i18n';
 import StatsPage from './StatsPage';
 
@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   trades: vi.fn(),
   exportTrades: vi.fn(),
   monteCarlo: vi.fn(),
+  analytics: vi.fn(),
   backtest: vi.fn(),
   saveBlob: vi.fn(),
   act: vi.fn((fn: () => Promise<unknown>) => fn()),
@@ -45,6 +46,7 @@ vi.mock('../api', () => ({
     trades: mocks.trades,
     exportTrades: mocks.exportTrades,
     monteCarlo: mocks.monteCarlo,
+    analytics: mocks.analytics,
     backtest: mocks.backtest,
   },
   saveBlob: mocks.saveBlob,
@@ -289,6 +291,7 @@ describe('StatsPage · Monte Carlo', () => {
     mocks.presetCatalog.mockResolvedValue(makeCatalog());
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
     mocks.monteCarlo.mockResolvedValue(makeMonteCarloResponse());
+    mocks.analytics.mockResolvedValue(makeAnalytics());
   });
 
   it('runs the simulation with the selected period and clears the result when the period changes', async () => {
@@ -346,6 +349,7 @@ describe('StatsPage · backtesting', () => {
     mocks.presetCatalog.mockResolvedValue(makeCatalog());
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
     mocks.monteCarlo.mockResolvedValue(makeMonteCarloResponse());
+    mocks.analytics.mockResolvedValue(makeAnalytics());
   });
 
   it('runs a backtest and shows metrics, provenance and ambiguous bars', async () => {
@@ -456,6 +460,7 @@ describe('StatsPage · tabs and preset search', () => {
     mocks.presetCatalog.mockResolvedValue(makeCatalog());
     mocks.trades.mockResolvedValue({ items: [], total: 0, limit: 500, offset: 0 });
     mocks.monteCarlo.mockResolvedValue(makeMonteCarloResponse());
+    mocks.analytics.mockResolvedValue(makeAnalytics());
   });
 
   it('renders the performance, direction, hour and month tabs with data', async () => {
@@ -517,7 +522,7 @@ describe('StatsPage · tabs and preset search', () => {
     await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
-    await screen.findByRole('table');
+    await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
     fireEvent.click(screen.getByRole('button', { name: /Buscar ventana con actividad/i }));
 
     expect(
@@ -546,7 +551,7 @@ describe('StatsPage · tabs and preset search', () => {
     await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
-    await screen.findByRole('table');
+    await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
     fireEvent.click(screen.getByRole('button', { name: /Buscar ventana con actividad/i }));
 
     expect(
@@ -580,7 +585,7 @@ describe('StatsPage · tabs and preset search', () => {
     await screen.findByText('Backtest');
 
     fireEvent.click(screen.getByRole('button', { name: /Comparar presets/i }));
-    await screen.findByRole('table');
+    await screen.findByRole('region', { name: /Tabla de presets|Presets table/ });
 
     expect(screen.getByText('datos sintéticos')).toBeInTheDocument();
     expect(screen.getByText(/sintético · data\/synthetic\.csv/)).toBeInTheDocument();

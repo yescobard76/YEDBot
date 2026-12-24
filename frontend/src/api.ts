@@ -1,5 +1,6 @@
 import { authHeader, basicEncode, getAuth } from './auth';
 import type {
+  AnalyticsResponse,
   BacktestResult,
   BrokerConnectResponse,
   BrokerDisconnectResponse,
@@ -242,6 +243,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  analytics: (period?: string) =>
+    request<AnalyticsResponse>(`/stats/analytics${period && period !== 'all' ? `?period=${encodeURIComponent(period)}` : ''}`),
   previewResetStats: (deleteBacktests = false, archive = false) => {
     const qs = new URLSearchParams({
       delete_backtests: deleteBacktests ? 'true' : 'false',
