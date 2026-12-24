@@ -86,10 +86,15 @@ export default function Dashboard() {
       </div>
 
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card metric-hero">
           <Metric label={t('Equidad (histórico)')} value={`$${num(risk.equity)}`} sub={t('Todas las configuraciones · inicial {amount}', { amount: `$${num(risk.initial_capital, 0)}` })} />
+          {equityPoints.length > 1 && (
+            <div className="metric-spark" aria-hidden="true">
+              <AreaChart points={equityPoints} height={44} />
+            </div>
+          )}
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className={`metric-card ${risk.daily_pnl > 0 ? 'tone-pos' : risk.daily_pnl < 0 ? 'tone-neg' : ''}`}>
           <Metric
             label={t('P&L del día')}
             value={moneySigned(risk.daily_pnl)}
@@ -101,7 +106,7 @@ export default function Dashboard() {
             })}
           />
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card tone-info">
           <Metric
             label={t('Riesgo por operación')}
             value={`${num(risk.risk_per_trade_pct, 1)}%`}
@@ -111,7 +116,7 @@ export default function Dashboard() {
             })}
           />
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card tone-neg">
           <Metric
             label={t('Drawdown máximo')}
             value={pct(risk.max_drawdown_pct, 2)}
@@ -132,7 +137,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid cols-4" style={{ marginBottom: 12 }}>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card">
           <Metric
             label={t('Profit factor (registrado)')}
             value={stats.trades ? (stats.profit_factor === null ? '∞' : num(stats.profit_factor)) : '—'}
@@ -150,14 +155,14 @@ export default function Dashboard() {
             sub={t('Neto registrado {net} · {ops}', { net: moneySigned(stats.net_profit), ops: opsLabel(stats.trades) })}
           />
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card">
           <Metric
             label={t('Aciertos')}
             value={pct(stats.win_rate, 1)}
             sub={t('{wins} ganadoras · {losses} perdedoras', { wins: stats.wins, losses: stats.losses })}
           />
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card">
           <Metric
             label={t('Expectativa')}
             value={moneySigned(stats.expectancy)}
@@ -165,7 +170,7 @@ export default function Dashboard() {
             sub={t('R medio {avg} · Total {total} R', { avg: num(stats.avg_r), total: num(stats.total_r) })}
           />
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card">
           <Metric
             label={t('Racha perdedora')}
             value={opsLabel(stats.worst_loss_streak)}

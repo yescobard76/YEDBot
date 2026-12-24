@@ -106,6 +106,18 @@ export default function FirstStepsCard({
         </>
       }
     >
+      {!allDone && (
+        <div
+          className={styles.progressBar}
+          role="progressbar"
+          aria-label={t('Progreso de primeros pasos')}
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={completed}
+        >
+          <span style={{ width: `${(completed / steps.length) * 100}%` }} />
+        </div>
+      )}
       {allDone ? (
         <div className={styles.done}>
           <span className={styles.doneIcon} aria-hidden="true">

@@ -1644,4 +1644,5 @@ export const EN: Record<string, string> = {
   "Hora (ET)": "Time (ET)",
   "P&L": "P&L",
   "Ver en Repetición": "View in Replay",
+  "Progreso de primeros pasos": "First steps progress",
 };

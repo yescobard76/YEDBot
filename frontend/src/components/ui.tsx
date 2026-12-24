@@ -353,6 +353,8 @@ export const AreaChart = React.memo(function AreaChart({
   });
   const line = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
   const area = `${line} L${w},${h} L0,${h} Z`;
+  const last = coords[coords.length - 1];
+  const lastTop = `${(last[1] / h) * 100}%`;
   return (
     <div style={{ position: 'relative' }}>
       <svg
@@ -365,7 +367,7 @@ export const AreaChart = React.memo(function AreaChart({
       >
         <defs>
           <linearGradient id={`grad-${id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={stroke} stopOpacity="0.28" />
+            <stop offset="0%" stopColor={stroke} stopOpacity="0.34" />
             <stop offset="100%" stopColor={stroke} stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -373,12 +375,15 @@ export const AreaChart = React.memo(function AreaChart({
           <line key={ratio} x1="0" y1={h * ratio} x2={w} y2={h * ratio} stroke="var(--chart-grid-line)" strokeWidth="0.35" />
         ))}
         {fill && <path d={area} fill={`url(#grad-${id})`} />}
-        <path d={line} fill="none" stroke={stroke} strokeWidth="0.9" vectorEffect="non-scaling-stroke" />
+        <path d={line} fill="none" stroke={stroke} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
+      {points.length > 1 && (
+        <span className="spark-dot" style={{ top: lastTop, color: stroke }} aria-hidden="true" />
+      )}
       {formatValue && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-3)', marginTop: 4 }}>
+        <div className="spark-axis">
           <span>{formatValue(min)}</span>
-          <span style={{ color: stroke }}>{formatValue(points[points.length - 1].value)}</span>
+          <span className="spark-last" style={{ color: stroke }}>{formatValue(points[points.length - 1].value)}</span>
         </div>
       )}
     </div>
@@ -398,34 +403,29 @@ export const BarsChart = React.memo(function BarsChart({
 }) {
   const { t } = useI18n();
   if (!items.length) return <Empty title={t('Sin operaciones en el periodo')} />;
-  const maxAbs = Math.max(...items.map((i) => Math.abs(i.value)), 1);
+  const maxPos = Math.max(0, ...items.map((i) => i.value));
+  const maxNeg = Math.max(0, ...items.map((i) => -i.value));
+  const total = maxPos + maxNeg || 1;
+  const zeroTop = (maxPos / total) * 100;
   return (
-    <div role="img" aria-label={t('Barras de {count} periodos', { count: items.length })}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height, borderBottom: '1px solid var(--line-soft)', paddingBottom: 2 }}>
+    <div className="bars-chart" role="img" aria-label={t('Barras de {count} periodos', { count: items.length })}>
+      <div className="bars-plot" style={{ height }}>
+        <span className="bars-zero" style={{ top: `${zeroTop}%` }} aria-hidden="true" />
         {items.map((item, idx) => {
-          const ratio = Math.abs(item.value) / maxAbs;
-          const barHeight = Math.max(2, ratio * (height - 22));
+          const size = (Math.abs(item.value) / total) * 100;
+          const style = item.value >= 0
+            ? { bottom: `${100 - zeroTop}%`, height: `${size}%` }
+            : { top: `${zeroTop}%`, height: `${size}%` };
           return (
-            <div
-              key={`${item.label}-${idx}`}
-              title={`${item.label}: ${format(item.value)}`}
-              style={{ flex: 1, minWidth: 3, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' }}
-            >
-              <div
-                style={{
-                  height: barHeight,
-                  background: item.value >= 0 ? 'linear-gradient(180deg,#1fd68c,#0f8f5c)' : 'linear-gradient(180deg,#ff6b7f,#b5293e)',
-                  borderRadius: 2,
-                  opacity: 0.9,
-                }}
-              />
+            <div key={`${item.label}-${idx}`} className="bars-col" title={`${item.label}: ${format(item.value)}`}>
+              <div className={`bar ${item.value >= 0 ? 'pos' : 'neg'}`} style={style} />
             </div>
           );
         })}
       </div>
-      <div style={{ display: 'flex', gap: 3, marginTop: 4 }}>
+      <div className="bars-labels">
         {items.map((item, idx) => (
-          <div key={`lbl-${item.label}-${idx}`} style={{ flex: 1, minWidth: 3, fontSize: 8, color: 'var(--text-3)', textAlign: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+          <div key={`lbl-${item.label}-${idx}`} className="bars-label">
             {idx % showEvery === 0 ? item.label : ''}
           </div>
         ))}
@@ -449,9 +449,10 @@ export const Donut = React.memo(function Donut({
   const total = segments.reduce((a, s) => a + s.value, 0);
   const radius = 46;
   const circumference = 2 * Math.PI * radius;
+  const gap = segments.filter((seg) => seg.value > 0).length > 1 ? 3 : 0;
   let offset = 0;
   return (
-    <div className="hstack" style={{ gap: 18 }}>
+    <div className="hstack" style={{ gap: 20 }}>
       <svg
         width={size}
         height={size}
@@ -459,11 +460,11 @@ export const Donut = React.memo(function Donut({
         role="img"
         aria-label={t('Distribución: {items}', { items: segments.map((seg) => `${seg.label} ${seg.value}`).join(', ') })}
       >
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--line-soft)" strokeWidth="13" />
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--line-soft)" strokeWidth="12" />
         {total > 0 &&
           segments.map((seg) => {
             const fraction = seg.value / total;
-            const dash = fraction * circumference;
+            const dash = Math.max(0, fraction * circumference - gap);
             const circle = (
               <circle
                 key={seg.label}
@@ -472,29 +473,29 @@ export const Donut = React.memo(function Donut({
                 r={radius}
                 fill="none"
                 stroke={cssColor(seg.color)}
-                strokeWidth="13"
+                strokeWidth="12"
                 strokeDasharray={`${dash} ${circumference - dash}`}
                 strokeDashoffset={-offset}
                 transform="rotate(-90 60 60)"
-                strokeLinecap="butt"
+                strokeLinecap="round"
               />
             );
-            offset += dash;
+            offset += fraction * circumference;
             return circle;
           })}
-        <text x="60" y="57" textAnchor="middle" fill="var(--text)" fontSize="16" fontWeight="700">
+        <text x="60" y="58" textAnchor="middle" fill="var(--text)" fontSize="18" fontWeight="750">
           {centerLabel}
         </text>
         {centerSub && (
-          <text x="60" y="72" textAnchor="middle" fill="var(--text-3)" fontSize="8.5" letterSpacing="0.5">
+          <text x="60" y="73" textAnchor="middle" fill="var(--text-3)" fontSize="8.5" letterSpacing="0.7">
             {centerSub}
           </text>
         )}
       </svg>
-      <div className="vstack" style={{ gap: 7 }}>
+      <div className="vstack" style={{ gap: 8 }}>
         {segments.map((seg) => (
-          <div key={`legend-${seg.label}`} className="legend-item" style={{ fontSize: 10.5, color: 'var(--text-2)' }}>
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: cssColor(seg.color), display: 'inline-block' }} />
+          <div key={`legend-${seg.label}`} className="legend-item" style={{ fontSize: 11.5, color: 'var(--text-2)' }}>
+            <span style={{ width: 9, height: 9, borderRadius: 3, background: cssColor(seg.color), display: 'inline-block' }} />
             <span>{seg.label}</span>
             <strong style={{ color: 'var(--text)', marginLeft: 4 }}>{seg.value}</strong>
             <span style={{ color: 'var(--text-3)' }}>{total ? `${((seg.value / total) * 100).toFixed(0)}%` : ''}</span>
@@ -524,10 +525,19 @@ export function Gauge({
   const cy = 66;
   const endX = cx - r * Math.cos(Math.PI * ratio);
   const endY = cy - r * Math.sin(Math.PI * ratio);
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
   return (
     <div className="gauge-wrap">
       <svg width="120" height="72" viewBox="0 0 132 76" role="img" aria-label={`${label}: ${num(value, 2)}%`}>
         <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`} fill="none" stroke="var(--line-soft)" strokeWidth="10" strokeLinecap="round" />
+        {ticks.map((tick) => {
+          const angle = Math.PI * tick;
+          const x1 = cx - (r + 8) * Math.cos(angle);
+          const y1 = cy - (r + 8) * Math.sin(angle);
+          const x2 = cx - (r + 11) * Math.cos(angle);
+          const y2 = cy - (r + 11) * Math.sin(angle);
+          return <line key={tick} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--line)" strokeWidth="1.5" strokeLinecap="round" />;
+        })}
         {ratio > 0 && (
           <path
             d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${endX} ${endY}`}
@@ -537,14 +547,14 @@ export function Gauge({
             strokeLinecap="round"
           />
         )}
-        <text x={cx} y={cy - 12} textAnchor="middle" fill="var(--text)" fontSize="18" fontWeight="700">
+        <text x={cx} y={cy - 11} textAnchor="middle" fill="var(--text)" fontSize="20" fontWeight="750">
           {num(value, 2)}%
         </text>
-        <text x={cx} y={cy + 4} textAnchor="middle" fill="var(--text-3)" fontSize="8.5" letterSpacing="0.6">
+        <text x={cx} y={cy + 5} textAnchor="middle" fill="var(--text-3)" fontSize="9" letterSpacing="0.7">
           {label}
         </text>
       </svg>
-      {caption && <div className="gauge-meta"><span className="muted" style={{ fontSize: 10.5 }}>{caption}</span></div>}
+      {caption && <div className="gauge-meta"><span className="muted" style={{ fontSize: 11.5 }}>{caption}</span></div>}
     </div>
   );
 }
