@@ -131,10 +131,13 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
 - **Notificaciones:** avisos externos por **Telegram** o **ntfy**. Puedes marcar o
   desmarcar 6 tipos de evento: entrada ejecutada, operación cerrada, motor detenido,
   parada de emergencia, límite de pérdida diaria y errores del motor.
-- **Ayuda:** página de la barra lateral (modo Avanzado, tecla `8`) con una guía de 5
+- **Repetición:** página de la barra lateral (modo Avanzado, tecla `3`) para repasar las
+  operaciones en papel una por una sobre el gráfico, con flechas, reproducción automática
+  y lista para saltar a cualquiera.
+- **Ayuda:** página de la barra lateral (modo Avanzado, tecla `9`) con una guía de 5
   pasos, glosario, preguntas frecuentes, atajos de teclado y buscador. También se abre
   desde **¿Dudas? Abre la Ayuda** al pie de Inicio (modo Básico).
-- **Atajos de teclado:** teclas `1` a `8` para cambiar de página en Avanzado (`1` a `3`
+- **Atajos de teclado:** teclas `1` a `9` para cambiar de página en Avanzado (`1` a `3`
   en Básico), `Ctrl+K` para la paleta de comandos, `?` para la ventana de atajos y, en el
   gráfico, flechas, `Home`/`End`, `+`/`−` y `Esc`.
 - **Lectura OHLC:** barra del gráfico que muestra apertura (O), máximo (H), mínimo (L),

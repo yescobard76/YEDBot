@@ -79,6 +79,23 @@ const CLOCK_DATE_FMT_EN = new Intl.DateTimeFormat('en-US', {
   month: 'short',
 });
 
+const TICK_YEAR_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: ET, year: 'numeric' });
+const TICK_MONTH_FMT = new Intl.DateTimeFormat('en-US', { timeZone: ET, month: 'short' });
+const TICK_DAY_FMT = new Intl.DateTimeFormat('en-US', { timeZone: ET, day: '2-digit', month: 'short' });
+const TICK_TIME_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ET,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+const TICK_TIME_SEC_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ET,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
 export function money(value: number | null | undefined, digits = 2, signed = false): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
   const formatted = numberFormat(digits).format(Math.abs(value));
@@ -126,6 +143,15 @@ export function dateTimeET(ts?: number | null): string {
   const parts = FULL_DATE_TIME_FMT.formatToParts(new Date(ts * 1000));
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value || '';
   return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}:${part('second')} ET`;
+}
+
+export function tickMarkET(time: number, type: number): string {
+  const date = new Date(time * 1000);
+  if (type === 0) return TICK_YEAR_FMT.format(date);
+  if (type === 1) return TICK_MONTH_FMT.format(date);
+  if (type === 2) return TICK_DAY_FMT.format(date);
+  if (type === 4) return TICK_TIME_SEC_FMT.format(date);
+  return TICK_TIME_FMT.format(date);
 }
 
 export function elapsed(seconds: number): string {

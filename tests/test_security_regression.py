@@ -258,6 +258,12 @@ ROUTE_CASES = [
     _case("GET", "/trades/export.csv"),
     _case("GET", "/trades/{trade_id}", url="/api/trades/t0", setup=_seed_trades),
     _case(
+        "GET",
+        "/trades/{trade_id}/bars",
+        url="/api/trades/t0/bars",
+        setup=_seed_trades,
+    ),
+    _case(
         "PATCH",
         "/trades/{trade_id}/journal",
         url="/api/trades/t0/journal",

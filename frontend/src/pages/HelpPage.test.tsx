@@ -152,7 +152,7 @@ describe('HelpPage', () => {
 
   it('shows the shortcuts for the current UI mode', () => {
     const { unmount } = renderHelp();
-    expect(screen.getByText('En modo avanzado hay 8 páginas: teclas 1 a 8.')).toBeInTheDocument();
+    expect(screen.getByText('En modo avanzado hay 9 páginas: teclas 1 a 9.')).toBeInTheDocument();
     expect(screen.queryByText('Gráfico', { selector: '.shortcut-row span' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Ir a una página' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'General' })).toBeInTheDocument();
@@ -162,8 +162,8 @@ describe('HelpPage', () => {
     renderHelp();
     expect(screen.getByText('Gráfico', { selector: '.shortcut-row span' })).toBeInTheDocument();
     expect(screen.getByText('Ayuda', { selector: '.shortcut-row span' })).toBeInTheDocument();
-    expect(screen.getByText('8', { selector: 'kbd.kbd' })).toBeInTheDocument();
-    expect(screen.queryByText(/En modo avanzado hay 8 páginas/)).not.toBeInTheDocument();
+    expect(screen.getByText('9', { selector: 'kbd.kbd' })).toBeInTheDocument();
+    expect(screen.queryByText(/En modo avanzado hay 9 páginas/)).not.toBeInTheDocument();
   });
 
   it('renders in English when the language is set to EN', () => {

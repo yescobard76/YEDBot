@@ -13,12 +13,13 @@ export interface ShortcutItem {
 export const ADVANCED_SHORTCUTS: ShortcutItem[] = [
   { key: '1', page: 'inicio', label: 'Inicio' },
   { key: '2', page: 'grafico', label: 'Gráfico' },
-  { key: '3', page: 'operaciones', label: 'Operaciones' },
-  { key: '4', page: 'historial', label: 'Historial' },
-  { key: '5', page: 'estadisticas', label: 'Estadísticas' },
-  { key: '6', page: 'configuracion', label: 'Configuración' },
-  { key: '7', page: 'consola', label: 'Consola' },
-  { key: '8', page: 'ayuda', label: 'Ayuda' },
+  { key: '3', page: 'repeticion', label: 'Repetición' },
+  { key: '4', page: 'operaciones', label: 'Operaciones' },
+  { key: '5', page: 'historial', label: 'Historial' },
+  { key: '6', page: 'estadisticas', label: 'Estadísticas' },
+  { key: '7', page: 'configuracion', label: 'Configuración' },
+  { key: '8', page: 'consola', label: 'Consola' },
+  { key: '9', page: 'ayuda', label: 'Ayuda' },
 ];
 
 export const BASIC_SHORTCUTS: ShortcutItem[] = [
@@ -59,7 +60,7 @@ export function ShortcutsContent({ mode, headings = false }: { mode: UIMode; hea
           ))}
         </div>
         {mode === 'basico' && (
-          <p className="shortcuts-note">{t('En modo avanzado hay 8 páginas: teclas 1 a 8.')}</p>
+          <p className="shortcuts-note">{t('En modo avanzado hay 9 páginas: teclas 1 a 9.')}</p>
         )}
       </div>
       {mode === 'avanzado' && (

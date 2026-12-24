@@ -89,8 +89,8 @@ real.
 
 - **Básico** (por defecto): Inicio, Operaciones e Historial con pantallas simples. Ideal
   para ver estado, dinero y operaciones.
-- **Avanzado**: añade Gráfico, Estadísticas, Configuración, Consola y Ayuda (8 pantallas
-  en total). Aquí están los controles finos, el backtest y los parámetros.
+- **Avanzado**: añade Gráfico, Repetición, Estadísticas, Configuración, Consola y Ayuda
+  (9 pantallas en total). Aquí están los controles finos, el backtest y los parámetros.
 
 Puedes cambiar cuando quieras. El bot sigue igual; solo cambia lo que ves.
 
@@ -234,10 +234,14 @@ Con el foco en el gráfico (haz clic en él):
 - `+` / `−`: acercan o alejan.
 - `Esc`: quitan el cursor.
 
-En modo **Avanzado**, las teclas `1` a `8` abren Inicio, Gráfico, Operaciones, Historial,
-Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` Inicio, `2`
-Operaciones y `3` Historial. La tecla `?` abre o cierra la ventana de atajos y `Esc` la
-cierra. Los atajos no se activan mientras escribes en un campo.
+En modo **Avanzado**, las teclas `1` a `9` abren Inicio, Gráfico, Repetición, Operaciones,
+Historial, Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` Inicio,
+`2` Operaciones y `3` Historial. La tecla `?` abre o cierra la ventana de atajos y `Esc`
+la cierra. Los atajos no se activan mientras escribes en un campo.
+
+En **Repetición** (modo Avanzado) repasas tus operaciones en papel una por una sobre el
+gráfico. `←`/`→` cambian de operación, **Reproducir** avanza sola cada 2,5 s y **Pausar**
+la detiene. La lista de la derecha salta a cualquier operación.
 
 `Ctrl+K` (o `⌘K` en Mac) o el botón **Buscar** de la barra superior abren la paleta de
 comandos. Escribe para buscar una página o una acción (Empezar, Pausar, Detener, tema,
@@ -245,7 +249,7 @@ idioma, atajos), muévete con `↑`/`↓` y pulsa `Enter`. `Esc` la cierra.
 
 ## 19. Página Ayuda
 
-En modo **Avanzado**, la barra lateral tiene **Ayuda** (icono `?`, tecla `8`). Ahí
+En modo **Avanzado**, la barra lateral tiene **Ayuda** (icono `?`, tecla `9`). Ahí
 encuentras una guía de 5 pasos, un glosario, preguntas frecuentes y los atajos de
 teclado. El buscador filtra el glosario y las preguntas mientras escribes. También
 puedes abrirla desde el enlace **¿Dudas? Abre la Ayuda** al pie de Inicio en modo

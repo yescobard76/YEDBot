@@ -65,6 +65,7 @@ from .market.csv_data import (
     inspect_csv,
     refuse_holdout_sessions,
 )
+from .market.synthetic import build_session
 from .montecarlo import (
     DEFAULT_BLOCK_SESSIONS,
     DEFAULT_HORIZON_SESSIONS,
@@ -95,13 +96,14 @@ from .schemas import (
     Stats,
     SystemStatus,
     Trade,
+    TradeBarsResponse,
     TradesResponse,
     UpdateApplyResult,
     UpdateStatus,
     WeeklyReview,
 )
 from .security import host_allowed, origin_allowed
-from .timeutil import et_date_str, local_dt
+from .timeutil import et_date, et_date_str, local_dt
 from .validation import ValidationReportError, load_forward_validation
 
 
@@ -1410,12 +1412,71 @@ async def export_trades(
     )
 
 
+def _session_bounds(start_day: date, end_day: date) -> tuple[int, int]:
+    start = datetime.combine(start_day, datetime.min.time(), tzinfo=ET)
+    end = datetime.combine(end_day + timedelta(days=1), datetime.min.time(), tzinfo=ET)
+    return int(start.timestamp()), int(end.timestamp()) - 1
+
+
+def _trade_bars(engine: TradingEngine, trade: dict[str, Any]) -> tuple[list[dict[str, Any]], str, str]:
+    """MNQ 1m bars for the session(s) of one trade, read-only."""
+    start_day = et_date(int(trade["entry_ts"]))
+    end_day = et_date(int(trade["exit_ts"]))
+    start_ts, end_ts = _session_bounds(start_day, end_day)
+    feed = getattr(engine, "feed", None)
+    kind = getattr(feed, "kind", "") or ""
+    bars: list[dict[str, Any]] = []
+    if kind == "csv":
+        dataset = getattr(feed, "dataset", None)
+        for tick in getattr(dataset, "bars", None) or []:
+            bar = tick.get("MNQ") if isinstance(tick, dict) else None
+            if bar is None:
+                continue
+            if bar.ts < start_ts:
+                continue
+            if bar.ts > end_ts:
+                break
+            bars.append(bar.as_dict())
+        source = "csv"
+    elif kind == "simulated":
+        day = start_day
+        while day <= end_day:
+            for bar in build_session(day, engine.settings).get("MNQ", []):
+                if start_ts <= bar.ts <= end_ts:
+                    bars.append(bar.as_dict())
+            day += timedelta(days=1)
+        source = "simulated"
+    else:
+        for bar in getattr(engine, "chart_history", []) or []:
+            ts = int(bar.get("t", 0))
+            if start_ts <= ts <= end_ts:
+                bars.append(dict(bar))
+        source = "history"
+    return bars, start_day.isoformat(), source
+
+
 @router.get("/trades/{trade_id}", response_model=Trade)
 async def get_trade(trade_id: str, request: Request) -> dict:
     trade = _engine(request).store.get_trade(trade_id)
     if trade is None:
         raise HTTPException(status_code=404, detail="Operación no encontrada")
     return trade
+
+
+@router.get("/trades/{trade_id}/bars", response_model=TradeBarsResponse)
+async def trade_bars(trade_id: str, request: Request) -> dict:
+    engine = _engine(request)
+    trade = engine.store.get_trade(trade_id)
+    if trade is None:
+        raise HTTPException(status_code=404, detail="Operación no encontrada")
+    bars, session, source = _trade_bars(engine, trade)
+    return {
+        "trade_id": trade_id,
+        "session": session,
+        "bars": bars,
+        "count": len(bars),
+        "source": source,
+    }
 
 
 @router.patch("/trades/{trade_id}/journal", response_model=Trade)

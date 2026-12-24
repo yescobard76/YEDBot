@@ -11,6 +11,7 @@ import { LanguageSwitch, useI18n } from '../i18n';
 const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'inicio', label: 'Inicio', icon: 'dashboard' },
   { key: 'grafico', label: 'Gráfico', icon: 'chart' },
+  { key: 'repeticion', label: 'Repetición', icon: 'replay' },
   { key: 'operaciones', label: 'Operaciones', icon: 'trades' },
   { key: 'historial', label: 'Historial', icon: 'history' },
   { key: 'estadisticas', label: 'Estadísticas', icon: 'stats' },

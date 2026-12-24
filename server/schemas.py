@@ -962,6 +962,16 @@ class TradesResponse(BaseModel):
     offset: int
 
 
+class TradeBarsResponse(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    trade_id: str
+    session: str | None
+    bars: list[OHLC]
+    count: int
+    source: str
+
+
 class EventsResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
 

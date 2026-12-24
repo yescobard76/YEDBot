@@ -40,6 +40,7 @@ vi.mock('./pages/InicioBasico', () => ({ default: () => <div>inicio-basico-page<
 vi.mock('./pages/OperacionesBasico', () => ({ default: () => <div>operaciones-basico-page</div> }));
 vi.mock('./pages/HistorialBasico', () => ({ default: () => <div>historial-basico-page</div> }));
 vi.mock('./pages/ChartPage', () => ({ default: () => <div>chart-page</div> }));
+vi.mock('./pages/ReplayPage', () => ({ default: () => <div>replay-page</div> }));
 vi.mock('./pages/TradesPage', () => ({ default: () => <div>trades-page</div> }));
 vi.mock('./pages/HistoryPage', () => ({ default: () => <div>history-page</div> }));
 vi.mock('./pages/StatsPage', () => ({ default: () => <div>stats-page</div> }));
@@ -55,20 +56,23 @@ describe('App · atajos de teclado', () => {
     mocks.mode.mode = 'avanzado';
   });
 
-  it('navigates between the eight advanced pages with number keys', async () => {
+  it('navigates between the nine advanced pages with number keys', async () => {
     render(<App />);
     expect(await screen.findByText('dashboard-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '2' });
     expect(await screen.findByText('chart-page')).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: '5' });
+    fireEvent.keyDown(window, { key: '3' });
+    expect(await screen.findByText('replay-page')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: '6' });
     expect(await screen.findByText('stats-page')).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: '7' });
+    fireEvent.keyDown(window, { key: '8' });
     expect(await screen.findByText('console-page')).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: '8' });
+    fireEvent.keyDown(window, { key: '9' });
     expect(await screen.findByText('help-page')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: '1' });

@@ -29,6 +29,7 @@ const GROUP_KEYWORDS: Record<CommandGroupKey, string> = {
 const PAGE_DEFS: Array<{ page: PageKey; label: string; icon: IconName; keywords: string[] }> = [
   { page: 'inicio', label: 'Inicio', icon: 'dashboard', keywords: ['home', 'dashboard', 'principal'] },
   { page: 'grafico', label: 'Gráfico', icon: 'chart', keywords: ['chart', 'grafico', 'grafica', 'velas', 'candles'] },
+  { page: 'repeticion', label: 'Repetición', icon: 'replay', keywords: ['replay', 'repeticion', 'repetir', 'repasar', 'revisar', 'operaciones'] },
   { page: 'operaciones', label: 'Operaciones', icon: 'trades', keywords: ['trades', 'trade', 'operar', 'posiciones', 'trading'] },
   { page: 'historial', label: 'Historial', icon: 'history', keywords: ['history', 'pasado', 'registro'] },
   { page: 'estadisticas', label: 'Estadísticas', icon: 'stats', keywords: ['stats', 'statistics', 'estadisticas', 'rendimiento', 'performance'] },

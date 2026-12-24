@@ -17,6 +17,7 @@ import {
   num,
   opsLabel,
   pct,
+  tickMarkET,
   timeET,
   vwap,
 } from './utils';
@@ -79,6 +80,11 @@ describe('format helpers', () => {
     expect(timeET(null)).toBe('—');
     expect(dateET(null)).toBe('—');
     expect(dateTimeET(null)).toBe('—');
+    expect(tickMarkET(ts, 0)).toBe('2025');
+    expect(tickMarkET(ts, 1)).toBe('Jan');
+    expect(tickMarkET(ts, 2)).toBe('Jan 27');
+    expect(tickMarkET(ts, 3)).toBe('09:30');
+    expect(tickMarkET(ts, 4)).toBe('09:30:05');
   });
 
   it('translates status and exit reasons', () => {

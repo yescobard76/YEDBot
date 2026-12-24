@@ -1012,6 +1012,14 @@ export interface TradesResponse {
   offset: number;
 }
 
+export interface TradeBarsResponse {
+  trade_id: string;
+  session: string | null;
+  bars: OHLC[];
+  count: number;
+  source: string;
+}
+
 export interface UpdateStatus {
   ok: boolean;
   available: boolean;

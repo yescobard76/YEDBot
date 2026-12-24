@@ -61,7 +61,7 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   tarjeta **Alertas de precio** y últimas operaciones cerradas.
 - **Historial:** operaciones cerradas agrupadas por mes, con botón **Ver más operaciones**.
 
-**Avanzado:** añade 5 pantallas más (8 en total).
+**Avanzado:** añade 6 pantallas más (9 en total).
 
 - **Inicio:** resumen completo con el gráfico de 15 min, métricas históricas, posiciones,
   historial reciente y **Sesión y riesgo**.
@@ -70,6 +70,10 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   con apertura, máximo, mínimo, cierre y volumen. Con el foco en el gráfico: `←`/`→` mueven
   el cursor, `Home`/`End` van a la primera o última vela, `+`/`−` hacen zoom y `Esc` quita
   el cursor. El botón **Ir a la última vela** vuelve a la vela más reciente.
+- **Repetición:** repasa tus operaciones en papel una por una sobre el gráfico. Muestra
+  entrada, salida, stop y objetivo, los datos de la operación y una lista para saltar a
+  cualquiera. Con `←`/`→` cambias de operación; **Reproducir** avanza sola cada 2,5 s y
+  **Pausar** la detiene.
 - **Operaciones:** controles completos, riesgo actual, límites de sesión, órdenes,
   posiciones, parada de emergencia y operaciones cerradas de hoy.
 - **Historial:** filtros, resumen semanal, diario por operación, **Exportar CSV** y
@@ -248,16 +252,16 @@ También está en **Configuración → Avanzado → Apariencia**, en la pantalla
 dentro del menú lateral en el teléfono.
 
 - **ES** es el idioma de siempre y viene por defecto.
-- **EN** traduce las 8 pantallas (incluida Ayuda), el modo Básico, los títulos de los
+- **EN** traduce las 9 pantallas (incluida Ayuda), el modo Básico, los títulos de los
   avisos y el informe HTML.
 
 El cambio se guarda en el navegador (`yed.ui.lang`) y se aplica al instante. En **EN**, los mensajes dinámicos del motor y del servidor (eventos, avisos, errores, fases y motivos) se traducen al inglés; si falta una traducción, se muestra el texto original en español.
 
 ## Atajos de teclado
 
-En modo **Avanzado**, las teclas `1` a `8` abren Inicio, Gráfico, Operaciones, Historial,
-Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` abre Inicio, `2`
-Operaciones y `3` Historial. La barra lateral muestra la tecla de cada página.
+En modo **Avanzado**, las teclas `1` a `9` abren Inicio, Gráfico, Repetición, Operaciones,
+Historial, Estadísticas, Configuración, Consola y Ayuda. En modo **Básico**, `1` abre
+Inicio, `2` Operaciones y `3` Historial. La barra lateral muestra la tecla de cada página.
 
 `Ctrl+K` (o `⌘K` en Mac) abre la paleta de comandos: escribe para buscar una página o
 una acción (Empezar, Pausar, Reanudar, Detener, cambiar de modo, tema, idioma, atajos y,
@@ -290,7 +294,7 @@ puede hacerte perder mucho dinero y que los resultados simulados no son reales.
 
 ## Accesibilidad
 
-El dashboard se revisó con axe-core (WCAG 2.2 AA) en las 8 pantallas de Avanzado y las
+El dashboard se revisó con axe-core (WCAG 2.2 AA) en las 9 pantallas de Avanzado y las
 3 de Básico, con tema claro y oscuro.
 
 - Los botones, iconos y controles tienen nombre para lectores de pantalla.
@@ -369,7 +373,7 @@ mypy
 ### Tests e2e del dashboard
 
 Prueban la interfaz real en Chromium sin ventana. Arrancan la app con el replay
-simulado, abren el dashboard y revisan las 8 pantallas de Avanzado y las 3 de Básico,
+simulado, abren el dashboard y revisan las 9 pantallas de Avanzado y las 3 de Básico,
 el cambio Básico/Avanzado, los controles principales, que no haya scroll horizontal a
 1280, 900, 768 y 390 px y que axe-core no encuentre violaciones graves de accesibilidad
 en ningún tema. También cubren el menú móvil, la copia de seguridad, las notificaciones

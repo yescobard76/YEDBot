@@ -7,12 +7,13 @@ import {
   ISeriesApi,
   LineStyle,
   MouseEventParams,
+  TickMarkType,
   UTCTimestamp,
   createChart,
 } from 'lightweight-charts';
 import { Marker, OHLC, OpeningRange, Position } from '../types';
 import { chartPalette, useTheme } from '../theme';
-import { aggregate, atr, dateTimeET, num, vwap } from '../utils';
+import { aggregate, atr, dateTimeET, num, tickMarkET, vwap } from '../utils';
 import { useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
 
@@ -28,6 +29,9 @@ interface Props {
   showAtr?: boolean;
   height?: number;
   scrollToLastRequest?: number;
+  enableKeyboard?: boolean;
+  resetViewKey?: string | number | null;
+  fitAll?: boolean;
 }
 
 const BAR_SPACING = 4;
@@ -64,6 +68,9 @@ function CandleChart({
   showAtr = false,
   height = 420,
   scrollToLastRequest = 0,
+  enableKeyboard = true,
+  resetViewKey = null,
+  fitAll = false,
 }: Props) {
   const { resolved } = useTheme();
   const { lang, t } = useI18n();
@@ -83,6 +90,7 @@ function CandleChart({
   const drawRef = useRef<() => void>(() => {});
   const fittedRef = useRef(false);
   const tfRef = useRef(timeframe);
+  const viewKeyRef = useRef(resetViewKey);
   const [crosshairTime, setCrosshairTime] = useState<number | null>(null);
   const crosshairTimeRef = useRef<number | null>(null);
   const agg = useMemo(() => aggregate(bars, timeframe), [bars, timeframe]);
@@ -166,6 +174,7 @@ function CandleChart({
         rightOffset: 4,
         barSpacing: BAR_SPACING,
         fixLeftEdge: false,
+        tickMarkFormatter: (time: any, type: TickMarkType) => tickMarkET(Number(time), type),
       },
       crosshair: {
         mode: CrosshairMode.Normal,
@@ -266,6 +275,11 @@ function CandleChart({
     if (!chart || !candle || !volume) return;
 
     aggRef.current = agg;
+    const viewChanged = viewKeyRef.current !== resetViewKey;
+    if (viewChanged) {
+      viewKeyRef.current = resetViewKey;
+      fittedRef.current = false;
+    }
     const previousRange = chart.timeScale().getVisibleRange();
     const previousCount = barsCountRef.current;
     candle.setData(
@@ -285,7 +299,7 @@ function CandleChart({
       })),
     );
     barsCountRef.current = agg.length;
-    if (previousRange && agg.length - previousCount > 50) {
+    if (previousRange && !viewChanged && agg.length - previousCount > 50) {
       // Al cargar el historial se anteponen velas: conserva el encuadre actual.
       chart.timeScale().setVisibleRange(previousRange);
     }
@@ -383,7 +397,7 @@ function CandleChart({
       } else {
         chart.timeScale().fitContent();
       }
-      chart.timeScale().applyOptions({ barSpacing: BAR_SPACING });
+      if (!fitAll) chart.timeScale().applyOptions({ barSpacing: BAR_SPACING });
       fittedRef.current = true;
     }
     requestAnimationFrame(() => {
@@ -391,7 +405,7 @@ function CandleChart({
       drawRef.current();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t, lang]);
+  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t, lang, resetViewKey, fitAll]);
 
   useEffect(() => {
     if (!scrollToLastRequest) return;
@@ -605,12 +619,14 @@ function CandleChart({
       style={{ height }}
       role="group"
       aria-label={t('Gráfico de velas MNQ')}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
+      tabIndex={enableKeyboard ? 0 : -1}
+      onKeyDown={enableKeyboard ? handleKeyDown : undefined}
     >
-      <span className="sr-only">
-        {t('Usa las flechas para mover el cursor, Home y End para ir a la primera o última vela, + y − para zoom y Esc para quitar el cursor.')}
-      </span>
+      {enableKeyboard && (
+        <span className="sr-only">
+          {t('Usa las flechas para mover el cursor, Home y End para ir a la primera o última vela, + y − para zoom y Esc para quitar el cursor.')}
+        </span>
+      )}
       <div ref={chartContainerRef} style={{ position: 'absolute', inset: 0 }} />
       <canvas ref={canvasRef} className="chart-overlay" style={{ width: '100%', height: '100%' }} />
       <div
