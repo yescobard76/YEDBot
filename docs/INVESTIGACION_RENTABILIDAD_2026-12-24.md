@@ -482,6 +482,8 @@ Con la meta 5x y más riesgo permitido, el orden no es solo por neto. Pesan:
 existentes. Se adquiere con Databento (crédito de 125 USD) o el proveedor que elija el
 dueño; no se usa el CSV 2023-2026.
 
+**Documento completo del pre-registro:** [PRE_REGISTRO_H_RETR33_2026-12-24.md](PRE_REGISTRO_H_RETR33_2026-12-24.md).
+
 ### 6.1 Pregunta y endpoint confirmatorio
 
 **Pregunta:** en una muestra externa nueva, ¿`or_retracement_pct = 0,33` mejora el neto

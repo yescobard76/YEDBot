@@ -25,6 +25,7 @@ function Num({
   step = 1,
   min,
   max,
+  disabled,
 }: {
   label: string;
   value: any;
@@ -33,6 +34,7 @@ function Num({
   step?: number;
   min?: number;
   max?: number;
+  disabled?: boolean;
 }) {
   const id = useId();
   return (
@@ -46,6 +48,7 @@ function Num({
         step={step}
         min={min}
         max={max}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value === '' ? 0 : Number(e.target.value))}
       />
       {hint && <span className="hint">{hint}</span>}
@@ -81,12 +84,14 @@ function Select({
   options,
   onChange,
   hint,
+  disabled,
 }: {
   label: string;
   value: any;
   options: Array<{ value: string; label: string }>;
   onChange: (v: string) => void;
   hint?: string;
+  disabled?: boolean;
 }) {
   const id = useId();
   return (
@@ -96,7 +101,7 @@ function Select({
       data-config-text={`${label} ${hint ?? ''} ${options.map((o) => o.label).join(' ')}`}
     >
       <label htmlFor={id}>{label}</label>
-      <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className="select" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
@@ -333,6 +338,11 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
   // Un backend todavía no reiniciado no devuelve el campo nuevo; en ese caso
   // no se muestra una opción que ese proceso no sabría validar.
   const supportsRetrace = settings.strategy?.or_retracement_pct !== undefined;
+  const retr33Enabled = Boolean(settings.strategy?.retr33_enabled);
+  const effectiveEntryReference = retr33Enabled ? 'or_retracement' : settings.strategy.entry_reference;
+  const effectiveRetracePct = retr33Enabled
+    ? 33
+    : Math.round((settings.strategy.or_retracement_pct ?? 0.382) * 1000) / 10;
   const exclusionEnabled = Boolean(
     settings.risk.entry_exclusion_start && settings.risk.entry_exclusion_end,
   );
@@ -490,7 +500,7 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   <Num label={t('Colchón de ruptura (ticks)')} value={settings.strategy.breakout_buffer_ticks} onChange={(v) => set('strategy', 'breakout_buffer_ticks', v)} min={0} hint={t('Margen mínimo más allá del ORH/ORL.')} />
                   <Num label={t('Rango mínimo (ticks)')} value={settings.strategy.min_range_ticks} onChange={(v) => set('strategy', 'min_range_ticks', v)} min={0} hint={t('Descarta Opening Ranges degenerados.')} />
                   <Num label={t('Validez del setup (min)')} value={settings.strategy.setup_validity_minutes} onChange={(v) => set('strategy', 'setup_validity_minutes', v)} min={15} />
-                  <Select label={t('Referencia de entrada')} value={settings.strategy.entry_reference}
+                  <Select label={t('Referencia de entrada')} value={effectiveEntryReference}
                     options={[
                       { value: 'or_mid', label: t('50% del Opening Range') },
                       ...(supportsRetrace ? [{ value: 'or_retracement', label: t('Retroceso superficial (30–38.2%)') }] : []),
@@ -499,11 +509,15 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                       { value: 'none', label: t('Entrada directa (sin retesteo)') },
                     ]}
                     onChange={(v) => set('strategy', 'entry_reference', v)}
+                    disabled={retr33Enabled}
                     hint={t('Punto medio = (máximo del OR + mínimo del OR) / 2. Ver docs/ESTRATEGIA.md.')} />
-                  {supportsRetrace && settings.strategy.entry_reference === 'or_retracement' && (
-                    <Num label={t('Retroceso del Opening Range (%)')} value={Math.round((settings.strategy.or_retracement_pct ?? 0.382) * 1000) / 10}
+                  {supportsRetrace && (effectiveEntryReference === 'or_retracement') && (
+                    <Num label={t('Retroceso del Opening Range (%)')} value={effectiveRetracePct}
                       onChange={(v) => set('strategy', 'or_retracement_pct', v / 100)} min={10} max={49} step={0.1}
-                      hint={t('30–38.2% desde ORH/ORL; 50% es el punto medio del OR.')} />
+                      disabled={retr33Enabled}
+                      hint={retr33Enabled
+                        ? t('Fijado en 33% por Retesteo 33% (experimental).')
+                        : t('30–38.2% desde ORH/ORL; 50% es el punto medio del OR.')} />
                   )}
                   <Num label={t('Tolerancia de retesteo (ticks)')} value={settings.strategy.retest_tolerance_ticks} onChange={(v) => set('strategy', 'retest_tolerance_ticks', v)} min={0} />
                   <Select label={t('Disparador de entrada')} value={settings.strategy.entry_trigger}
@@ -526,6 +540,22 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                   <FilterToggle label={t('Exigir cierre de vela para confirmar ruptura')} checked={settings.strategy.require_close_breakout} onChange={(v) => set('strategy', 'require_close_breakout', v)} hint={t('Si se desactiva, una ruptura por mecha también se acepta.')} />
                   <FilterToggle label={t('Exigir cierre de recuperación tras el retesteo')} checked={settings.strategy.require_recovery_close} onChange={(v) => set('strategy', 'require_recovery_close', v)} hint={t('Independiente del disparador: si se desactiva, basta el rechazo dentro de la tolerancia.')} />
                   <FilterToggle label={t('Permitir reentrada tras una ruptura falsa')} checked={settings.strategy.allow_reentry_after_false_breakout} onChange={(v) => set('strategy', 'allow_reentry_after_false_breakout', v)} />
+                </div>
+                <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                  <FilterToggle
+                    label={t('Retesteo 33% (experimental)')}
+                    checked={retr33Enabled}
+                    onChange={(v) => set('strategy', 'retr33_enabled', v)}
+                    hint={t('Candidato de investigación: usa retroceso del 33% del Opening Range (or_retracement, 0,33). Apagado por defecto; necesita confirmación en una muestra nueva que no se haya usado antes.')}
+                  />
+                  {retr33Enabled && (
+                    <div className="banner warn" style={{ marginTop: 8 }}>
+                      <Icon name="alert" size={15} />
+                      <div>
+                        {t('Con Retesteo 33% activo, la referencia de entrada es Retroceso superficial del 33% del Opening Range. Los campos de referencia y porcentaje quedan fijados por este modo.')}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

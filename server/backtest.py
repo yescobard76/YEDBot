@@ -18,7 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Sequence
 
-from .config import BASE_DIR, Settings, apply_settings, load_settings
+from .config import BASE_DIR, Settings, apply_settings, effective_settings, load_settings
 from .execution import ExecutionEngine
 from .experiments import (
     AttemptRegistry,
@@ -652,6 +652,7 @@ def _simulate(
     *,
     attempts: int = 1,
 ) -> dict[str, Any]:
+    settings = effective_settings(settings)
     execution = ExecutionEngine(settings, emit=lambda *a, **k: None, mode="backtest")
     risk = RiskManager(settings)
     strategy = ORBStrategy(settings, price_offsets=_price_offsets(settings, dataset))
@@ -1074,6 +1075,7 @@ def _preset_row(result: dict[str, Any]) -> dict[str, Any]:
         "config": {
             "entry_reference": strategy.get("entry_reference"),
             "or_retracement_pct": strategy.get("or_retracement_pct"),
+            "retr33_enabled": strategy.get("retr33_enabled"),
             "retest_tolerance_ticks": strategy.get("retest_tolerance_ticks"),
             "setup_validity_minutes": strategy.get("setup_validity_minutes"),
             "require_recovery_close": strategy.get("require_recovery_close"),
@@ -1235,7 +1237,7 @@ def run_presets(
         "days_requested": days,
         "sessions": len(sessions),
         "overrides": overrides or {},
-        "base_config": base.model_dump(),
+        "base_config": effective_settings(base).model_dump(),
         "default_presets": default_presets,
         "preset_keys": keys,
         "results": results,

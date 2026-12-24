@@ -52,7 +52,9 @@ def test_canonical_config_excludes_operational_sections() -> None:
     assert config_sha256(base) == config_sha256(replay)
     canonical = canonical_config(base)
     assert {"feed", "live", "mode"}.isdisjoint(canonical)
-    assert canonical["strategy"] == base.strategy.model_dump(mode="json")
+    expected_strategy = base.strategy.model_dump(mode="json")
+    expected_strategy.pop("retr33_enabled")
+    assert canonical["strategy"] == expected_strategy
 
     changed = base.model_copy(deep=True)
     changed.risk.max_sl_ticks += 1
