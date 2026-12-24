@@ -140,8 +140,9 @@ def build_exit_quality(rows: list[Any], *, limit: int = DEFAULT_ROWS) -> dict[st
     winner_capture = [row["capture"] for row in winners if row["capture"] is not None]
     winner_mae = [row["mae_r"] for row in winners if row["mae_r"] is not None]
     winner_group["avg_giveback_r"] = _round(_mean(winner_giveback))
+    capture_mean = _mean(winner_capture)
     winner_group["avg_capture_pct"] = _round(
-        _mean(winner_capture) * 100.0 if winner_capture else None, 1
+        capture_mean * 100.0 if capture_mean is not None else None, 1
     )
     winner_group["pct_went_negative"] = _round(
         (sum(1 for value in winner_mae if value < 0) / len(winner_mae) * 100.0)
