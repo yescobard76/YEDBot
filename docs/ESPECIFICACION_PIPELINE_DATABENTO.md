@@ -774,4 +774,73 @@ La implementación posterior deberá seguir este orden, sin saltos:
 
 ---
 
-**Fin de la especificación.** No se implementa ni se ejecuta en esta fase.
+## 14. Implementación
+
+Implementado el 2026-12-24 en:
+
+- `server/market/databento_pipeline.py` — consultas, snapshot crudo, definiciones, calendario, normalización, relleno, CSV, validación y manifiesto.
+- `server/market/databento_common.py` — JSON canónico, SHA-256, timestamps ns, precios fijos 1e-9 y formato decimal exacto.
+- `server/market/databento_qa.py` — muestra determinista, QA1–QA9 e informe `PENDING`/`PASS`/`FAIL`.
+- `scripts/databento_pipeline.py` — entrada CLI equivalente a `python -m server.market.databento_pipeline`.
+
+### Cómo ejecutarlo (cuando el dueño tenga `DATABENTO_API_KEY`)
+
+```bash
+python -m pip install -e ".[data]"   # instala databento==0.90.0 (opcional)
+export DATABENTO_API_KEY="..."        # solo en el entorno; nunca en el repo
+```
+
+Para la muestra nueva de H-RETR33 (inicio 2027-01-04, 335 sesiones evaluadas):
+
+```bash
+python -m server.market.databento_pipeline \
+  --start 2027-01-04 --evaluated-sessions 335
+```
+
+Eso calcula el fin (2028-05-10), 340 sesiones de calendario, 335 evaluadas, 5 rolls y 18 contratos (H27…M28 por raíz). También se puede pasar `--end 2028-05-10` en vez de `--evaluated-sessions`. Para el rango del protocolo anterior (por defecto): `python -m server.market.databento_pipeline` (2025-01-10 → 2026-10-30, 24 contratos, 454/447 sesiones).
+
+Opciones útiles: `--snapshot-id <id>` reprocesa un snapshot local sin red; `--check-determinism` repite desde el snapshot y compara bytes y `content_sha256` (P9); `--fragment-days N` divide las consultas por fecha; `--allow-overwrite` solo se permite con snapshot o versión nuevos.
+
+### Qué escribe y dónde
+
+| Archivo | Contenido |
+|---|---|
+| `data/real/databento/raw/<snapshot_id>/` | `definitions.dbn.zst`, `bars.dbn.zst`, `definitions.request.json`, `bars.request.json`, `download.json` (sin clave de API) |
+| `data/real/bars_mnq_nq_es_1m.csv` | CSV largo del protocolo, orden `timestamp` y `MNQ, NQ, ES`, escritura atómica |
+| `data/real/bars_mnq_nq_es_1m_fills.csv` | Minutos rellenados: `timestamp,symbol,contract,expiry,previous_close` |
+| `data/real/bars_mnq_nq_es_1m_summary.json` | Conteos, aceptación P1–P12 y hashes de salida |
+| `reports/backtest/databento_validator.json` | Informe de `server.market.csv_data` normalizado (sin `manifest.mtime`; no pisa el `validator.json` del protocolo anterior) |
+| `reports/backtest/databento_provenance.json` | Manifiesto `databento-provenance-v1` con `content_sha256` y `manifest_sha256` |
+| `reports/backtest/databento_qa.json` | QA de segunda fuente (`PENDING` si no hay fuente) |
+| `reports/backtest/databento_definitions_audit.json` | Registros crudos de definiciones y versiones por `(contrato, instrument_id)` |
+
+### Cómo validar el resultado
+
+```bash
+python -m server.market.csv_data data/real/bars_mnq_nq_es_1m.csv --series raw
+```
+
+Debe salir `ok=true`, `aligned=true`, `session_validation.invalid_sessions=0` y `missing_session_count=0`. El pipeline ya ejecuta esa validación antes de renombrar el CSV temporal y guarda el informe en `reports/backtest/databento_validator.json`. Para el rango del protocolo exige 454/447 sesiones, 24 contratos, 21 rolls (7 sesiones × 3 raíces), 190 170 barras comunes, 570 510 minutos y 3 cierres anticipados; para H-RETR33 los conteos se derivan del calendario (340/335, 18 contratos, 5 rolls, 1 cierre anticipado).
+
+### QA contra una segunda fuente
+
+Sin segunda fuente el pipeline deja `qa.status=PENDING` y `accepted_for_confirmatory=false`: un `PENDING` no es un `PASS`. Con una fuente normalizada al mismo esquema:
+
+```bash
+python -m server.market.databento_pipeline --start 2027-01-04 --evaluated-sessions 335 \
+  --qa-secondary ruta/secundaria.csv --qa-source kibot --qa-version 1.0 \
+  --qa-raw-sha256 <sha256> --qa-downloaded-at 2026-12-24T00:00:00Z
+```
+
+Si la QA sale `FAIL`, el pipeline aborta antes de publicar el CSV final. `--qa-timestamp-mode close` desplaza un minuto al inicio si la fuente usa timestamps de cierre.
+
+### Notas de implementación
+
+- **`stype_out`**: Databento solo admite `stype_out=instrument_id` para `stype_in=parent` y `stype_in=raw_symbol`; el `raw_symbol` se lee de cada registro (`symbol_field=raw_symbol`). La consulta usa `stype_out=instrument_id` y el manifiesto lo registra con el aviso `STYPE_OUT_INSTRUMENT_ID`.
+- **Manifiesto confirmatorio**: `confirmatory_manifest_hashes()` devuelve los SHA-256 de CSV, fills, procedencia, QA y validador que debe incluir `reports/backtest/dataset_manifest.json`. El pipeline no ejecuta `confirmatory.freeze` ni el holdout (P11 queda `PENDING`).
+- **Pruebas**: `python -m pytest tests/test_databento_pipeline.py tests/test_databento_pipeline_edges.py tests/test_databento_qa.py -q` usa un cliente falso, sin red ni clave de API.
+- **Pendiente**: fijar la segunda fuente real (Kibot o FirstRate) y congelar el dataset nuevo con el modo confirmatorio. El holdout no se ejecuta como parte del pipeline.
+
+---
+
+**Fin de la especificación.** La implementación está en `server/market/databento_pipeline.py`; en esta fase no se ha descargado ni ejecutado ningún dato real.
