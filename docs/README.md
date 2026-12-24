@@ -68,6 +68,7 @@
 - [FACTORIAL_STOP_VALIDEZ_2026-11-25.md](FACTORIAL_STOP_VALIDEZ_2026-11-25.md) — factorial stop x frecuencia (qty=1, métricas en R).
 - [FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md](FOLLOWUPS_CARRY_DN_POST_NOGO_2026-12-05.md) — follow-ups del carry delta-neutral tras el NO-GO.
 - [INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md](INFORME_FINAL_8765_RENTABILIDAD_2026-12-03.md) — informe final: 8765 vs original.
+- [INVESTIGACION_RENTABILIDAD_2026-12-24.md](INVESTIGACION_RENTABILIDAD_2026-12-24.md) — investigación de rentabilidad: mapa de evidencia, candidatos y pre-registros borrador.
 - [MEMO_CAPACIDAD_VENUE_PM_20261206.md](MEMO_CAPACIDAD_VENUE_PM_20261206.md) — memo de capacidad de venue (Portfolio Margin).
 - [M_SL200_CIERRE_MISION_2026-11-25.md](M_SL200_CIERRE_MISION_2026-11-25.md) — cierre de misión M-SL200.
 - [PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md](PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md) — perfil de replay 8765 y extensión de bars.csv.
