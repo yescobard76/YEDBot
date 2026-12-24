@@ -33,6 +33,7 @@ const PAGE_DEFS: Array<{ page: PageKey; label: string; icon: IconName; keywords:
   { page: 'operaciones', label: 'Operaciones', icon: 'trades', keywords: ['trades', 'trade', 'operar', 'posiciones', 'trading'] },
   { page: 'historial', label: 'Historial', icon: 'history', keywords: ['history', 'pasado', 'registro'] },
   { page: 'diario', label: 'Diario', icon: 'journal', keywords: ['journal', 'diario', 'notas', 'notes', 'etiquetas', 'tags'] },
+  { page: 'calendario', label: 'Calendario', icon: 'calendar', keywords: ['calendar', 'calendario', 'pnl', 'resultados', 'dias', 'days', 'mes', 'month'] },
   { page: 'estadisticas', label: 'Estadísticas', icon: 'stats', keywords: ['stats', 'statistics', 'estadisticas', 'rendimiento', 'performance'] },
   { page: 'configuracion', label: 'Configuración', icon: 'config', keywords: ['settings', 'config', 'configuracion', 'ajustes', 'opciones'] },
   { page: 'consola', label: 'Consola', icon: 'console', keywords: ['console', 'consola', 'logs', 'eventos', 'events'] },

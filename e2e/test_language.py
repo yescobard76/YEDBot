@@ -5,7 +5,7 @@ from __future__ import annotations
 from support import Dashboard, click_nav, set_mode, wait_heading, wait_nav
 
 NAV_BASICO_EN = ["Home", "Trades", "History"]
-NAV_AVANZADO_EN = ["Home", "Chart", "Replay", "Trades", "History", "Journal", "Stats", "Settings", "Console", "Help"]
+NAV_AVANZADO_EN = ["Home", "Chart", "Replay", "Trades", "History", "Journal", "Calendar", "Stats", "Settings", "Console", "Help"]
 NAV_AVANZADO_ES = [
     "Inicio",
     "Gráfico",
@@ -13,6 +13,7 @@ NAV_AVANZADO_ES = [
     "Operaciones",
     "Historial",
     "Diario",
+    "Calendario",
     "Estadísticas",
     "Configuración",
     "Consola",

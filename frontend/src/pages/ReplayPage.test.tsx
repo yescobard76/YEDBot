@@ -5,6 +5,7 @@ import { makeSnapshot, makeStats, makeTrade } from '../test/fixtures';
 import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
 import type { OHLC, Trade, TradeBarsResponse } from '../types';
 import { REPLAY_STEP_MS } from '../replayLogic';
+import { navigateTo } from '../navigation';
 import ReplayPage from './ReplayPage';
 
 const mocks = vi.hoisted(() => ({
@@ -192,6 +193,14 @@ describe('ReplayPage', () => {
     expect(screen.getAllByText('+$300.00').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+3.00 R').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Cierre de sesión').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Ir a la operación 3' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('opens on the trade requested from another page', async () => {
+    navigateTo({ page: 'repeticion', tradeId: 'c' });
+    render(<ReplayPage />);
+
+    expect(await screen.findByText('Operación 3 de 3')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ir a la operación 3' })).toHaveAttribute('aria-current', 'true');
   });
 

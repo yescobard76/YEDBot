@@ -9,6 +9,7 @@ import { dateET, dateTimeET, duration, exitReasonLabel, num, timeET } from '../u
 import { useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
 import { renderUiMessage, uiServer, type UiMessage } from '../uiMessage';
+import { takePendingTradeId } from '../navigation';
 import {
   REPLAY_STEP_MS,
   clampReplayIndex,
@@ -40,6 +41,7 @@ export default function ReplayPage() {
   const [barsReload, setBarsReload] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const barsCache = useRef(new Map<string, OHLC[]>());
+  const pendingTradeId = useRef<string | null>(null);
 
   const trades = useMemo(() => replayTrades(rawTrades), [rawTrades]);
   const total = trades.length;
@@ -50,6 +52,19 @@ export default function ReplayPage() {
   const markers = useMemo(() => (trade ? replayMarkers(trade) : []), [trade]);
   const position = useMemo(() => (trade ? replayPosition(trade) : null), [trade]);
   const simulated = snap?.data?.quality === 'simulated';
+
+  useEffect(() => {
+    const id = takePendingTradeId();
+    if (id) pendingTradeId.current = id;
+  }, []);
+
+  useEffect(() => {
+    const id = pendingTradeId.current;
+    if (!id || !trades.length) return;
+    const target = trades.findIndex((item) => item.id === id);
+    if (target >= 0) setIndex(target);
+    pendingTradeId.current = null;
+  }, [trades]);
 
   useEffect(() => {
     let alive = true;
