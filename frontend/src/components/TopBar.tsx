@@ -143,14 +143,6 @@ export default function TopBar({
               {t('Salir')}
             </button>
           )}
-          <span
-            className={`dot ${wsState === 'open' ? 'green' : wsState === 'connecting' ? 'amber' : 'red'}`}
-            style={{ marginLeft: 2 }}
-            role="img"
-            aria-label={t('Conexión en vivo: {state}', { state: wsLabel })}
-            title={t('Conexión en vivo: {state}', { state: wsLabel })}
-          />
-          <span className="muted tb-ws" aria-hidden="true">{wsState === 'open' ? 'WS' : wsState === 'connecting' ? '…' : 'POLL'}</span>
         </div>
       </div>
 
@@ -223,7 +215,20 @@ export default function TopBar({
       </div>
 
       <div className="tb-section tb-feed" style={{ borderLeft: '1px solid var(--line-soft)' }}>
-        <FeedBadge data={snap?.data} />
+        <div className="tb-feed-head">
+          <FeedBadge data={snap?.data} />
+          {wsState !== 'open' && (
+            <>
+              <span
+                className={`dot ${wsState === 'connecting' ? 'amber' : 'red'}`}
+                role="img"
+                aria-label={t('Conexión en vivo: {state}', { state: wsLabel })}
+                title={t('Conexión en vivo: {state}', { state: wsLabel })}
+              />
+              <span className="muted tb-ws" aria-hidden="true">{wsState === 'connecting' ? '…' : 'POLL'}</span>
+            </>
+          )}
+        </div>
         <span className="tb-sub muted">
           {snap?.data?.last_bar_ts
             ? t('Última vela {time}', { time: clockET(new Date(snap.data.last_bar_ts * 1000), lang).time })

@@ -179,10 +179,15 @@ export default function InicioBasico() {
       <MarketSessionCard />
 
       <div className="grid cols-3 basic-metrics">
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card metric-hero">
           <Metric label={t('Tu dinero (histórico)')} value={`$${num(risk.equity)}`} size="lg" sub={t('Con todas las configuraciones · empezaste con {amount}', { amount: `$${num(risk.initial_capital, 0)}` })} />
+          {equityPoints.length > 1 && (
+            <div className="metric-spark" aria-hidden="true">
+              <AreaChart points={equityPoints} height={44} />
+            </div>
+          )}
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className={`metric-card ${enPositivo ? 'tone-pos' : enNegativo ? 'tone-neg' : ''}`}>
           <Metric
             label={t('Resultado de hoy')}
             value={moneySigned(risk.daily_pnl)}
@@ -195,7 +200,7 @@ export default function InicioBasico() {
             })}
           />
         </Card>
-        <Card bodyClass="tight">
+        <Card bodyClass="tight" className="metric-card">
           <Metric
             label={t('Resultado de la configuración actual')}
             value={currentPaper.trades === 0 ? t('Sin datos') : moneySigned(Number(currentPaper.stats.net_profit || 0))}
