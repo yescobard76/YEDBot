@@ -225,6 +225,13 @@ export interface Stats {
   avg_loss: number;
   avg_trade: number;
   avg_r: number;
+  r_std?: number | null;
+  t_stat?: number | null;
+  t_trades_needed?: number | null;
+  pf_without_best?: number | null;
+  pf_without_top3?: number | null;
+  net_without_best?: number | null;
+  net_without_top3?: number | null;
   avg_mfe_r?: number;
   avg_mae_r?: number;
   avg_open_drawdown?: number;
@@ -286,6 +293,220 @@ export interface MonteCarloResponse {
   mean_trades: number;
   sessions: number;
   trades: number;
+}
+
+export interface PaperGoalInfo {
+  start: string | null;
+  target_trades: number;
+  target_pf: number;
+  trades: number;
+  wins: number;
+  losses: number;
+  flat: number;
+  gross_profit: number;
+  gross_loss: number;
+  profit_factor: number | null;
+  has_losses: boolean;
+  has_wins: boolean;
+  win_rate: number;
+  avg_r: number;
+  avg_win: number;
+  avg_loss: number;
+  payoff_ratio: number | null;
+  breakeven_win_rate: number | null;
+  beats_breakeven: boolean | null;
+  expectancy: number;
+  net: number;
+  max_drawdown: number;
+  max_drawdown_days: number;
+  drawdown_days: number;
+  longest_loss_streak: number;
+  longest_loss_streak_pnl: number;
+  longest_win_streak: number;
+  longest_win_streak_pnl: number;
+  recovery_factor: number | null;
+  r_histogram: Array<{ key: string; label: string; count: number }>;
+  pf_without_best: number | null;
+  pf_without_top3: number | null;
+  net_without_best: number;
+  net_without_top3: number;
+  cumulative_pf: Array<{ trade: number; pf: number | null }>;
+  r_std: number | null;
+  t_stat: number | null;
+  t_trades_needed: number | null;
+  avg_hold_hours: number | null;
+  avg_win_hold_hours: number | null;
+  avg_loss_hold_hours: number | null;
+  days: number;
+  trades_to_go: number;
+  progress_pct: number;
+  trades_per_day: number | null;
+  eta_days: number | null;
+  eta_date: string | null;
+  on_track: boolean;
+  reached: boolean;
+  status: 'empty' | 'on_track' | 'below' | 'passed';
+}
+
+export interface CostStressScenario {
+  multiple: number;
+  net: number;
+  delta: number;
+  net_pct: number;
+  profit_factor: number | null;
+  wins: number;
+  losses: number;
+  measured: number;
+}
+
+export interface SlippageScenario {
+  bps_per_side: number;
+  extra_cost: number;
+  net: number;
+  delta: number;
+  net_pct: number;
+  profit_factor: number | null;
+  wins: number;
+  losses: number;
+  measured: number;
+  skipped: number;
+}
+
+export interface CostStressResponse {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  initial_capital: number;
+  net_total: number;
+  net_total_pct: number;
+  fees_total: number;
+  net_before_fees: number;
+  fees_per_trade: number | null;
+  fees_share_of_gross_pct: number | null;
+  break_even_fee_multiple: number | null;
+  profitable_before_fees: boolean;
+  scenarios: CostStressScenario[];
+  slippage_scenarios: SlippageScenario[];
+  slippage_skipped: number;
+  ready: boolean;
+  note: string;
+}
+
+export interface BenchmarkResponse {
+  available: boolean;
+  reason: string | null;
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  initial_capital: number;
+  ready: boolean;
+  window: {
+    start_ts: string;
+    end_ts: string;
+    start_price: number;
+    end_price: number;
+    bars: number;
+  } | null;
+  bot_pnl: number | null;
+  bot_return_pct: number | null;
+  buy_hold_pnl: number | null;
+  buy_hold_return_pct: number | null;
+  difference_pct: number | null;
+  outperformed: boolean | null;
+  bot_max_drawdown_pct: number | null;
+  buy_hold_max_drawdown_pct: number | null;
+  note: string;
+}
+
+export interface ExitQualityGroup {
+  count: number;
+  avg_mfe_r: number | null;
+  avg_mae_r: number | null;
+  avg_realized_r: number | null;
+  avg_giveback_r?: number | null;
+  avg_capture_pct?: number | null;
+  pct_went_negative?: number | null;
+  pct_mfe_above_half_r?: number | null;
+}
+
+export interface ExitQualityRow {
+  id: string | null;
+  direction: string;
+  exit_reason: string;
+  realized_r: number | null;
+  mfe_r: number | null;
+  mae_r: number | null;
+  capture: number | null;
+  giveback_r: number | null;
+}
+
+export interface ExitQualityResponse {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  available: boolean;
+  reason: string | null;
+  ready: boolean;
+  avg_mfe_r: number | null;
+  avg_mae_r: number | null;
+  avg_realized_r: number | null;
+  winners: ExitQualityGroup;
+  losers: ExitQualityGroup;
+  stopped: ExitQualityGroup;
+  left_on_table_r: number | null;
+  rows: ExitQualityRow[];
+  rows_total: number;
+  rows_truncated: boolean;
+  note: string;
+}
+
+export interface RiskSizingLevel {
+  risk_pct: number;
+  ruin_probability: number;
+  loss_probability: number;
+  median_final_multiple: number | null;
+  p05_final_multiple: number | null;
+  p95_final_multiple: number | null;
+  median_max_drawdown_pct: number | null;
+  p95_max_drawdown_pct: number | null;
+  expected_growth_pct: number;
+}
+
+export interface RiskSizingResponse {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  initial_capital: number | null;
+  current_risk_pct: number | null;
+  win_rate: number | null;
+  loss_rate: number | null;
+  avg_win_r: number | null;
+  avg_loss_r: number | null;
+  payoff: number | null;
+  expectancy_r: number | null;
+  kelly_pct: number | null;
+  half_kelly_pct: number | null;
+  quarter_kelly_pct: number | null;
+  levels: RiskSizingLevel[];
+  runs: number;
+  horizon: number;
+  ruin_pct: number;
+  seed: number;
+  ready: boolean;
+  small_sample: boolean;
+  method: string;
+  note: string;
+}
+
+export interface AnalyticsResponse {
+  paper_goal: PaperGoalInfo;
+  cost_stress: CostStressResponse;
+  benchmark: BenchmarkResponse;
+  exit_quality: ExitQualityResponse;
+  risk_sizing: RiskSizingResponse;
 }
 
 export interface EventItem {

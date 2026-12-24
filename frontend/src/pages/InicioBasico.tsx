@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
 import { useApp } from '../store';
@@ -8,9 +8,10 @@ import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
 import { useCurrentPaper } from '../components/PaperCurrentCard';
 import FirstStepsCard from '../components/FirstStepsCard';
 import MarketSessionCard from '../components/MarketSessionCard';
+import PaperGoalCard from '../components/PaperGoalCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
 import { moneySigned, num, pct } from '../utils';
-import type { Snapshot } from '../types';
+import type { PaperGoalInfo, Snapshot } from '../types';
 import { TFunction, useI18n } from '../i18n';
 import { sameEquityCurve, sameTrades, useStableValue } from '../hooks';
 
@@ -81,6 +82,27 @@ export default function InicioBasico() {
   );
   const recentTrades = useStableValue(snap?.recent_trades ?? [], sameTrades);
   const currentPaper = useCurrentPaper(snap);
+  const [paperGoal, setPaperGoal] = useState<PaperGoalInfo | null>(null);
+  const [goalLoading, setGoalLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    setGoalLoading(true);
+    const request = api.analytics ? api.analytics() : Promise.resolve(null);
+    request
+      .then((data) => {
+        if (alive) setPaperGoal(data?.paper_goal ?? null);
+      })
+      .catch(() => {
+        if (alive) setPaperGoal(null);
+      })
+      .finally(() => {
+        if (alive) setGoalLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [snap?.stats.trades]);
 
   if (!snap) return null;
 
@@ -191,6 +213,8 @@ export default function InicioBasico() {
           />
         </Card>
       </div>
+
+      <PaperGoalCard goal={paperGoal} loading={goalLoading} />
 
       {position && (
         <Card

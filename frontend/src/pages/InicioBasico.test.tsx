@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '../types';
-import { makeMarketStatus, makePosition, makeSnapshot, makeStats, makeTrade } from '../test/fixtures';
+import { makeAnalytics, makeMarketStatus, makePosition, makeSnapshot, makeStats, makeTrade } from '../test/fixtures';
 import InicioBasico from './InicioBasico';
 
 const mocks = vi.hoisted(() => ({
@@ -13,10 +13,11 @@ const mocks = vi.hoisted(() => ({
   setMode: vi.fn(),
   bot: vi.fn().mockResolvedValue({ ok: true }),
   marketStatus: vi.fn(),
+  analytics: vi.fn(),
 }));
 
 vi.mock('../api', () => ({
-  api: { bot: mocks.bot, marketStatus: mocks.marketStatus },
+  api: { bot: mocks.bot, marketStatus: mocks.marketStatus, analytics: mocks.analytics },
 }));
 
 vi.mock('../store', () => ({
@@ -36,6 +37,8 @@ describe('InicioBasico', () => {
     mocks.bot.mockClear();
     mocks.marketStatus.mockReset();
     mocks.marketStatus.mockResolvedValue(makeMarketStatus());
+    mocks.analytics.mockReset();
+    mocks.analytics.mockResolvedValue(makeAnalytics());
   });
 
   it('starts, pauses, resumes and stops the bot', async () => {

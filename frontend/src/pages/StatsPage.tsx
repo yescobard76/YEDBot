@@ -3,6 +3,7 @@ import { api, saveBlob } from '../api';
 import { AreaChart, BarsChart, Card, Donut, Empty, Metric, Pill } from '../components/ui';
 import PnlCalendar from '../components/PnlCalendar';
 import MonteCarloCard from '../components/MonteCarloCard';
+import AnalyticsCard from '../components/AnalyticsCard';
 import { Icon } from '../icons';
 import { buildReportHtml, loadReportTrades, reportFilename } from '../report';
 import { useApp } from '../store';
@@ -557,6 +558,10 @@ export default function StatsPage() {
 
       <div style={{ marginTop: 12, marginBottom: 12 }}>
         <MonteCarloCard snap={snap} period={period} />
+      </div>
+
+      <div style={{ marginBottom: 12 }}>
+        <AnalyticsCard snap={snap} period={period} />
       </div>
 
       <Card
