@@ -51,8 +51,9 @@ describe('Sidebar', () => {
     window.localStorage.setItem('yed.ui.mode', 'avanzado');
     const onNavigate = renderSidebar('inicio');
 
-    expect(screen.getAllByRole('button')).toHaveLength(10);
+    expect(screen.getAllByRole('button')).toHaveLength(11);
     expect(screen.getByRole('button', { name: 'Gráfico' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Repetición' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ayuda' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
 
@@ -77,8 +78,9 @@ describe('Sidebar', () => {
     renderSidebar('inicio');
 
     expect(screen.getByRole('button', { name: 'Gráfico' })).toHaveAttribute('aria-keyshortcuts', '2');
-    expect(screen.getByRole('button', { name: 'Consola' })).toHaveAttribute('aria-keyshortcuts', '7');
-    expect(screen.getByRole('button', { name: 'Ayuda' })).toHaveAttribute('aria-keyshortcuts', '8');
+    expect(screen.getByRole('button', { name: 'Repetición' })).toHaveAttribute('aria-keyshortcuts', '3');
+    expect(screen.getByRole('button', { name: 'Consola' })).toHaveAttribute('aria-keyshortcuts', '8');
+    expect(screen.getByRole('button', { name: 'Ayuda' })).toHaveAttribute('aria-keyshortcuts', '9');
   });
 
   it('uses the basic page shortcuts in basic mode', () => {

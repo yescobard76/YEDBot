@@ -17,7 +17,7 @@ describe('ShortcutsHelp', () => {
       'operaciones',
       'historial',
     ]);
-    expect(ADVANCED_SHORTCUTS).toHaveLength(8);
+    expect(ADVANCED_SHORTCUTS).toHaveLength(9);
   });
 
   it('renders basic shortcuts with the advanced-mode note and closes with the button', () => {
@@ -30,7 +30,7 @@ describe('ShortcutsHelp', () => {
     expect(screen.getByText('Operaciones')).toBeInTheDocument();
     expect(screen.getByText('Historial')).toBeInTheDocument();
     expect(screen.queryByText('Gráfico')).not.toBeInTheDocument();
-    expect(screen.getByText('En modo avanzado hay 8 páginas: teclas 1 a 8.')).toBeInTheDocument();
+    expect(screen.getByText('En modo avanzado hay 9 páginas: teclas 1 a 9.')).toBeInTheDocument();
     expect(screen.getByText('Abrir o cerrar esta ayuda')).toBeInTheDocument();
     expect(screen.getByText('Cerrar ventanas y esta ayuda')).toBeInTheDocument();
     expect(screen.getByText('?')).toBeInTheDocument();
@@ -40,14 +40,14 @@ describe('ShortcutsHelp', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders all eight advanced shortcuts without the basic note', () => {
+  it('renders all nine advanced shortcuts without the basic note', () => {
     render(<ShortcutsHelp open mode="avanzado" onClose={vi.fn()} />);
 
-    for (const label of ['Inicio', 'Gráfico', 'Operaciones', 'Historial', 'Estadísticas', 'Configuración', 'Consola', 'Ayuda']) {
+    for (const label of ['Inicio', 'Gráfico', 'Repetición', 'Operaciones', 'Historial', 'Estadísticas', 'Configuración', 'Consola', 'Ayuda']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.queryByText(/En modo avanzado hay 8 páginas/)).not.toBeInTheDocument();
-    expect(screen.getAllByText(/^[1-8]$/)).toHaveLength(8);
+    expect(screen.queryByText(/En modo avanzado hay 9 páginas/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^[1-9]$/)).toHaveLength(9);
   });
 
   it('lists the chart shortcuts in advanced mode only', () => {

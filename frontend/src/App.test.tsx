@@ -45,6 +45,7 @@ vi.mock('./pages/InicioBasico', () => ({ default: () => <div>inicio-basico-page<
 vi.mock('./pages/OperacionesBasico', () => ({ default: () => <div>operaciones-basico-page</div> }));
 vi.mock('./pages/HistorialBasico', () => ({ default: () => <div>historial-basico-page</div> }));
 vi.mock('./pages/ChartPage', () => ({ default: () => <div>chart-page</div> }));
+vi.mock('./pages/ReplayPage', () => ({ default: () => <div>replay-page</div> }));
 vi.mock('./pages/TradesPage', () => ({ default: () => <div>trades-page</div> }));
 vi.mock('./pages/HistoryPage', () => ({ default: () => <div>history-page</div> }));
 vi.mock('./pages/StatsPage', () => ({ default: () => <div>stats-page</div> }));

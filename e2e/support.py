@@ -12,6 +12,7 @@ NAV_BASICO = ["Inicio", "Operaciones", "Historial"]
 NAV_AVANZADO = [
     "Inicio",
     "Gráfico",
+    "Repetición",
     "Operaciones",
     "Historial",
     "Estadísticas",
@@ -29,6 +30,7 @@ BASIC_PAGES = [
 ADVANCED_PAGES = [
     ("Inicio", "Inicio"),
     ("Gráfico", "Gráfico"),
+    ("Repetición", "Repetición"),
     ("Operaciones", "Operaciones"),
     ("Historial", "Historial de operaciones"),
     ("Estadísticas", "Estadísticas y rendimiento"),

@@ -14,6 +14,7 @@ import type {
   PresetComparisonResponse,
   SystemStatus,
   Trade,
+  TradeBarsResponse,
   UpdateApplyResult,
   UpdateStatus,
   WeeklyReview,
@@ -228,6 +229,7 @@ export const api = {
   trades: (params: Record<string, string | number>) => request<any>(`/trades?${queryString(params)}`),
   exportTrades: (params: Record<string, string | number>) => download(`/trades/export.csv?${queryString(params)}`),
   trade: (id: string) => request<Trade>(`/trades/${encodeURIComponent(id)}`),
+  tradeBars: (id: string) => request<TradeBarsResponse>(`/trades/${encodeURIComponent(id)}/bars`),
   updateJournal: (id: string, patch: JournalUpdate) =>
     request<Trade>(`/trades/${encodeURIComponent(id)}/journal`, {
       method: 'PATCH',
