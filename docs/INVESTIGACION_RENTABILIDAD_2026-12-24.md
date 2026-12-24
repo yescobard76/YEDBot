@@ -482,7 +482,9 @@ Con la meta 5x y más riesgo permitido, el orden no es solo por neto. Pesan:
 existentes. Se adquiere con Databento (crédito de 125 USD) o el proveedor que elija el
 dueño; no se usa el CSV 2023-2026.
 
-**Documento completo del pre-registro:** [PRE_REGISTRO_H_RETR33_2026-12-24.md](PRE_REGISTRO_H_RETR33_2026-12-24.md).
+**Documento completo del pre-registro:** [PRE_REGISTRO_H_RETR33_2026-12-24.md](PRE_REGISTRO_H_RETR33_2026-12-24.md) (v1.1). **Lock de ejecución:** [pre_registro_h_retr33_20261224.lock.json](pre_registro_h_retr33_20261224.lock.json).
+
+**Nota de versión:** la v1.1 del pre-registro (2026-12-24, pre-ejecución) alineó G6 y H4 con §5.1: `max_drawdown` ≤ 8.750 USD (35 % de 25.000) en 1× y en 2×. El borrador #1 de abajo conserva los umbrales originales (2.000 / 2.500 USD) como historial.
 
 ### 6.1 Pregunta y endpoint confirmatorio
 
