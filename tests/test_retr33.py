@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import hashlib
 import json
 from datetime import date
 from pathlib import Path
@@ -250,3 +251,32 @@ def test_retr33_does_not_override_explicit_variant_or_preset_references() -> Non
     assert other["retr33_enabled"] is False
     assert other["entry_reference"] == "or_retracement"
     assert other["or_retracement_pct"] == 0.382
+
+
+def test_pre_registro_h_retr33_lock_matches_v1_1_document_and_base_config() -> None:
+    lock = json.loads(
+        (ROOT / "docs" / "pre_registro_h_retr33_20261224.lock.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    doc = ROOT / "docs" / "PRE_REGISTRO_H_RETR33_2026-12-24.md"
+    assert lock["status"] == "pre_registered_not_executed"
+    assert lock["can_execute"] is False
+    assert lock["hypothesis_id"] == "H-RETR33-2026-12-24"
+    assert lock["version"] == "1.1"
+    assert lock["created"] == "2026-12-24"
+    assert lock["protocol"] == "docs/PRE_REGISTRO_H_RETR33_2026-12-24.md"
+    assert lock["protocol_sha256"] == hashlib.sha256(doc.read_bytes()).hexdigest()
+    assert lock["base_config"] == {
+        "path": "profiles/live_8765/config.json",
+        "sha256": "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c",
+    }
+    for gate in ("G6", "H4"):
+        assert lock["gates"][gate]["max_usd"] == 8750.0
+        assert lock["gates"][gate]["pct_initial_capital"] == 35.0
+        assert lock["gates"][gate]["modes"] == ["1x", "2x"]
+    payload = {key: value for key, value in lock.items() if key != "payload_sha256"}
+    encoded = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    assert lock["payload_sha256"] == hashlib.sha256(encoded).hexdigest()

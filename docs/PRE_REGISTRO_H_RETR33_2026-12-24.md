@@ -1,18 +1,26 @@
 # Pre-registro H-RETR33-2026-12-24 — `or_retracement_pct = 0,33` frente a la config viva
 
-**Versión:** 1.0
+**Versión:** 1.1
 **Fecha:** 2026-12-24
 **Hipótesis:** `H-RETR33-2026-12-24`
-**Estado:** pre-registrado, **no ejecutado**. Este documento no crea lock, no autoriza
-corridas, no cambia la config viva, no toca `data/config.json`, no abre el holdout y no
-activa LIVE. Antes de la primera corrida se generará el lock de ejecución con el SHA-256
-de este documento y la configuración congelada.
+**Estado:** pre-registrado, **no ejecutado**. Lock de ejecución:
+`docs/pre_registro_h_retr33_20261224.lock.json` (SHA-256 de este documento v1.1 y de la
+configuración congelada). No autoriza corridas, no cambia la config viva, no toca
+`data/config.json`, no abre el holdout y no activa LIVE.
 **Base:** config viva `profiles/live_8765/config.json` (SHA-256
 `bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c`), `paper`,
 `live_enabled=false`, broker `none`, `next_open`.
 **Investigación que lo motiva:** [INVESTIGACION_RENTABILIDAD_2026-12-24.md](INVESTIGACION_RENTABILIDAD_2026-12-24.md)
 (borrador #1, §6).
 **Protocolo de referencia:** [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) v1.2.
+
+> **Revisión 1.1 (pre-ejecución, 2026-12-24):** se suben G6 y H4 de `max_drawdown`
+> ≤ 2.000 / 2.500 USD a **≤ 8.750 USD (35 % de 25.000) en 1× y en 2×**. Motivo: alinear
+> el gate de drawdown con el criterio de ranking de la investigación (§5.1: DD ≤ 35 %
+> del capital inicial) y con la postura de riesgo que aceptó el dueño. Es una revisión
+> **antes de ejecutar**: no se usó muestra nueva ni se vieron resultados nuevos. El
+> resto de las puertas G y H no cambia. La v1.0 (G6 ≤ 2.000 USD, H4 ≤ 2.500 USD) queda
+> como historial en el registro de cambios.
 
 > Este pre-registro no demuestra que `0,33` sea rentable. Fija de antemano qué se va a
 > medir, sobre qué muestra nueva, con qué umbrales y qué resultado obliga a rechazarlo.
@@ -316,7 +324,7 @@ de rentabilidad. Se fijan antes de ver resultados y no se relajan después.
 | G3 | Raw vs adjusted | Mismas operaciones en el primer bloque con ambos modos |
 | G4 | Muestra | ≥ **60** operaciones cerradas por brazo; ≥ **15** largos y ≥ **15** cortos |
 | G5 | Edge neto | PF ≥ **1,10** y expectativa ≥ **+0,05 R** en el brazo `0,33` |
-| G6 | Riesgo | `max_drawdown` ≤ **2.000 USD** (8 % de 25.000) en 1× y en 2× |
+| G6 | Riesgo | `max_drawdown` ≤ **8.750 USD** (35 % de 25.000) en 1× y en 2× |
 | G7 | Consistencia | ≥ **5/6** bloques con neto positivo en `0,33`; ningún bloque con ≥ 15 ops y PF < 0,70 |
 | G8 | Robustez a costes | PF ≥ **1,10** con coste 2× en `0,33` |
 | G9 | Robustez a outliers | P&L neto > 0 tras eliminar las 5 mejores operaciones en `0,33` |
@@ -330,11 +338,11 @@ Si G4 no se cumple por muestra insuficiente (menos de 60 operaciones, o menos de
 una dirección), el resultado es **INCONCLUSO**, no aprobado: la muestra no permite
 distinguir la estrategia de la nada.
 
-**Nota honesta sobre G6:** el umbral de 2.000 USD es el del borrador #1 y es más estricto
-que el criterio de ranking de la investigación (§5.1: DD ≤ 35 % = 8.750 USD). Se mantiene
-el umbral del borrador para no relajar puertas después de ver resultados. Con ese umbral,
-`retr33` ya habría fallado G6 en desarrollo (DD 5.517,24). Si el dueño quiere un gate de
-DD distinto, debe decidirlo **antes** de ejecutar y documentarlo como versión nueva.
+**Nota honesta sobre G6:** la v1.0 fijó 2.000 USD (8 % de 25.000), más estricto que el
+criterio de ranking de la investigación (§5.1: DD ≤ 35 % = 8.750 USD); con ese umbral,
+`retr33` ya habría fallado G6 en desarrollo (DD 5.517,24). La v1.1 (pre-ejecución, sin
+muestra nueva) sube G6 a 8.750 USD (35 %) en 1× y en 2× para alinearlo con §5.1 y con la
+postura de riesgo que aceptó el dueño. No se relajó después de ver resultados.
 
 ### 6.2 Puertas del holdout nuevo (85 sesiones)
 
@@ -343,7 +351,7 @@ DD distinto, debe decidirlo **antes** de ejecutar y documentarlo como versión n
 | H1 | Integridad | D1–D8; **85/85** sesiones evaluadas; 0 huecos intra-sesión |
 | H2 | Muestra | ≥ **18** operaciones en `0,33` |
 | H3 | Edge | PF ≥ **1,00** y expectativa ≥ **0,00 R** en `0,33` |
-| H4 | Riesgo | `max_drawdown` ≤ **2.500 USD** (10 % de 25.000) |
+| H4 | Riesgo | `max_drawdown` ≤ **8.750 USD** (35 % de 25.000) en 1× y en 2× |
 | H5 | Sin cambios | Configuración, dataset y código idénticos a los del desarrollo |
 
 Si H2 queda entre 12 y 17 operaciones, el holdout es **INCONCLUSO**. Si queda por debajo
@@ -385,7 +393,7 @@ La hipótesis se rechaza si ocurre cualquiera de estas condiciones:
 2. **Puerta G4:** menos de 60 operaciones por brazo, o menos de 15 largos o 15 cortos →
    `INCONCLUSO` (no PASS).
 3. **Puerta G5:** PF < 1,10 o expectativa < +0,05 R en `0,33`.
-4. **Puerta G6:** DD > 2.000 USD en 1× o en 2×.
+4. **Puerta G6:** DD > 8.750 USD en 1× o en 2×.
 5. **Puerta G7:** menos de 5/6 bloques positivos, o un bloque con ≥ 15 ops y PF < 0,70.
 6. **Puerta G8:** PF < 1,10 con coste 2×.
 7. **Puerta G9:** neto ≤ 0 tras quitar las 5 mejores operaciones.
@@ -396,7 +404,7 @@ La hipótesis se rechaza si ocurre cualquiera de estas condiciones:
 11. **Puerta G13:** barras ambiguas > 5 % de las operaciones.
 12. **Puerta G14:** operación sin `signal_id`, contrato o `expiry`, duplicada o huérfana.
 13. **Holdout:** H1 falla, H2 < 18 ops (o 12–17 → INCONCLUSO), H3 PF < 1,00 o
-    expectativa < 0,00 R, H4 DD > 2.500 USD, o H5 cambios de config/dataset/código.
+    expectativa < 0,00 R, H4 DD > 8.750 USD, o H5 cambios de config/dataset/código.
 14. **Integridad de datos:** D1–D8 no se cumplen → no hay backtest; se corrige la
     adquisición o se cambia de proveedor. No se sustituye el rango en silencio.
 
@@ -483,9 +491,11 @@ PF 1,98. `retr30` 68 ops, +4.291,10, PF 1,67, W4 83,56 %.
   forward de 5.002 sesiones no vale la pena. Este pre-registro no reutiliza ninguno.
 - **Holdout H1:** `2026-07-01 → 2026-10-30` (85 sesiones) sigue sellado y no se abre en
   este pre-registro.
-- **G6 y H4 son estrictos:** con DD ≤ 2.000 USD (dev) y ≤ 2.500 USD (holdout), `retr33`
-  ya habría fallado G6 en dev (DD 5.517,24). Se mantiene el umbral del borrador #1 para
-  no relajar puertas después de ver resultados.
+- **G6 y H4 (revisados en v1.1):** con el umbral de v1.0 (DD ≤ 2.000 USD en dev y
+  ≤ 2.500 USD en holdout), `retr33` ya habría fallado G6 en dev (DD 5.517,24). La v1.1,
+  antes de ejecutar y sin muestra nueva, alineó G6 y H4 con el criterio de ranking §5.1
+  (DD ≤ 35 % = 8.750 USD) y la postura de riesgo que aceptó el dueño. No se relajó
+  después de ver resultados.
 - **No se promete rentabilidad.** Si `retr33` falla en la muestra nueva, la respuesta
   honesta es que la línea ORB en MNQ no tiene un edge demostrado con esta configuración.
 
@@ -518,6 +528,7 @@ PF 1,98. `retr30` 68 ops, +4.291,10, PF 1,67, W4 83,56 %.
 | Versión | Fecha | Cambio | Motivo |
 |---|---|---|---|
 | 1.0 | 2026-12-24 | Versión inicial pre-registrada | Desarrolla el borrador #1 de `INVESTIGACION_RENTABILIDAD_2026-12-24.md` §6; fija muestra externa nueva, holdout nuevo sellado, brazos, umbrales y regla de decisión |
+| 1.1 | 2026-12-24 | Revisión pre-ejecución: G6 y H4 pasan a `max_drawdown` ≤ 8.750 USD (35 % de 25.000) en 1× y en 2× | Alinea con el criterio de ranking §5.1 de `INVESTIGACION_RENTABILIDAD_2026-12-24.md` y la postura de riesgo aceptada por el dueño; sin muestra nueva ni resultados vistos. v1.0 queda como historial |
 
 Reglas:
 

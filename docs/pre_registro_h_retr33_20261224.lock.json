@@ -1,0 +1,68 @@
+{
+  "schema": "pre-registro-h-retr33-lock-v1",
+  "protocol": "docs/PRE_REGISTRO_H_RETR33_2026-12-24.md",
+  "protocol_sha256": "54e8a5cc3babe195d35f1bfb8a2fd6c8a155ea1aa3f5e7034459cc1c2131d2fa",
+  "version": "1.1",
+  "created": "2026-12-24",
+  "status": "pre_registered_not_executed",
+  "can_execute": false,
+  "hypothesis_id": "H-RETR33-2026-12-24",
+  "title": "Pre-registro H-RETR33-2026-12-24: or_retracement_pct 0,33 frente a la config viva 0,382 en muestra externa nueva",
+  "base_config": {
+    "path": "profiles/live_8765/config.json",
+    "sha256": "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
+  },
+  "arms": {
+    "control": {
+      "id": "C",
+      "or_retracement_pct": 0.382,
+      "overrides": {}
+    },
+    "treatment": {
+      "id": "T",
+      "or_retracement_pct": 0.33,
+      "overrides": {
+        "strategy": {
+          "or_retracement_pct": 0.33
+        }
+      }
+    }
+  },
+  "gates": {
+    "G6": {
+      "metric": "max_drawdown",
+      "max_usd": 8750.0,
+      "pct_initial_capital": 35.0,
+      "modes": [
+        "1x",
+        "2x"
+      ]
+    },
+    "H4": {
+      "metric": "max_drawdown",
+      "max_usd": 8750.0,
+      "pct_initial_capital": 35.0,
+      "modes": [
+        "1x",
+        "2x"
+      ]
+    }
+  },
+  "revision": {
+    "version": "1.1",
+    "date": "2026-12-24",
+    "pre_execution": true,
+    "new_sample_used": false,
+    "changes": [
+      "G6: max_drawdown <= 2000 USD -> 8750 USD (35% of 25000) in 1x and 2x",
+      "H4: max_drawdown <= 2500 USD -> 8750 USD (35% of 25000) in 1x and 2x"
+    ],
+    "reason": "Alinea el gate de drawdown con el criterio de ranking §5.1 de docs/INVESTIGACION_RENTABILIDAD_2026-12-24.md (DD <= 35% del capital inicial) y la postura de riesgo aceptada por el dueño; sin muestra nueva ni resultados vistos."
+  },
+  "execution_gate": {
+    "can_execute": false,
+    "external_sample_required": true,
+    "reason": "Pre-registrado y no ejecutado. Falta la muestra externa nueva; el holdout H1 sigue sellado."
+  },
+  "payload_sha256": "280bcb0c3018f8dad695aa0633f258c877e1529b4475ff0c3d0d1bb2bf4b2f09"
+}
