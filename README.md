@@ -53,8 +53,9 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
 - **Inicio:** tarjeta **Primeros pasos** (3 pasos para empezar, con botón **Ocultar**),
   estado del bot, tarjeta **Sesión** (si el mercado está abierto o cerrado con datos en
   vivo, o el tipo de datos con replay/CSV; muestra la hora ET y el horario 09:00–16:00 ET
-  y se actualiza cada 30 s), dinero, resultado de hoy, posición abierta, últimas
-  operaciones, curva de la cuenta y botones Empezar / Pausar / Detener.
+  y se actualiza cada 30 s), dinero, resultado de hoy, tarjeta **Prueba en papel**,
+  posición abierta, últimas operaciones, curva de la cuenta y botones Empezar / Pausar /
+  Detener.
 - **Operaciones:** posición abierta, números de la operación, tarjeta **Broker**, tarjeta
   **Calculadora de posición** (capital, riesgo % y stop → contratos MNQ para operar a mano),
   tarjeta **Alertas de precio** y últimas operaciones cerradas.
@@ -78,7 +79,9 @@ La interfaz tiene dos vistas. Cambias entre **Básico** y **Avanzado** en la bar
   **Calendario de resultados** con el P&L de cada día, el resumen del mes (total,
   operaciones, aciertos, mejor y peor día) y flechas para cambiar de mes más el botón
   **Hoy**. Debajo de las pestañas está la tarjeta **Monte Carlo** para simular riesgo con
-  tus operaciones cerradas.
+  tus operaciones cerradas. Más abajo está la **analítica de honestidad**: **Prueba en
+  papel** (40 operaciones cerradas y profit factor mayor que 1.335), **Costos y
+  comparación con el mercado**, **Calidad de las salidas** y **Riesgo de ruina y Kelly**.
 - **Configuración:** estrategia, riesgo, horarios, instrumentos, proveedor de datos y LIVE.
   En la pestaña **Avanzado** están **Broker**, **Notificaciones**, **Salud del sistema**,
   **Copia de seguridad** y **Apariencia** (tema e idioma). Arriba hay un buscador
@@ -95,15 +98,16 @@ Cada control llama a un endpoint real del motor. No hay botones decorativos.
 
 ## Capturas
 
-Así se ve el dashboard con el **replay simulado**. Son datos de demo, no del mercado real.
+Así se ve el dashboard con el **replay del CSV histórico** en modo paper (72 operaciones,
+riesgo 5% por operación, tope de 10 contratos). No se envía dinero real.
 
 | Inicio · oscuro | Inicio · claro |
 |:---:|:---:|
 | [![Inicio en tema oscuro](docs/screenshots/inicio-oscuro.png)](docs/screenshots/inicio-oscuro.png) | [![Inicio en tema claro](docs/screenshots/inicio-claro.png)](docs/screenshots/inicio-claro.png) |
 | **Operaciones · Básico** | **Gráfico** |
 | [![Operaciones en modo Básico](docs/screenshots/operaciones.png)](docs/screenshots/operaciones.png) | [![Gráfico de velas MNQ](docs/screenshots/grafico.png)](docs/screenshots/grafico.png) |
-| **Estadísticas · calendario de resultados** | **Configuración** |
-| [![Calendario de resultados en Estadísticas](docs/screenshots/estadisticas.png)](docs/screenshots/estadisticas.png) | [![Configuración](docs/screenshots/configuracion.png)](docs/screenshots/configuracion.png) |
+| **Estadísticas · Prueba en papel** | **Configuración · Retesteo 33% (experimental)** |
+| [![Prueba en papel en Estadísticas](docs/screenshots/estadisticas.png)](docs/screenshots/estadisticas.png) | [![Retesteo 33% en Configuración](docs/screenshots/configuracion.png)](docs/screenshots/configuracion.png) |
 | **Ayuda** | **En el móvil (390 px)** |
 | [![Ayuda](docs/screenshots/ayuda.png)](docs/screenshots/ayuda.png) | <a href="docs/screenshots/movil-inicio.png"><img src="docs/screenshots/movil-inicio.png" width="150" alt="Inicio en el móvil"></a> <a href="docs/screenshots/movil-grafico.png"><img src="docs/screenshots/movil-grafico.png" width="150" alt="Gráfico en el móvil"></a> |
 
@@ -168,6 +172,44 @@ cerradas al azar en bloques de 20 sesiones y simula muchos caminos posibles.
 - Es una estimación, no una promesa: mezcla tus resultados reales, no predice el mercado.
 
 La API es `POST /api/stats/montecarlo`. Detalle en [docs/BACKTEST.md](docs/BACKTEST.md#6-monte-carlo).
+
+## Analítica de honestidad
+
+En **Inicio** (modo Básico) y en **Estadísticas** (modo Avanzado) hay tarjetas que dicen
+si la ganancia es de verdad o es suerte. Todo sale de las operaciones cerradas guardadas
+en la base local. No lee velas futuras, no inventa datos y no cambia la configuración.
+
+- **Prueba en papel:** meta de **40 operaciones cerradas** y **profit factor mayor que
+  1.335**. Muestra operaciones, aciertos, media R, neto, profit factor, t estadístico,
+  operaciones que faltan para t = 2.0, profit factor sin la mejor operación y sin las 3
+  mejores, rachas, caída máxima, días de espera, factor de recuperación y duración media.
+  Botón **Copiar resumen**. **Pasado no prueba que la estrategia gane**: mira el t y las
+  operaciones que faltan.
+- **Costos y comparación con el mercado:** neto antes de comisiones, comisiones, comisión
+  de equilibrio, escenarios de comisión (1×, 1.5×, 2×, 3×), escenarios de deslizamiento
+  (1, 5 y 10 bps por lado) y el bot contra comprar y esperar MNQ.
+- **Calidad de las salidas:** MFE medio, MAE medio, R realizado medio, R que quedó en la
+  mesa, captura de las ganadoras, devolución media, ganadoras que estuvieron en rojo y
+  stops que estuvieron +0.5R antes.
+- **Riesgo de ruina y Kelly:** Kelly completo, medio Kelly, cuarto de Kelly, riesgo actual
+  y tabla de ruina para 0.25%, 0.5%, 1%, 2% y 5% (500 simulaciones, 100 operaciones). Es
+  un mapa de estrés, no una promesa.
+
+Las APIs son `GET /api/paper-goal` y `GET /api/stats/analytics`. Detalle en
+[docs/ANALITICA.md](docs/ANALITICA.md).
+
+## Riesgo 5% y Retesteo 33%
+
+- La configuración inicial (`data/config.json`) usa **5% de riesgo por operación** con
+  tope de **10 contratos**. Números y riesgos en [docs/RIESGO_5PCT.md](docs/RIESGO_5PCT.md).
+- En **Configuración → Estrategia** está el interruptor **Retesteo 33% (experimental)**,
+  apagado por defecto. Activa `or_retracement` con 0,33 como candidato de investigación.
+  No cambia la config viva y no autoriza corridas: ver
+  [docs/PRE_REGISTRO_H_RETR33_2026-12-24.md](docs/PRE_REGISTRO_H_RETR33_2026-12-24.md)
+  y su lock [docs/pre_registro_h_retr33_20261224.lock.json](docs/pre_registro_h_retr33_20261224.lock.json).
+- La investigación que motiva los cambios está en
+  [docs/INVESTIGACION_RENTABILIDAD_2026-12-24.md](docs/INVESTIGACION_RENTABILIDAD_2026-12-24.md).
+  Nada de esto demuestra que la estrategia sea rentable.
 
 ## Modos
 
@@ -381,6 +423,9 @@ No abre ventanas (`YED_OPEN=0` y Chromium headless), no usa red externa y no toc
 - [docs/PROTOCOLO_BACKTEST.md](docs/PROTOCOLO_BACKTEST.md) — protocolo pre-registrado.
 - [docs/AJUSTES_FRECUENCIA_SL.md](docs/AJUSTES_FRECUENCIA_SL.md) — presets de frecuencia y stop loss.
 - [docs/RIESGO_5PCT.md](docs/RIESGO_5PCT.md) — riesgo 5% por operación: números y riesgos.
+- [docs/ANALITICA.md](docs/ANALITICA.md) — prueba en papel, costos, comparación con el mercado, calidad de las salidas y riesgo de ruina.
+- [docs/INVESTIGACION_RENTABILIDAD_2026-12-24.md](docs/INVESTIGACION_RENTABILIDAD_2026-12-24.md) — investigación de rentabilidad: evidencia, candidatos y pre-registros.
+- [docs/PRE_REGISTRO_H_RETR33_2026-12-24.md](docs/PRE_REGISTRO_H_RETR33_2026-12-24.md) — pre-registro H-RETR33 (v1.1): `or_retracement_pct = 0,33` en muestra nueva.
 - [docs/GIT_AUTO_PUSH.md](docs/GIT_AUTO_PUSH.md) — hook de auto-push.
 - [docs/LEGAL.md](docs/LEGAL.md) — legal notices, disclaimers and selling checklist.
 

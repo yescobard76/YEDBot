@@ -4,7 +4,7 @@
 
 ## Empieza aquí
 
-- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos (pantallas, alertas, calendario, Monte Carlo, calculadora, buscador, atajos y copia de seguridad).
+- [GUIA_RAPIDA.md](GUIA_RAPIDA.md) — cómo instalar, arrancar y usar el bot en 5 minutos (pantallas, alertas, calendario, Monte Carlo, prueba en papel, analítica de honestidad, riesgo 5%, Retesteo 33%, calculadora, buscador, atajos y copia de seguridad).
 - [GLOSARIO.md](GLOSARIO.md) — términos de trading en palabras simples.
 - [ARQUITECTURA.md](ARQUITECTURA.md) — cómo está armado el sistema y flujo de datos.
 - [ESTRATEGIA.md](ESTRATEGIA.md) — reglas y fórmulas de la estrategia.
@@ -21,6 +21,7 @@
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) — protocolo de backtest pre-registrado.
 - [AJUSTES_FRECUENCIA_SL.md](AJUSTES_FRECUENCIA_SL.md) — ajustes de frecuencia y stop loss.
 - [RIESGO_5PCT.md](RIESGO_5PCT.md) — riesgo 5% por operación: cambio, números y riesgos.
+- [ANALITICA.md](ANALITICA.md) — prueba en papel, costos, comparación con el mercado, calidad de las salidas y riesgo de ruina.
 - [GIT_AUTO_PUSH.md](GIT_AUTO_PUSH.md) — hook de auto-push.
 - [BOT_TRADING_PROMPT_BASE.md](BOT_TRADING_PROMPT_BASE.md) — prompt técnico base.
 

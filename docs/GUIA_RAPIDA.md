@@ -43,7 +43,7 @@ YED_OPEN=0 python run.py
   También hay botones de **Buscar** (abre la paleta de comandos, `Ctrl+K`), **Alertas**
   (campana), tema (**Auto / Claro / Oscuro**), idioma (**ES / EN**) y ayuda (**?**).
 - Barra lateral: **Inicio**, **Operaciones** e **Historial** (modo Básico).
-- En **Inicio**: la tarjeta **Primeros pasos** y la tarjeta **Sesión**.
+- En **Inicio**: las tarjetas **Primeros pasos**, **Sesión** y **Prueba en papel**.
 - Abajo en la barra lateral: selector **Vista: Básico / Avanzado**.
 - Al pie de todas las pantallas: un aviso legal corto con enlace al aviso completo.
 
@@ -173,7 +173,55 @@ operaciones cerradas al azar en bloques de 20 sesiones y simula muchos caminos p
 **Qué no es:** una predicción del mercado ni una promesa de ganancia. Los resultados
 simulados no prueban que la estrategia sea rentable.
 
-## 15. Atajos del gráfico (y de las páginas)
+## 15. Prueba en papel
+
+En **Inicio** (modo Básico) y en **Estadísticas** (modo Avanzado) está la tarjeta
+**Prueba en papel**. Mide si la ganancia es de verdad o es suerte.
+
+- La meta es **40 operaciones cerradas** en modo paper y **profit factor mayor que
+  1.335**. La etiqueta dice **Pasado**, **En camino**, **Por debajo** o **Recién
+  empieza**.
+- Muestra operaciones, aciertos, media R, neto, profit factor, ganancia media, pérdida
+  media, payoff, win rate de equilibrio, expectativa, t estadístico, operaciones que
+  faltan para t = 2.0, profit factor sin la mejor operación y sin las 3 mejores, rachas,
+  caída máxima, días de espera, factor de recuperación y duración media.
+- El botón **Copiar resumen** copia el resultado para pegarlo en un mensaje.
+- **Pasado no prueba que la estrategia gane.** Mira el t estadístico y las operaciones
+  que faltan: con 72 operaciones y t = 0.98, faltan unas 303 operaciones para t = 2.0.
+
+## 16. Analítica de honestidad
+
+En **Estadísticas** (modo Avanzado), debajo de Monte Carlo, hay tres tarjetas más:
+
+- **Costos y comparación con el mercado:** neto antes de comisiones, comisiones y su
+  parte de lo bruto, comisión de equilibrio, escenarios de comisión (1×, 1.5×, 2× y 3×),
+  escenarios de deslizamiento (1, 5 y 10 bps por lado) y el bot contra comprar y esperar
+  MNQ.
+- **Calidad de las salidas:** MFE medio, MAE medio, R realizado medio, R que quedó en la
+  mesa, captura de las ganadoras, devolución media, ganadoras que estuvieron en rojo y
+  stops que estuvieron +0.5R antes.
+- **Riesgo de ruina y Kelly:** Kelly completo, medio Kelly, cuarto de Kelly, riesgo actual
+  y tabla de ruina para 0.25%, 0.5%, 1%, 2% y 5% (500 simulaciones, 100 operaciones). Es
+  un mapa de estrés, no una promesa.
+
+Todo sale de las operaciones cerradas guardadas. No lee velas futuras ni cambia la
+configuración. Más detalle en [ANALITICA.md](ANALITICA.md).
+
+## 17. Riesgo 5% y Retesteo 33%
+
+- La configuración inicial (`data/config.json`) usa **5% de riesgo por operación** con
+  tope de **10 contratos**. Mira [RIESGO_5PCT.md](RIESGO_5PCT.md) para los números y el
+  riesgo que implica. No subas `max_contracts` por encima de 10.
+- En **Configuración → Estrategia** está el interruptor **Retesteo 33% (experimental)**,
+  apagado por defecto. Activa `or_retracement` con 0,33 como candidato de investigación.
+  No cambia la config viva y no autoriza corridas: ver
+  [PRE_REGISTRO_H_RETR33_2026-12-24.md](PRE_REGISTRO_H_RETR33_2026-12-24.md) y su lock
+  [pre_registro_h_retr33_20261224.lock.json](pre_registro_h_retr33_20261224.lock.json).
+- La investigación que motiva los cambios está en
+  [INVESTIGACION_RENTABILIDAD_2026-12-24.md](INVESTIGACION_RENTABILIDAD_2026-12-24.md).
+  Nada de esto demuestra que la estrategia sea rentable.
+
+## 18. Atajos del gráfico (y de las páginas)
 
 La barra de lectura del gráfico muestra apertura, máximo, mínimo, cierre y volumen de la
 vela bajo el cursor (o de la última). El botón **Ir a la última vela** vuelve a la vela
@@ -195,7 +243,7 @@ cierra. Los atajos no se activan mientras escribes en un campo.
 comandos. Escribe para buscar una página o una acción (Empezar, Pausar, Detener, tema,
 idioma, atajos), muévete con `↑`/`↓` y pulsa `Enter`. `Esc` la cierra.
 
-## 16. Página Ayuda
+## 19. Página Ayuda
 
 En modo **Avanzado**, la barra lateral tiene **Ayuda** (icono `?`, tecla `8`). Ahí
 encuentras una guía de 5 pasos, un glosario, preguntas frecuentes y los atajos de
@@ -203,7 +251,7 @@ teclado. El buscador filtra el glosario y las preguntas mientras escribes. Tambi
 puedes abrirla desde el enlace **¿Dudas? Abre la Ayuda** al pie de Inicio en modo
 Básico. El botón **Ver la guía completa en GitHub** abre este documento.
 
-## 17. Copia de seguridad (descargar y restaurar)
+## 20. Copia de seguridad (descargar y restaurar)
 
 En **Configuración → Avanzado → Copia de seguridad**:
 
@@ -216,7 +264,7 @@ En **Configuración → Avanzado → Copia de seguridad**:
 
 Guarda el ZIP en un lugar seguro, por ejemplo una carpeta en la nube.
 
-## 18. Notificaciones por Telegram o ntfy
+## 21. Notificaciones por Telegram o ntfy
 
 Además de las alertas de la campana, el bot puede avisarte por **Telegram** o **ntfy**
 cuando abre o cierra una operación, cuando se detiene o si hay un error.
@@ -232,7 +280,7 @@ cuando abre o cierra una operación, cuando se detiene o si hay un error.
 El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle en
 [NOTIFICACIONES.md](NOTIFICACIONES.md).
 
-## 19. Más cosas
+## 22. Más cosas
 
 - **Tema:** selector **Auto / Claro / Oscuro** en la barra superior.
 - **Alertas:** botón **Alertas** (la campana) para avisos en pantalla, notificación del
@@ -255,15 +303,19 @@ El token se guarda solo en tu equipo y no se muestra en pantalla. Más detalle e
 - **Diario:** cada operación cerrada tiene notas, etiquetas y captura.
 - **Aviso legal:** al pie de todas las pantallas, con enlace a [LEGAL.md](LEGAL.md).
 
-## 20. Qué no esperar
+## 23. Qué no esperar
 
 - No hay dinero real. LIVE está bloqueado.
 - Los resultados simulados no prueban rentabilidad.
 - El bot no opera solo al arrancar: hay que pulsar Empezar.
 - El Monte Carlo no predice el futuro ni promete ganancias.
+- **Prueba en papel** en **Pasado** no prueba que la estrategia gane: mira el t y las
+  operaciones que faltan.
+- El riesgo 5% multiplica las pérdidas por 5 si la ventaja real es cero.
 
-## 21. Siguientes pasos
+## 24. Siguientes pasos
 
 - [GLOSARIO.md](GLOSARIO.md) — palabras de trading en simple.
+- [ANALITICA.md](ANALITICA.md) — prueba en papel, costos, salidas y riesgo de ruina.
 - [README.md](../README.md) — resumen del proyecto.
 - [docs/README.md](README.md) — índice de todos los documentos.
