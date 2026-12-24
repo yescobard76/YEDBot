@@ -15,6 +15,7 @@ const NAV: Array<{ key: PageKey; label: string; icon: IconName }> = [
   { key: 'operaciones', label: 'Operaciones', icon: 'trades' },
   { key: 'historial', label: 'Historial', icon: 'history' },
   { key: 'diario', label: 'Diario', icon: 'journal' },
+  { key: 'calendario', label: 'Calendario', icon: 'calendar' },
   { key: 'estadisticas', label: 'Estadísticas', icon: 'stats' },
   { key: 'configuracion', label: 'Configuración', icon: 'config' },
   { key: 'consola', label: 'Consola', icon: 'console' },
@@ -156,7 +157,7 @@ export default function Sidebar({
                   <Icon name={item.icon} size={18} />
                   <span className="nav-label">{label}</span>
                 </button>
-                {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut}</kbd>}
+                {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut.toUpperCase()}</kbd>}
               </div>
             );
           })}

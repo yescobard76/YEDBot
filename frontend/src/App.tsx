@@ -25,12 +25,13 @@ const ReplayPage = lazy(() => import('./pages/ReplayPage'));
 const TradesPage = lazy(() => import('./pages/TradesPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const JournalPage = lazy(() => import('./pages/JournalPage'));
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const ConfigPage = lazy(() => import('./pages/ConfigPage'));
 const ConsolePage = lazy(() => import('./pages/ConsolePage'));
 const HelpPage = lazy(() => import('./pages/HelpPage'));
 
-export type PageKey = 'inicio' | 'grafico' | 'repeticion' | 'operaciones' | 'historial' | 'diario' | 'estadisticas' | 'configuracion' | 'consola' | 'ayuda';
+export type PageKey = 'inicio' | 'grafico' | 'repeticion' | 'operaciones' | 'historial' | 'diario' | 'calendario' | 'estadisticas' | 'configuracion' | 'consola' | 'ayuda';
 
 function PageLoading() {
   const { t } = useI18n();
@@ -63,6 +64,7 @@ const PAGES: Record<PageKey, React.ComponentType> = {
   operaciones: TradesPage,
   historial: HistoryPage,
   diario: JournalPage,
+  calendario: CalendarPage,
   estadisticas: StatsPage,
   configuracion: ConfigPage,
   consola: ConsolePage,
@@ -155,7 +157,7 @@ export default function App() {
         return;
       }
       if (dialogOpen) return;
-      const shortcut = shortcutsForMode(mode).find((item) => item.key === event.key);
+      const shortcut = shortcutsForMode(mode).find((item) => item.key === event.key.toLowerCase());
       if (shortcut) {
         event.preventDefault();
         setPage(shortcut.page);

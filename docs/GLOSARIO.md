@@ -138,12 +138,18 @@ Palabras que aparecen en la interfaz y en los documentos, explicadas simple.
   cerradas, su nota y sus etiquetas. Filtra por etiqueta o busca en las notas; cada
   etiqueta muestra operaciones, aciertos, P&L neto, profit factor y R medio. Cada
   operación admite hasta 5 etiquetas cortas.
+- **Calendario:** página de la barra lateral (modo Avanzado, tecla `C`) con el P&L de
+  cada día en una cuadrícula de mes. Cada día con operaciones muestra su P&L neto y su
+  número de operaciones; los días sin operaciones quedan vacíos. Tiene flechas de mes,
+  botón **Hoy**, total por semana a la derecha, resumen del mes (total, mejor día, peor
+  día, días verdes, días rojos y días con operaciones) y el detalle de las operaciones
+  del día con enlace a **Repetición**.
 - **Ayuda:** página de la barra lateral (modo Avanzado, tecla `0`) con una guía de 5
   pasos, glosario, preguntas frecuentes, atajos de teclado y buscador. También se abre
   desde **¿Dudas? Abre la Ayuda** al pie de Inicio (modo Básico).
-- **Atajos de teclado:** teclas `1` a `9` y `0` para cambiar de página en Avanzado (`1` a
-  `3` en Básico), `Ctrl+K` para la paleta de comandos, `?` para la ventana de atajos y, en
-  el gráfico, flechas, `Home`/`End`, `+`/`−` y `Esc`.
+- **Atajos de teclado:** teclas `1` a `9`, `0` y `C` para cambiar de página en Avanzado
+  (`1` a `3` en Básico), `Ctrl+K` para la paleta de comandos, `?` para la ventana de
+  atajos y, en el gráfico, flechas, `Home`/`End`, `+`/`−` y `Esc`.
 - **Lectura OHLC:** barra del gráfico que muestra apertura (O), máximo (H), mínimo (L),
   cierre (C) y volumen (V) de la vela bajo el cursor o de la última.
 - **Mensajes del servidor:** textos dinámicos del motor y de la API (eventos, avisos,

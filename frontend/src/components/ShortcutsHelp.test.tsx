@@ -17,7 +17,7 @@ describe('ShortcutsHelp', () => {
       'operaciones',
       'historial',
     ]);
-    expect(ADVANCED_SHORTCUTS).toHaveLength(10);
+    expect(ADVANCED_SHORTCUTS).toHaveLength(11);
   });
 
   it('renders basic shortcuts with the advanced-mode note and closes with the button', () => {
@@ -30,7 +30,7 @@ describe('ShortcutsHelp', () => {
     expect(screen.getByText('Operaciones')).toBeInTheDocument();
     expect(screen.getByText('Historial')).toBeInTheDocument();
     expect(screen.queryByText('Gráfico')).not.toBeInTheDocument();
-    expect(screen.getByText('En modo avanzado hay 10 páginas: teclas 1 a 9 y 0.')).toBeInTheDocument();
+    expect(screen.getByText('En modo avanzado hay 11 páginas: teclas 1 a 9, 0 y C.')).toBeInTheDocument();
     expect(screen.getByText('Abrir o cerrar esta ayuda')).toBeInTheDocument();
     expect(screen.getByText('Cerrar ventanas y esta ayuda')).toBeInTheDocument();
     expect(screen.getByText('?')).toBeInTheDocument();
@@ -40,14 +40,15 @@ describe('ShortcutsHelp', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders all ten advanced shortcuts without the basic note', () => {
+  it('renders all eleven advanced shortcuts without the basic note', () => {
     render(<ShortcutsHelp open mode="avanzado" onClose={vi.fn()} />);
 
-    for (const label of ['Inicio', 'Gráfico', 'Repetición', 'Operaciones', 'Historial', 'Diario', 'Estadísticas', 'Configuración', 'Consola', 'Ayuda']) {
+    for (const label of ['Inicio', 'Gráfico', 'Repetición', 'Operaciones', 'Historial', 'Diario', 'Calendario', 'Estadísticas', 'Configuración', 'Consola', 'Ayuda']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.queryByText(/En modo avanzado hay 10 páginas/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/En modo avanzado hay 11 páginas/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/^[0-9]$/)).toHaveLength(10);
+    expect(screen.getByText('C')).toBeInTheDocument();
   });
 
   it('lists the chart shortcuts in advanced mode only', () => {
