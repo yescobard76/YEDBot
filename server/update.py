@@ -34,6 +34,7 @@ PULL_TIMEOUT_SEC = 60
 MAX_CHANGES = 30
 REMOTE = "origin"
 BRANCH = "main"
+DETACHED = "HEAD"
 # La app guarda la configuración del usuario en este archivo versionado.
 # Un cambio ahí no debe bloquear la actualización; git igual protege si
 # upstream también lo modifica (el pull --ff-only falla sin pisar nada).
@@ -214,7 +215,7 @@ def _apply_reason(result: dict[str, Any]) -> str | None:
         return "No se pudo consultar GitHub. Revisa la conexión e inténtalo de nuevo."
     if not result.get("available"):
         return None
-    if result.get("branch") != BRANCH:
+    if result.get("branch") not in (BRANCH, DETACHED):
         return f"El repositorio no está en la rama {BRANCH}."
     if result.get("dirty"):
         return "Hay cambios locales sin guardar en el código. Guárdalos o descártalos antes de actualizar."
@@ -431,6 +432,18 @@ def _fail(message: str, *, blocked: bool = False) -> dict[str, Any]:
     return {"ok": False, "updated": False, "message": message, "blocked": blocked}
 
 
+def _detached_blocker(repo: Path) -> str | None:
+    code, _, err = _run_git(["fetch", "--quiet", REMOTE, BRANCH], repo, timeout=FETCH_TIMEOUT_SEC)
+    if code != 0:
+        return f"No se pudo consultar GitHub: {_first_line(err) or 'error de red'}"
+    code, ahead_out, err = _run_git(["rev-list", "--count", f"{REMOTE}/{BRANCH}..HEAD"], repo)
+    if code != 0:
+        return _first_line(err) or f"No se pudo comparar con {REMOTE}/{BRANCH}."
+    if _to_int(ahead_out) > 0:
+        return "Hay commits locales que no están en GitHub. Súbelos antes de actualizar."
+    return None
+
+
 def apply_update(
     repo_dir: Path | str | None = None,
     *,
@@ -453,12 +466,17 @@ def apply_update(
         code, branch, err = _run_git(["rev-parse", "--abbrev-ref", "HEAD"], repo)
         if code != 0:
             return _fail(_first_line(err) or "No se pudo leer la rama actual.")
-        if branch != BRANCH:
+        if branch != BRANCH and branch != DETACHED:
             return _fail(f"El repositorio no está en la rama {BRANCH} (rama actual: {branch or 'desconocida'}).")
 
         code, dirty_out, _ = _run_git(["status", "--porcelain", "--untracked-files=no"], repo)
         if code == 0 and _dirty_files(dirty_out):
             return _fail("Hay cambios locales sin guardar en el código. Guárdalos o descártalos antes de actualizar.")
+
+        if branch == DETACHED:
+            blocker = _detached_blocker(repo)
+            if blocker:
+                return _fail(blocker)
 
         code, before, err = _run_git(["rev-parse", "HEAD"], repo)
         if code != 0 or not before:
