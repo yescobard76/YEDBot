@@ -290,6 +290,21 @@ describe('LabCard', () => {
     expect(mocks.api.labRun).not.toHaveBeenCalled();
   });
 
+  it('shows Error when the last attempt failed and there is no last run', async () => {
+    const failed = {
+      ...lastRun,
+      status: 'error',
+      message: "Model output must be a JSON object with the key 'ideas' or a list of ideas.",
+      ideas_added: 0,
+    };
+    mocks.api.labIdeas.mockResolvedValue(makeIdeas({ last_run: null, last_attempt: failed }));
+    renderCard();
+
+    expect(await screen.findByText('Error')).toBeInTheDocument();
+    expect(screen.queryByText('Sin datos')).not.toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay corridas')).toBeInTheDocument();
+  });
+
   it('shows a load error', async () => {
     mocks.api.labIdeas.mockRejectedValueOnce(new Error('No se pudo cargar'));
     renderCard();
