@@ -177,6 +177,8 @@ export default function InicioBasico() {
         </div>
       </section>
 
+      <LabCard snap={snap} />
+
       <MarketSessionCard />
 
       <div className="grid cols-3 basic-metrics">
@@ -341,10 +343,6 @@ export default function InicioBasico() {
           <Icon name="help" size={13} /> {t('¿Dudas? Abre la Ayuda')}
         </button>
       </p>
-
-      <div style={{ marginTop: 14 }}>
-        <LabCard snap={snap} />
-      </div>
     </div>
   );
 }

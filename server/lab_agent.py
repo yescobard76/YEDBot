@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
@@ -31,6 +32,9 @@ DEFAULT_LLM_MODEL = "openai-fast"
 DEFAULT_LLM_TIMEOUT = 45.0
 MAX_IDEAS = 3
 MAX_TESTED_IDEAS = 30
+INVALID_JSON_MESSAGE = "Model output is not valid JSON."
+RETRY_JSON_PROMPT = "Return only the JSON object with the key 'ideas'. No markdown, no prose."
+_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
 
 SYSTEM_PROMPT = """You are the YEDBot research assistant. You read only the stats summary and the list of ideas already tested. You do not calculate numbers, do not write code, do not change config, risk or execution, and you never open the holdout or the forward gate.
 
@@ -49,6 +53,10 @@ Output schema:
 
 class LabAgentError(RuntimeError):
     """The agent could not produce valid ideas; nothing is saved."""
+
+
+class LabInvalidJSON(LabAgentError):
+    """The model reply has no parseable JSON object."""
 
 
 class LabLLMUnavailable(LabAgentError):
@@ -180,15 +188,37 @@ def _clean_text(value: Any, limit: int) -> str:
     return " ".join(value.strip().split())[:limit]
 
 
+def _load_json_payload(content: str) -> Any:
+    """Load JSON from model text, tolerating code fences and surrounding prose."""
+    text = content.strip()
+    candidates: list[str] = [match.group(1).strip() for match in _FENCE_RE.finditer(text)]
+    candidates.append(text)
+    for candidate in candidates:
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+    decoder = json.JSONDecoder()
+    for candidate in candidates:
+        start = candidate.find("{")
+        while start != -1:
+            try:
+                payload, _ = decoder.raw_decode(candidate, start)
+            except json.JSONDecodeError:
+                start = candidate.find("{", start + 1)
+                continue
+            if isinstance(payload, dict):
+                return payload
+            start = candidate.find("{", start + 1)
+    raise LabInvalidJSON(INVALID_JSON_MESSAGE)
+
+
 def parse_ideas(
     content: str,
     slices: Mapping[str, Any],
 ) -> tuple[list[dict[str, Any]], int]:
-    """Parse strict JSON and keep only ideas that cite a trusted slice."""
-    try:
-        payload = json.loads(content.strip())
-    except json.JSONDecodeError as exc:
-        raise LabAgentError("Model output is not valid JSON.") from exc
+    """Parse JSON (tolerating fences and prose) and keep only ideas that cite a trusted slice."""
+    payload = _load_json_payload(content)
     if not isinstance(payload, dict) or set(payload) != {"ideas"}:
         raise LabAgentError("Model output must be a JSON object with only the key 'ideas'.")
     raw = payload["ideas"]
@@ -320,17 +350,33 @@ def run_agent(
     recent = store.list_lab_ideas(limit=MAX_TESTED_IDEAS)
     messages = build_messages(slices, recent, root=root)
     chat_fn = chat or chat_completion
-    try:
-        content = chat_fn(messages, cfg)
-    except LabAgentError as exc:
-        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
-        raise
-    except Exception as exc:
-        message = f"Model call failed: {exc}"
-        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", message, 0, model, source))
-        raise LabAgentError(message) from exc
+
+    def call_model(conversation: Sequence[Mapping[str, str]]) -> str:
+        try:
+            return chat_fn(conversation, cfg)
+        except LabAgentError as exc:
+            store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
+            raise
+        except Exception as exc:
+            message = f"Model call failed: {exc}"
+            store.set_kv("lab.last_attempt", _run_record(now_ts, "error", message, 0, model, source))
+            raise LabAgentError(message) from exc
+
+    content = call_model(messages)
     try:
         raw_ideas, dropped_invalid = parse_ideas(content, slices)
+    except LabInvalidJSON:
+        retry_messages = [
+            *messages,
+            {"role": "assistant", "content": content},
+            {"role": "user", "content": RETRY_JSON_PROMPT},
+        ]
+        retry_content = call_model(retry_messages)
+        try:
+            raw_ideas, dropped_invalid = parse_ideas(retry_content, slices)
+        except LabAgentError as exc:
+            store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
+            raise
     except LabAgentError as exc:
         store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
         raise

@@ -143,24 +143,22 @@ export default function Sidebar({
             const shortcut = shortcutFor(item.key);
             const label = t(item.label);
             return (
-              <div className="nav-item-wrap" key={item.key}>
-                <button
-                  type="button"
-                  className={`nav-item ${page === item.key ? 'active' : ''}`}
-                  onClick={() => {
-                    onNavigate(item.key);
-                    onCloseRef.current?.();
-                  }}
-                  title={shortcut ? `${label} (${shortcut})` : label}
-                  aria-label={label}
-                  aria-current={page === item.key ? 'page' : undefined}
-                  aria-keyshortcuts={shortcut}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <span className="nav-label">{label}</span>
-                </button>
-                {shortcut && <kbd className="nav-kbd" aria-hidden="true">{shortcut.toUpperCase()}</kbd>}
-              </div>
+              <button
+                key={item.key}
+                type="button"
+                className={`nav-item ${page === item.key ? 'active' : ''}`}
+                onClick={() => {
+                  onNavigate(item.key);
+                  onCloseRef.current?.();
+                }}
+                title={shortcut ? `${label} (${shortcut})` : label}
+                aria-label={label}
+                aria-current={page === item.key ? 'page' : undefined}
+                aria-keyshortcuts={shortcut}
+              >
+                <Icon name={item.icon} size={18} />
+                <span className="nav-label">{label}</span>
+              </button>
             );
           })}
         </nav>
