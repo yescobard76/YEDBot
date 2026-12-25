@@ -6,6 +6,10 @@ import type {
   BrokerDisconnectResponse,
   BrokerStatus,
   JournalUpdate,
+  LabIdeasResponse,
+  LabRunResponse,
+  LabSlicesResponse,
+  LabTestResponse,
   MarketStatus,
   MonteCarloRequest,
   MonteCarloResponse,
@@ -288,6 +292,11 @@ export const api = {
   updateStatus: (refresh = false) =>
     request<UpdateStatus>(`/update/status${refresh ? '?refresh=true' : ''}`),
   applyUpdate: () => request<UpdateApplyResult>('/update/apply', { method: 'POST' }),
+  labSlices: () => request<LabSlicesResponse>('/lab/slices'),
+  labIdeas: () => request<LabIdeasResponse>('/lab/ideas'),
+  labRun: () => request<LabRunResponse>('/lab/run', { method: 'POST' }),
+  labTestIdea: (ideaId: number) =>
+    request<LabTestResponse>(`/lab/ideas/${ideaId}/test`, { method: 'POST' }),
 };
 
 export function wsUrl(): string {

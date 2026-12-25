@@ -1127,3 +1127,89 @@ export interface MarketStatus {
   feed_kind: 'simulated' | 'csv' | 'live';
   state: 'open' | 'closed' | 'replay' | 'csv';
 }
+
+export interface LabSliceGroup {
+  key: string;
+  label: string;
+  n: number;
+  mean_r: number | null;
+  profit_factor: number | null;
+  t_stat: number | null;
+  insufficient: boolean;
+  note: string;
+}
+
+export interface LabSlicesResponse {
+  trades: number;
+  min_n: number;
+  note: string;
+  bars_used: boolean;
+  slices: Record<string, LabSliceGroup[]>;
+}
+
+export interface LabIdea {
+  id: number;
+  created_ts: number;
+  date: string;
+  name: string;
+  hypothesis: string;
+  change_proposed: string;
+  change_json: Record<string, unknown>;
+  motivating_stat: string;
+  stat_ref: Record<string, unknown>;
+  status: string;
+  result: string;
+  result_json: Record<string, unknown>;
+  prereg_path: string;
+  hypothesis_id: string;
+  attempts: number;
+  updated_ts: number;
+  source: string;
+}
+
+export interface LabLastRun {
+  at: number;
+  date: string;
+  status: string;
+  message: string;
+  ideas_added: number;
+  model: string;
+  source: string;
+}
+
+export interface LabLlmInfo {
+  configured: boolean;
+  source: string;
+  base_url: string;
+  model: string;
+  api_key_set: boolean;
+  cost: string;
+  note: string;
+}
+
+export interface LabIdeasResponse {
+  items: LabIdea[];
+  learned: LabIdea[];
+  last_run: LabLastRun | null;
+  last_attempt: LabLastRun | null;
+  llm: LabLlmInfo;
+}
+
+export interface LabRunResponse {
+  ok: boolean;
+  message: string;
+  ideas_added: number;
+  ideas: LabIdea[];
+  dropped: number;
+  model: string;
+  last_run: LabLastRun | null;
+  last_attempt: LabLastRun | null;
+  llm: LabLlmInfo;
+}
+
+export interface LabTestResponse {
+  ok: boolean;
+  idea: LabIdea;
+  message: string;
+  already_tested: boolean;
+}

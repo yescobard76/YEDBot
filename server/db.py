@@ -45,6 +45,15 @@ ANALYTICS_TRADE_FIELDS = (
     "pnl, gross_pnl, fees, r_multiple, risk_amount, exit_reason, duration_sec, "
     "mfe_r, mae_r, signal_type"
 )
+LAB_TRADE_FIELDS = (
+    "id, mode, direction, entry_ts, exit_ts, entry_price, exit_price, pnl, fees, "
+    "r_multiple, risk_amount, signal_type, exit_reason, meta"
+)
+LAB_IDEA_FIELDS = (
+    "id, created_ts, date, name, hypothesis, change_proposed, change_json, "
+    "motivating_stat, stat_ref, status, result, result_json, prereg_path, "
+    "hypothesis_id, attempts, updated_ts, source"
+)
 HISTORICAL_TRADE_FIELDS = (
     "qty, gross_pnl, pnl, fees, direction, entry_price, "
     "CASE WHEN json_valid(meta) THEN json_extract(meta, '$.signal_entry') END "
@@ -465,6 +474,25 @@ class Store:
         """Operaciones con las columnas que necesita el bloque de honestidad."""
         return self._light_trades(ANALYTICS_TRADE_FIELDS, filters, limit)
 
+    def lab_trades(self, filters: dict[str, Any] | None = None, limit: int = 100_000) -> list[dict]:
+        """Closed trades with meta for the read-only lab slices."""
+        sql, args = self._trade_query(filters, fields=LAB_TRADE_FIELDS)
+        sql += " LIMIT ?"
+        with self._lock:
+            rows = self._conn.execute(sql, (*args, limit)).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            data = dict(row)
+            try:
+                data["meta"] = json.loads(data.get("meta") or "{}")
+            except json.JSONDecodeError:
+                data["meta"] = {}
+            data["r_multiple"] = _resolve_r_multiple(
+                data.get("r_multiple"), data.get("pnl"), data.get("risk_amount")
+            )
+            out.append(data)
+        return out
+
     def historical_trades(self, limit: int = 100_000) -> list[dict]:
         """Operaciones con el precio de señal ya extraído de ``meta``."""
         sql, args = self._trade_query(None, fields=HISTORICAL_TRADE_FIELDS)
@@ -729,6 +757,114 @@ class Store:
         with self._lock:
             self._conn.execute("DELETE FROM kv WHERE key = ?", (key,))
             self._conn.commit()
+
+    # ------------------------------------------------------------------ lab
+    @staticmethod
+    def _lab_idea_row(row: sqlite3.Row) -> dict[str, Any]:
+        data = dict(row)
+        for key in ("change_json", "stat_ref", "result_json"):
+            try:
+                parsed = json.loads(data.get(key) or "{}")
+            except json.JSONDecodeError:
+                parsed = {}
+            data[key] = parsed if isinstance(parsed, dict) else {}
+        return data
+
+    def list_lab_ideas(self, limit: int = 100) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {LAB_IDEA_FIELDS} FROM lab_ideas "
+                "ORDER BY created_ts DESC, id DESC LIMIT ?",
+                (int(limit),),
+            ).fetchall()
+        return [self._lab_idea_row(row) for row in rows]
+
+    def get_lab_idea(self, idea_id: int) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {LAB_IDEA_FIELDS} FROM lab_ideas WHERE id = ?",
+                (int(idea_id),),
+            ).fetchone()
+        return self._lab_idea_row(row) if row is not None else None
+
+    def insert_lab_idea(
+        self,
+        *,
+        name: str,
+        hypothesis: str,
+        change_proposed: str,
+        change: dict[str, Any] | None = None,
+        motivating_stat: str = "",
+        stat_ref: dict[str, Any] | None = None,
+        status: str = "pending",
+        source: str = "agent",
+        date: str | None = None,
+        created_ts: int | None = None,
+    ) -> dict[str, Any]:
+        now = int(created_ts if created_ts is not None else time.time())
+        day = date or et_date_str(now)
+        with self._lock:
+            cursor = self._conn.execute(
+                "INSERT INTO lab_ideas ("
+                "created_ts, date, name, hypothesis, change_proposed, change_json, "
+                "motivating_stat, stat_ref, status, result, result_json, prereg_path, "
+                "hypothesis_id, attempts, updated_ts, source"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', '{}', '', '', 0, ?, ?)",
+                (
+                    now,
+                    day,
+                    str(name),
+                    str(hypothesis),
+                    str(change_proposed),
+                    json.dumps(change or {}, ensure_ascii=False),
+                    str(motivating_stat),
+                    json.dumps(stat_ref or {}, ensure_ascii=False),
+                    str(status),
+                    now,
+                    str(source),
+                ),
+            )
+            self._conn.commit()
+            idea_id = int(cursor.lastrowid or 0)
+        idea = self.get_lab_idea(idea_id)
+        if idea is None:
+            raise RuntimeError("lab idea insert failed")
+        return idea
+
+    def update_lab_idea(self, idea_id: int, **fields: Any) -> dict[str, Any] | None:
+        allowed = {
+            "status",
+            "result",
+            "result_json",
+            "prereg_path",
+            "hypothesis_id",
+            "attempts",
+            "updated_ts",
+            "change_json",
+            "stat_ref",
+        }
+        updates: dict[str, Any] = {}
+        for key, value in fields.items():
+            if key not in allowed:
+                continue
+            if key in ("result_json", "change_json", "stat_ref"):
+                updates[key] = json.dumps(value if isinstance(value, dict) else {}, ensure_ascii=False)
+            elif key in ("attempts", "updated_ts"):
+                updates[key] = int(value)
+            else:
+                updates[key] = str(value)
+        if not updates:
+            return self.get_lab_idea(idea_id)
+        assignments = ", ".join(f"{key} = ?" for key in updates)
+        with self._lock:
+            cursor = self._conn.execute(
+                f"UPDATE lab_ideas SET {assignments} WHERE id = ?",
+                (*updates.values(), int(idea_id)),
+            )
+            self._conn.commit()
+            if cursor.rowcount == 0:
+                return None
+        return self.get_lab_idea(idea_id)
 
     # --------------------------------------------------------------- backtests
     def save_backtest(

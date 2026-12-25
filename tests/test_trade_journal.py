@@ -128,7 +128,7 @@ def test_migration_adds_journal_columns_to_v1_database(tmp_path: Path) -> None:
                 "SELECT version FROM schema_migrations ORDER BY version"
             )
         ]
-        assert versions == [1, 2, 3, 4, 5, 6, 7]
+        assert versions == [1, 2, 3, 4, 5, 6, 7, 8]
         rows = instance.list_trades(limit=100)
         assert all(
             row["notes"] == "" and row["tags"] == [] and row["screenshot"] == ""

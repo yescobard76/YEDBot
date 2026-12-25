@@ -9,7 +9,8 @@ hipótesis en el ledger. La versión 005 guarda el ``event_id`` y el hash del
 registro exacto del ledger en ese outbox. La versión 006 añade a ``trades``
 las columnas del diario: ``notes``, ``tags`` y ``screenshot``. La versión 007
 añade índices de lectura para los filtros y el orden de ``trades``, ``events``
-y ``backtest_runs``.
+y ``backtest_runs``. La versión 008 añade la tabla ``lab_ideas`` del
+Laboratorio.
 
 La migración nunca renombra, reconstruye ni escribe ``backtests``. El backfill
 solo copia el índice y las métricas; ``trades``, ``equity``, ``config`` y
@@ -27,7 +28,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 BASE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS trades (
@@ -251,6 +252,31 @@ V7_INDEXES = (
 )
 V7_SCHEMA = "\n".join(f"{statement};" for _table, statement in V7_INDEXES)
 
+# Laboratorio: ideas del agente y su resultado. Aditiva: no toca tablas previas.
+V8_SCHEMA = """
+CREATE TABLE IF NOT EXISTS lab_ideas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_ts INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    name TEXT NOT NULL,
+    hypothesis TEXT NOT NULL,
+    change_proposed TEXT NOT NULL,
+    change_json TEXT NOT NULL DEFAULT '{}',
+    motivating_stat TEXT NOT NULL,
+    stat_ref TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'pending',
+    result TEXT NOT NULL DEFAULT '',
+    result_json TEXT NOT NULL DEFAULT '{}',
+    prereg_path TEXT NOT NULL DEFAULT '',
+    hypothesis_id TEXT NOT NULL DEFAULT '',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    updated_ts INTEGER NOT NULL,
+    source TEXT NOT NULL DEFAULT 'agent'
+);
+CREATE INDEX IF NOT EXISTS idx_lab_ideas_created ON lab_ideas(created_ts DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_lab_ideas_status ON lab_ideas(status, created_ts DESC);
+"""
+
 
 def migrate(conn: sqlite3.Connection, path: Path) -> None:
     """Aplica las migraciones pendientes de forma transaccional.
@@ -281,6 +307,8 @@ def migrate(conn: sqlite3.Connection, path: Path) -> None:
                 _apply_006(conn)
             if applied < 7:
                 _apply_007(conn)
+            if applied < 8:
+                _apply_008(conn)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -371,6 +399,15 @@ def _apply_007(conn: sqlite3.Connection) -> None:
         "INSERT OR IGNORE INTO schema_migrations (version, applied_ts, checksum) "
         "VALUES (?, ?, ?)",
         (7, _now_ms(), _checksum(V7_SCHEMA)),
+    )
+
+
+def _apply_008(conn: sqlite3.Connection) -> None:
+    _execute_all(conn, V8_SCHEMA)
+    conn.execute(
+        "INSERT OR IGNORE INTO schema_migrations (version, applied_ts, checksum) "
+        "VALUES (?, ?, ?)",
+        (8, _now_ms(), _checksum(V8_SCHEMA)),
     )
 
 

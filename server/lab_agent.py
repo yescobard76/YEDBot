@@ -1,0 +1,389 @@
+"""Laboratorio agent: fixed prompt, strict JSON output and free model route.
+
+The agent reads only the slices summary and the last 30 ideas. It never
+calculates numbers, never touches code, config, risk or execution, and never
+opens the holdout. If the model fails, no idea is saved.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any, Callable, Mapping, Sequence
+
+import httpx
+
+from .lab import (
+    ALLOWED_PARAMETER_PATCHES,
+    MIN_SLICE_N,
+    TREND_FILTERS,
+    change_key,
+    current_config,
+    insufficient_groups,
+    trusted_slices,
+)
+from .timeutil import et_date_str
+
+DEFAULT_LLM_BASE_URL = "https://text.pollinations.ai/openai"
+DEFAULT_LLM_MODEL = "openai-fast"
+DEFAULT_LLM_TIMEOUT = 45.0
+MAX_IDEAS = 3
+MAX_TESTED_IDEAS = 30
+
+SYSTEM_PROMPT = """You are the YEDBot research assistant. You read only the stats summary and the list of ideas already tested. You do not calculate numbers, do not write code, do not change config, risk or execution, and you never open the holdout or the forward gate.
+
+Rules:
+- Return strict JSON only. No markdown, no prose.
+- Return at most 3 ideas. If the data does not support an idea, return {"ideas": []}.
+- Each idea must cite one trusted slice group from the summary with n >= 20. Put its dimension and key in stat_ref and quote its numbers in motivating_stat.
+- Do not repeat an idea or a change that already appears in the tested ideas list, especially rejected ones.
+- Propose one small change per idea from the allowed changes list. Do not combine many changes.
+- Do not promise profit. Write a falsifiable hypothesis: if we change X, then Y metric should improve because of the cited stat.
+- Use simple English.
+
+Output schema:
+{"ideas":[{"name":"short name","hypothesis":"if we ... then ... because ...","change_proposed":"human readable change","change":{"strategy":{"or_retracement_pct":0.33}},"motivating_stat":"dimension=weekday group=tue n=24 mean_r=-0.12 pf=0.71 t=-1.8","stat_ref":{"dimension":"weekday","group":"tue"}}]}"""
+
+
+class LabAgentError(RuntimeError):
+    """The agent could not produce valid ideas; nothing is saved."""
+
+
+class LabLLMUnavailable(LabAgentError):
+    """No free model route answered."""
+
+
+def llm_config() -> dict[str, Any]:
+    raw_base = os.environ.get("LAB_LLM_BASE_URL", "").strip()
+    base = raw_base or DEFAULT_LLM_BASE_URL
+    key = os.environ.get("LAB_LLM_API_KEY", "").strip()
+    model = os.environ.get("LAB_LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL
+    raw_timeout = os.environ.get("LAB_LLM_TIMEOUT", "").strip()
+    try:
+        timeout = float(raw_timeout) if raw_timeout else DEFAULT_LLM_TIMEOUT
+    except ValueError:
+        timeout = DEFAULT_LLM_TIMEOUT
+    if timeout <= 0:
+        timeout = DEFAULT_LLM_TIMEOUT
+    disabled = base.lower() in {"off", "none", "disabled"}
+    return {
+        "base_url": base,
+        "api_key": key,
+        "model": model,
+        "timeout": timeout,
+        "source": "env" if raw_base else "default",
+        "configured": not disabled,
+    }
+
+
+def chat_url(base: str) -> str:
+    clean = base.strip().rstrip("/")
+    if clean.endswith("/chat/completions"):
+        return clean
+    if clean.endswith("/v1"):
+        return clean + "/chat/completions"
+    if clean.endswith("/openai"):
+        return clean
+    return clean + "/chat/completions"
+
+
+def llm_status() -> dict[str, Any]:
+    cfg = llm_config()
+    note = (
+        "Free route: Pollinations anonymous, 1 reply per 45 s per network. "
+        "Override with LAB_LLM_BASE_URL, LAB_LLM_API_KEY and LAB_LLM_MODEL."
+        if cfg["source"] == "default"
+        else "Configured by environment. YEDBot never uses paid keys by default."
+    )
+    return {
+        "configured": bool(cfg["configured"]),
+        "source": str(cfg["source"]),
+        "base_url": str(cfg["base_url"]) if cfg["configured"] else "",
+        "model": str(cfg["model"]),
+        "api_key_set": bool(cfg["api_key"]),
+        "cost": "$0",
+        "note": note,
+    }
+
+
+def _error_detail(response: Any) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        text = str(getattr(response, "text", "") or "").strip()
+        return text[:200]
+    if isinstance(body, dict):
+        error = body.get("error")
+        if isinstance(error, dict):
+            message = error.get("message")
+            if isinstance(message, str) and message.strip():
+                return message.strip()[:240]
+        detail = body.get("detail")
+        if isinstance(detail, str) and detail.strip():
+            return detail.strip()[:240]
+    return ""
+
+
+def chat_completion(
+    messages: Sequence[Mapping[str, str]],
+    config: Mapping[str, Any] | None = None,
+) -> str:
+    cfg = dict(config or llm_config())
+    if not cfg.get("configured"):
+        raise LabLLMUnavailable(
+            "No free model route is configured. Set LAB_LLM_BASE_URL or leave the default free route."
+        )
+    url = chat_url(str(cfg["base_url"]))
+    headers = {"Content-Type": "application/json"}
+    key = str(cfg.get("api_key") or "")
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    payload = {
+        "model": str(cfg["model"]),
+        "messages": [dict(message) for message in messages],
+        "temperature": 0.2,
+    }
+    try:
+        response = httpx.post(url, json=payload, headers=headers, timeout=float(cfg["timeout"]))
+    except httpx.TimeoutException as exc:
+        raise LabLLMUnavailable("The free model did not answer in time. Try again later.") from exc
+    except httpx.HTTPError as exc:
+        raise LabLLMUnavailable(f"Could not reach the model endpoint: {exc}") from exc
+    if response.status_code in (402, 429):
+        detail = _error_detail(response)
+        suffix = f" {detail}" if detail else ""
+        raise LabLLMUnavailable(
+            f"Free model is busy or rate limited.{suffix} Try again in about 45 seconds or set LAB_LLM_BASE_URL."
+        )
+    if response.status_code >= 400:
+        raise LabLLMUnavailable(
+            f"Model endpoint returned HTTP {response.status_code}: {_error_detail(response)}"
+        )
+    try:
+        body = response.json()
+    except ValueError as exc:
+        raise LabLLMUnavailable("Model endpoint returned a non-JSON response.") from exc
+    try:
+        content = body["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise LabLLMUnavailable("Model response has no message content.") from exc
+    if not isinstance(content, str) or not content.strip():
+        raise LabLLMUnavailable("Model returned an empty message.")
+    return content
+
+
+def _clean_text(value: Any, limit: int) -> str:
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.strip().split())[:limit]
+
+
+def parse_ideas(
+    content: str,
+    slices: Mapping[str, Any],
+) -> tuple[list[dict[str, Any]], int]:
+    """Parse strict JSON and keep only ideas that cite a trusted slice."""
+    try:
+        payload = json.loads(content.strip())
+    except json.JSONDecodeError as exc:
+        raise LabAgentError("Model output is not valid JSON.") from exc
+    if not isinstance(payload, dict) or set(payload) != {"ideas"}:
+        raise LabAgentError("Model output must be a JSON object with only the key 'ideas'.")
+    raw = payload["ideas"]
+    if not isinstance(raw, list):
+        raise LabAgentError("'ideas' must be a list.")
+    if len(raw) > MAX_IDEAS:
+        raise LabAgentError(f"Model returned more than {MAX_IDEAS} ideas.")
+    trusted = {(item["dimension"], item["group"]) for item in trusted_slices(slices)}
+    ideas: list[dict[str, Any]] = []
+    dropped = 0
+    for item in raw:
+        if not isinstance(item, dict):
+            dropped += 1
+            continue
+        name = _clean_text(item.get("name"), 120)
+        hypothesis = _clean_text(item.get("hypothesis"), 1200)
+        change_proposed = _clean_text(item.get("change_proposed"), 600)
+        motivating_stat = _clean_text(item.get("motivating_stat"), 600)
+        change = item.get("change")
+        stat_ref = item.get("stat_ref")
+        if not (name and hypothesis and change_proposed and motivating_stat):
+            dropped += 1
+            continue
+        if not isinstance(change, dict) or not isinstance(stat_ref, dict):
+            dropped += 1
+            continue
+        dimension = str(stat_ref.get("dimension") or "").strip()
+        group = str(stat_ref.get("group") or "").strip()
+        if (dimension, group) not in trusted:
+            dropped += 1
+            continue
+        ideas.append(
+            {
+                "name": name,
+                "hypothesis": hypothesis,
+                "change_proposed": change_proposed,
+                "change": change,
+                "motivating_stat": motivating_stat,
+                "stat_ref": {"dimension": dimension, "group": group},
+            }
+        )
+    return ideas, dropped
+
+
+def build_messages(
+    slices: Mapping[str, Any],
+    recent_ideas: Sequence[Mapping[str, Any]],
+    *,
+    root: Path | None = None,
+) -> list[dict[str, str]]:
+    tested: list[dict[str, Any]] = [
+        {
+            "name": item.get("name"),
+            "status": item.get("status"),
+            "change": item.get("change_json"),
+            "change_proposed": item.get("change_proposed"),
+            "motivating_stat": item.get("motivating_stat"),
+            "result": str(item.get("result") or "")[:400],
+            "hypothesis_id": item.get("hypothesis_id") or None,
+        }
+        for item in list(recent_ideas)[:MAX_TESTED_IDEAS]
+    ]
+    allowed = {
+        section: {key: dict(spec) for key, spec in params.items()}
+        for section, params in ALLOWED_PARAMETER_PATCHES.items()
+    }
+    user_payload = {
+        "engine": {
+            "trades": int(slices.get("trades") or 0),
+            "min_n": int(slices.get("min_n") or MIN_SLICE_N),
+            "trusted_slices": trusted_slices(slices),
+            "insufficient_groups": insufficient_groups(slices),
+        },
+        "current_config": current_config(root),
+        "allowed_changes": {"parameters": allowed, "trend_filters": list(TREND_FILTERS)},
+        "tested_ideas": tested,
+    }
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": json.dumps(user_payload, ensure_ascii=False, separators=(",", ":")),
+        },
+    ]
+
+
+def _run_record(
+    now: int,
+    status: str,
+    message: str,
+    ideas_added: int,
+    model: str,
+    source: str,
+) -> dict[str, Any]:
+    return {
+        "at": int(now),
+        "date": et_date_str(int(now)),
+        "status": status,
+        "message": message[:500],
+        "ideas_added": int(ideas_added),
+        "model": model,
+        "source": source,
+    }
+
+
+def run_agent(
+    store: Any,
+    slices: Mapping[str, Any],
+    *,
+    chat: Callable[[Sequence[Mapping[str, str]], Mapping[str, Any]], str] | None = None,
+    now: int | None = None,
+    root: Path | None = None,
+) -> dict[str, Any]:
+    """Ask the free model for up to 3 ideas and save only valid new ones."""
+    now_ts = int(now if now is not None else time.time())
+    cfg = llm_config()
+    model = str(cfg["model"])
+    source = str(cfg["source"])
+    if not cfg["configured"]:
+        message = "No free model route is configured. Set LAB_LLM_BASE_URL or leave the default free route."
+        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", message, 0, model, source))
+        raise LabLLMUnavailable(message)
+    if not trusted_slices(slices):
+        message = f"Not enough data: no slice has {MIN_SLICE_N} trades yet."
+        record = _run_record(now_ts, "no_data", message, 0, model, source)
+        store.set_kv("lab.last_attempt", record)
+        store.set_kv("lab.last_run", record)
+        return {"ideas_added": 0, "ideas": [], "dropped": 0, "message": message, "model": model}
+    recent = store.list_lab_ideas(limit=MAX_TESTED_IDEAS)
+    messages = build_messages(slices, recent, root=root)
+    chat_fn = chat or chat_completion
+    try:
+        content = chat_fn(messages, cfg)
+    except LabAgentError as exc:
+        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
+        raise
+    except Exception as exc:
+        message = f"Model call failed: {exc}"
+        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", message, 0, model, source))
+        raise LabAgentError(message) from exc
+    try:
+        raw_ideas, dropped_invalid = parse_ideas(content, slices)
+    except LabAgentError as exc:
+        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
+        raise
+    if not raw_ideas and dropped_invalid == 0:
+        message = "The model returned no ideas."
+        record = _run_record(now_ts, "ok", message, 0, model, source)
+        store.set_kv("lab.last_attempt", record)
+        store.set_kv("lab.last_run", record)
+        return {"ideas_added": 0, "ideas": [], "dropped": 0, "message": message, "model": model}
+    if not raw_ideas:
+        message = "The model returned ideas without a valid stat."
+        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", message, 0, model, source))
+        raise LabAgentError(message)
+    existing = store.list_lab_ideas(limit=1000)
+    seen_changes = {change_key(item.get("change_json")) for item in existing}
+    seen_names = {str(item.get("name") or "").strip().lower() for item in existing}
+    saved: list[dict[str, Any]] = []
+    dropped = dropped_invalid
+    for idea in raw_ideas:
+        key = change_key(idea["change"])
+        name_key = idea["name"].strip().lower()
+        if key in seen_changes or name_key in seen_names:
+            dropped += 1
+            continue
+        saved_item = store.insert_lab_idea(
+            name=idea["name"],
+            hypothesis=idea["hypothesis"],
+            change_proposed=idea["change_proposed"],
+            change=idea["change"],
+            motivating_stat=idea["motivating_stat"],
+            stat_ref=idea["stat_ref"],
+            status="pending",
+            source="agent",
+            date=et_date_str(now_ts),
+            created_ts=now_ts,
+        )
+        saved.append(saved_item)
+        seen_changes.add(key)
+        seen_names.add(name_key)
+    if not saved:
+        message = "No new ideas: all proposals repeat tested ideas."
+        record = _run_record(now_ts, "ok", message, 0, model, source)
+        store.set_kv("lab.last_attempt", record)
+        store.set_kv("lab.last_run", record)
+        return {"ideas_added": 0, "ideas": [], "dropped": dropped, "message": message, "model": model}
+    message = "Saved 1 new idea." if len(saved) == 1 else f"Saved {len(saved)} new ideas."
+    record = _run_record(now_ts, "ok", message, len(saved), model, source)
+    store.set_kv("lab.last_attempt", record)
+    store.set_kv("lab.last_run", record)
+    return {
+        "ideas_added": len(saved),
+        "ideas": saved,
+        "dropped": dropped,
+        "message": message,
+        "model": model,
+    }

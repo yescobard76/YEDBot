@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import CandleChart from '../components/CandleChart';
+import LabCard from '../components/LabCard';
 import PaperCurrentCard from '../components/PaperCurrentCard';
 import { DaySnapshot, PositionPanel, StrategyPanel } from '../components/panels';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
@@ -391,6 +392,10 @@ export default function Dashboard() {
             </div>
           </Card>
         </div>
+      </div>
+
+      <div style={{ marginTop: 14 }}>
+        <LabCard snap={snap} />
       </div>
     </div>
   );

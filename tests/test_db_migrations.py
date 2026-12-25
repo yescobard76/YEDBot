@@ -227,7 +227,7 @@ def test_migration_creates_pre_migration_backup(tmp_path: Path) -> None:
     finally:
         store.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v7-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v8-*.db"))
     assert len(backups) == 1, backups
 
     with closing(sqlite3.connect(backups[0])) as backup:
@@ -290,7 +290,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
 
         assert [row[0] for row in store._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5, 6, 7]
+        )] == [1, 2, 3, 4, 5, 6, 7, 8]
         for table, expected in V7_INDEXES.items():
             assert expected <= _index_names(store._conn, table), table
         assert "backtest_ledger_outbox" in _tables(store._conn)
@@ -342,7 +342,7 @@ def test_migrates_v2_database_to_v5_with_idempotency_outbox_and_backup(
     finally:
         store.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v7-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v8-*.db"))
     assert len(backups) == 1, backups
     with closing(sqlite3.connect(backups[0])) as backup:
         assert _tables(backup) >= V2_TABLES
@@ -394,7 +394,7 @@ def test_migrates_v4_outbox_to_v5_preserving_the_existing_row(tmp_path: Path) ->
         assert row["ledger_event_sha256"] is None
         assert [item[0] for item in store._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5, 6, 7]
+        )] == [1, 2, 3, 4, 5, 6, 7, 8]
     finally:
         store.close()
 
@@ -450,7 +450,8 @@ def test_migrates_v6_database_adds_read_indexes(tmp_path: Path) -> None:
         for names in V7_INDEXES.values():
             for name in names:
                 store._conn.execute(f"DROP INDEX {name}")
-        store._conn.execute("DELETE FROM schema_migrations WHERE version = 7")
+        store._conn.execute("DROP TABLE lab_ideas")
+        store._conn.execute("DELETE FROM schema_migrations WHERE version IN (7, 8)")
         store._conn.commit()
         before = {
             table: _rows(store._conn, table)
@@ -463,7 +464,7 @@ def test_migrates_v6_database_adds_read_indexes(tmp_path: Path) -> None:
     try:
         assert [row[0] for row in migrated._conn.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4, 5, 6, 7]
+        )] == [1, 2, 3, 4, 5, 6, 7, 8]
         for table, expected in V7_INDEXES.items():
             assert expected <= _index_names(migrated._conn, table), table
         for table, rows in before.items():
@@ -481,7 +482,7 @@ def test_migrates_v6_database_adds_read_indexes(tmp_path: Path) -> None:
     finally:
         migrated.close()
 
-    backups = sorted((tmp_path / "backups").glob("pre-migration-v7-*.db"))
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v8-*.db"))
     assert len(backups) == 1, backups
 
 
@@ -506,3 +507,79 @@ def test_migration_rolls_back_on_invalid_legacy_json(tmp_path: Path) -> None:
             if table in tables:
                 count = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 assert count == 0, table
+
+
+def test_migrates_v7_database_adds_lab_ideas(tmp_path: Path) -> None:
+    db_path = tmp_path / "v7.db"
+    store = Store(db_path)
+    try:
+        store.insert_trade(
+            {
+                "id": "v7-trade",
+                "mode": "paper",
+                "signal_id": "sig-v7",
+                "symbol": "MNQ",
+                "direction": "long",
+                "qty": 1,
+                "entry_ts": 1_700_000_000,
+                "entry_price": 20_000.0,
+                "exit_ts": 1_700_000_600,
+                "exit_price": 20_050.0,
+                "stop": 19_980.0,
+                "target": 20_100.0,
+                "pnl": 100.0,
+                "gross_pnl": 101.24,
+                "fees": 1.24,
+                "r_multiple": 1.0,
+                "risk_amount": 100.0,
+                "signal_type": "ORB",
+                "entry_reason": "v7",
+                "exit_reason": "take_profit",
+                "duration_sec": 600,
+                "meta": {},
+            }
+        )
+        store._conn.execute("DROP TABLE lab_ideas")
+        store._conn.execute("DELETE FROM schema_migrations WHERE version = 8")
+        store._conn.commit()
+        before_trades = _rows(store._conn, "trades")
+    finally:
+        store.close()
+
+    migrated = Store(db_path)
+    try:
+        assert "lab_ideas" in _tables(migrated._conn)
+        assert {
+            "id",
+            "created_ts",
+            "date",
+            "name",
+            "hypothesis",
+            "change_proposed",
+            "change_json",
+            "motivating_stat",
+            "stat_ref",
+            "status",
+            "result",
+            "result_json",
+            "prereg_path",
+            "hypothesis_id",
+            "attempts",
+            "updated_ts",
+            "source",
+        } <= _columns(migrated._conn, "lab_ideas")
+        assert {"idx_lab_ideas_created", "idx_lab_ideas_status"} <= _index_names(
+            migrated._conn, "lab_ideas"
+        )
+        assert _rows(migrated._conn, "trades") == before_trades
+        assert [
+            row[0]
+            for row in migrated._conn.execute(
+                "SELECT version FROM schema_migrations ORDER BY version"
+            )
+        ] == [1, 2, 3, 4, 5, 6, 7, 8]
+    finally:
+        migrated.close()
+
+    backups = sorted((tmp_path / "backups").glob("pre-migration-v8-*.db"))
+    assert len(backups) == 1, backups

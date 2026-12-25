@@ -13,6 +13,7 @@ vi.mock('../store', () => ({
 }));
 
 vi.mock('../components/CandleChart', () => ({ default: () => null }));
+vi.mock('../components/LabCard', () => ({ default: () => null }));
 vi.mock('../components/PaperCurrentCard', () => ({ default: () => null }));
 vi.mock('../components/panels', () => ({
   DaySnapshot: () => null,
