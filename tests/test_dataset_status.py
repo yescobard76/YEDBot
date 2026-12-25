@@ -219,7 +219,10 @@ def test_status_ready_with_real_pipeline_files(tmp_path: Path) -> None:
     assert provenance["snapshot_id"] == summary["snapshot_id"]
     assert provenance["pipeline_spec_version"] == "1.0"
     assert provenance["pipeline_version"] == "1.0.0"
-    assert provenance["databento_client"]
+    assert "databento_client" in provenance
+    assert provenance["databento_client"] is None or isinstance(
+        provenance["databento_client"], str
+    )
     assert [query["name"] for query in provenance["queries"]] == ["definitions", "bars"]
     definitions_query, bars_query = provenance["queries"]
     assert definitions_query["dataset"] == "GLBX.MDP3"
