@@ -223,6 +223,47 @@ def test_check_blocks_apply_on_other_branch(tmp_path, monkeypatch) -> None:
     assert "rama main" in result["reason"]
 
 
+def test_check_allows_detached_head_ancestor_of_main(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, _, _ = fake_git(branch="HEAD", behind=2, ahead=0)
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.check_for_update(repo)
+
+    assert result["available"] is True
+    assert result["branch"] == "HEAD"
+    assert result["behind"] == 2
+    assert result["ahead"] == 0
+    assert result["can_apply"] is True
+    assert result["reason"] is None
+
+
+def test_check_allows_detached_head_equal_to_main(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, _, _ = fake_git(branch="HEAD", behind=0, ahead=0, subjects=())
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.check_for_update(repo)
+
+    assert result["available"] is False
+    assert result["branch"] == "HEAD"
+    assert result["can_apply"] is False
+    assert result["reason"] is None
+
+
+def test_check_blocks_detached_head_with_local_commits(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, _, _ = fake_git(branch="HEAD", ahead=1)
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.check_for_update(repo)
+
+    assert result["available"] is True
+    assert result["branch"] == "HEAD"
+    assert result["can_apply"] is False
+    assert "commits locales" in result["reason"]
+
+
 def test_check_offline_uses_local_ref_and_reports_error(tmp_path, monkeypatch) -> None:
     repo = make_repo(tmp_path)
     run, _, _ = fake_git(
@@ -292,6 +333,65 @@ def test_apply_refuses_other_branch(tmp_path, monkeypatch) -> None:
 
     assert result["ok"] is False
     assert "rama main" in result["message"]
+    assert not any(call[:2] == ["pull", "--ff-only"] for call in calls)
+
+
+def test_apply_detached_head_runs_pull_ff_only(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, calls, _ = fake_git(branch="HEAD", ahead=0, head_after=NEW_HEAD, subjects=("Add update check",))
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.apply_update(repo)
+
+    assert result["ok"] is True
+    assert result["updated"] is True
+    assert result["previous_commit"] == "aaaaaaa"
+    assert result["current_commit"] == "ccccccc"
+    assert ["fetch", "--quiet", "origin", "main"] in calls
+    assert ["rev-list", "--count", "origin/main..HEAD"] in calls
+    assert ["pull", "--ff-only", "origin", "main"] in calls
+
+
+def test_apply_detached_head_blocks_local_commits(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, calls, _ = fake_git(branch="HEAD", ahead=1)
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.apply_update(repo)
+
+    assert result["ok"] is False
+    assert result["updated"] is False
+    assert "commits locales" in result["message"]
+    assert not any(call[:2] == ["pull", "--ff-only"] for call in calls)
+
+
+def test_apply_detached_head_blocks_fetch_error(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, calls, _ = fake_git(
+        branch="HEAD",
+        fetch=(128, "", "fatal: unable to access 'https://user:secret@github.com/x.git': Could not resolve host"),
+    )
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.apply_update(repo)
+
+    assert result["ok"] is False
+    assert result["updated"] is False
+    assert "No se pudo consultar GitHub" in result["message"]
+    assert "secret" not in result["message"]
+    assert not any(call[:2] == ["pull", "--ff-only"] for call in calls)
+
+
+def test_apply_detached_head_blocks_dirty_tree(tmp_path, monkeypatch) -> None:
+    repo = make_repo(tmp_path)
+    run, calls, _ = fake_git(branch="HEAD", dirty=" M README.md\n")
+    monkeypatch.setattr(update, "_run_git", run)
+
+    result = update.apply_update(repo)
+
+    assert result["ok"] is False
+    assert "cambios locales" in result["message"]
+    assert not any(call[:2] == ["fetch", "--quiet"] for call in calls)
     assert not any(call[:2] == ["pull", "--ff-only"] for call in calls)
 
 
