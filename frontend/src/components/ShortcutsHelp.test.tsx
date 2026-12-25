@@ -17,7 +17,7 @@ describe('ShortcutsHelp', () => {
       'operaciones',
       'historial',
     ]);
-    expect(ADVANCED_SHORTCUTS).toHaveLength(12);
+    expect(ADVANCED_SHORTCUTS).toHaveLength(13);
   });
 
   it('renders basic shortcuts with the advanced-mode note and closes with the button', () => {
@@ -30,7 +30,7 @@ describe('ShortcutsHelp', () => {
     expect(screen.getByText('Operaciones')).toBeInTheDocument();
     expect(screen.getByText('Historial')).toBeInTheDocument();
     expect(screen.queryByText('Gráfico')).not.toBeInTheDocument();
-    expect(screen.getByText('En modo avanzado hay 12 páginas: teclas 1 a 9, 0, C y R.')).toBeInTheDocument();
+    expect(screen.getByText('En modo avanzado hay 13 páginas: teclas 1 a 9, 0, C, R y D.')).toBeInTheDocument();
     expect(screen.getByText('Abrir o cerrar esta ayuda')).toBeInTheDocument();
     expect(screen.getByText('Cerrar ventanas y esta ayuda')).toBeInTheDocument();
     expect(screen.getByText('?')).toBeInTheDocument();
@@ -40,16 +40,17 @@ describe('ShortcutsHelp', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders all twelve advanced shortcuts without the basic note', () => {
+  it('renders all thirteen advanced shortcuts without the basic note', () => {
     render(<ShortcutsHelp open mode="avanzado" onClose={vi.fn()} />);
 
-    for (const label of ['Inicio', 'Gráfico', 'Repetición', 'Operaciones', 'Historial', 'Diario', 'Calendario', 'Reporte', 'Estadísticas', 'Configuración', 'Consola', 'Ayuda']) {
+    for (const label of ['Inicio', 'Gráfico', 'Repetición', 'Operaciones', 'Historial', 'Diario', 'Calendario', 'Reporte', 'Datos', 'Estadísticas', 'Configuración', 'Consola', 'Ayuda']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.queryByText(/En modo avanzado hay 12 páginas/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/En modo avanzado hay 13 páginas/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/^[0-9]$/)).toHaveLength(10);
     expect(screen.getByText('C')).toBeInTheDocument();
     expect(screen.getByText('R')).toBeInTheDocument();
+    expect(screen.getByText('D')).toBeInTheDocument();
   });
 
   it('lists the chart shortcuts in advanced mode only', () => {

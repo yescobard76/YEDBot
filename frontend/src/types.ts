@@ -1213,3 +1213,158 @@ export interface LabTestResponse {
   message: string;
   already_tested: boolean;
 }
+
+export interface DatasetFileStatus {
+  key: 'provenance' | 'qa' | 'validator' | 'summary';
+  path: string;
+  exists: boolean;
+  bytes: number | null;
+  error: string | null;
+}
+
+export interface DatasetPlan {
+  provider: string;
+  dataset: string;
+  bar_schema: string;
+  definition_schema: string;
+  symbols: string[];
+  development_start: string;
+  development_end: string;
+}
+
+export interface DatasetDateRange {
+  start: string | null;
+  end: string | null;
+}
+
+export interface DatasetSessionCounts {
+  calendar: number | null;
+  evaluated: number | null;
+  development: number | null;
+  holdout: number | null;
+  roll_sessions: number | null;
+  early_closes: number | null;
+}
+
+export interface DatasetRows {
+  total: number | null;
+  by_root: Record<string, number>;
+}
+
+export interface DatasetContracts {
+  expected: number | null;
+  found: number | null;
+}
+
+export interface DatasetFills {
+  count: number | null;
+  proportion: string | null;
+}
+
+export interface DatasetSummary {
+  source: string | null;
+  dataset: string | null;
+  bar_schema: string | null;
+  symbols: string[];
+  range: DatasetDateRange;
+  sessions: DatasetSessionCounts;
+  rows: DatasetRows;
+  contracts: DatasetContracts;
+  fills: DatasetFills;
+  snapshot_id: string | null;
+  created_at_utc: string | null;
+}
+
+export interface DatasetQaGate {
+  id: string;
+  ok: boolean | null;
+}
+
+export interface DatasetQa {
+  status: string | null;
+  passed: boolean | null;
+  gates: DatasetQaGate[];
+  passed_gates: number;
+  failed_gates: number;
+  pending_gates: number;
+  sessions: number | null;
+  bars_compared: number | null;
+  discrepancies: number;
+  secondary_source: string | null;
+  justification: string | null;
+}
+
+export interface DatasetValidator {
+  ok: boolean | null;
+  aligned: boolean | null;
+  common_bars: number | null;
+  all_common_bars: number | null;
+  sessions: number | null;
+  all_sessions: number | null;
+  invalid_sessions: number | null;
+  missing_sessions: number | null;
+  errors: string[];
+  warnings: string[];
+  dataset_id: string | null;
+  series_id: string | null;
+  file_hash: string | null;
+}
+
+export interface DatasetQuery {
+  name: string;
+  dataset: string | null;
+  schema_name: string | null;
+  stype_in: string | null;
+  stype_out: string | null;
+  symbols: string[];
+  start: string | null;
+  end: string | null;
+  encoding: string | null;
+  compression: string | null;
+}
+
+export interface DatasetHash {
+  label: string;
+  value: string;
+}
+
+export interface DatasetAcceptanceGate {
+  id: string;
+  ok: boolean | null;
+  status: string | null;
+}
+
+export interface DatasetProvenance {
+  schema_version: string | null;
+  snapshot_id: string | null;
+  created_at_utc: string | null;
+  pipeline_spec_version: string | null;
+  pipeline_version: string | null;
+  databento_client: string | null;
+  queries: DatasetQuery[];
+  hashes: DatasetHash[];
+  acceptance: DatasetAcceptanceGate[];
+  warnings: string[];
+}
+
+export interface DatasetHoldout {
+  label: string;
+  sealed: boolean;
+  start: string;
+  end: string;
+}
+
+export interface DatasetStatus {
+  status: 'empty' | 'ready' | 'review';
+  status_text: string;
+  read_only: boolean;
+  exists: Record<string, boolean>;
+  files: DatasetFileStatus[];
+  plan: DatasetPlan;
+  summary: DatasetSummary;
+  qa: DatasetQa;
+  validator: DatasetValidator;
+  provenance: DatasetProvenance;
+  holdout: DatasetHoldout;
+  next_eligible_session: string;
+}

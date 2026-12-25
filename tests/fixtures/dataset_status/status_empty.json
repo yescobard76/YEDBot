@@ -1,0 +1,170 @@
+{
+  "status": "empty",
+  "status_text": "Sin datos nuevos todavía",
+  "read_only": true,
+  "exists": {
+    "provenance": false,
+    "qa": false,
+    "validator": false,
+    "summary": false
+  },
+  "files": [
+    {
+      "key": "provenance",
+      "path": "reports/backtest/databento_provenance.json",
+      "exists": false,
+      "bytes": null,
+      "error": null
+    },
+    {
+      "key": "qa",
+      "path": "reports/backtest/databento_qa.json",
+      "exists": false,
+      "bytes": null,
+      "error": null
+    },
+    {
+      "key": "validator",
+      "path": "reports/backtest/databento_validator.json",
+      "exists": false,
+      "bytes": null,
+      "error": null
+    },
+    {
+      "key": "summary",
+      "path": "data/real/bars_mnq_nq_es_1m_summary.json",
+      "exists": false,
+      "bytes": null,
+      "error": null
+    }
+  ],
+  "plan": {
+    "provider": "databento",
+    "dataset": "GLBX.MDP3",
+    "bar_schema": "ohlcv-1m",
+    "definition_schema": "definition",
+    "symbols": [
+      "MNQ",
+      "NQ",
+      "ES"
+    ],
+    "development_start": "2025-01-10",
+    "development_end": "2026-06-30"
+  },
+  "summary": {
+    "source": null,
+    "dataset": null,
+    "bar_schema": null,
+    "symbols": [],
+    "range": {
+      "start": null,
+      "end": null
+    },
+    "sessions": {
+      "calendar": null,
+      "evaluated": null,
+      "development": null,
+      "holdout": null,
+      "roll_sessions": null,
+      "early_closes": null
+    },
+    "rows": {
+      "total": null,
+      "by_root": {}
+    },
+    "contracts": {
+      "expected": null,
+      "found": null
+    },
+    "fills": {
+      "count": null,
+      "proportion": null
+    },
+    "snapshot_id": null,
+    "created_at_utc": null
+  },
+  "qa": {
+    "status": null,
+    "passed": null,
+    "gates": [
+      {
+        "id": "QA1",
+        "ok": null
+      },
+      {
+        "id": "QA2",
+        "ok": null
+      },
+      {
+        "id": "QA3",
+        "ok": null
+      },
+      {
+        "id": "QA4",
+        "ok": null
+      },
+      {
+        "id": "QA5",
+        "ok": null
+      },
+      {
+        "id": "QA6",
+        "ok": null
+      },
+      {
+        "id": "QA7",
+        "ok": null
+      },
+      {
+        "id": "QA8",
+        "ok": null
+      },
+      {
+        "id": "QA9",
+        "ok": null
+      }
+    ],
+    "passed_gates": 0,
+    "failed_gates": 0,
+    "pending_gates": 9,
+    "sessions": null,
+    "bars_compared": null,
+    "discrepancies": 0,
+    "secondary_source": null,
+    "justification": null
+  },
+  "validator": {
+    "ok": null,
+    "aligned": null,
+    "common_bars": null,
+    "all_common_bars": null,
+    "sessions": null,
+    "all_sessions": null,
+    "invalid_sessions": null,
+    "missing_sessions": null,
+    "errors": [],
+    "warnings": [],
+    "dataset_id": null,
+    "series_id": null,
+    "file_hash": null
+  },
+  "provenance": {
+    "schema_version": null,
+    "snapshot_id": null,
+    "created_at_utc": null,
+    "pipeline_spec_version": null,
+    "pipeline_version": null,
+    "databento_client": null,
+    "queries": [],
+    "hashes": [],
+    "acceptance": [],
+    "warnings": []
+  },
+  "holdout": {
+    "label": "H1",
+    "sealed": true,
+    "start": "2026-07-01",
+    "end": "2026-10-30"
+  },
+  "next_eligible_session": "2027-01-04"
+}

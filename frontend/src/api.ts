@@ -5,6 +5,7 @@ import type {
   BrokerConnectResponse,
   BrokerDisconnectResponse,
   BrokerStatus,
+  DatasetStatus,
   JournalUpdate,
   LabIdeasResponse,
   LabRunResponse,
@@ -200,6 +201,7 @@ export const api = {
   health,
   systemStatus: () => request<SystemStatus>('/system/status'),
   marketStatus: () => request<MarketStatus>('/market/status'),
+  datasetStatus: () => request<DatasetStatus>('/dataset/status'),
   config: () => request<any>('/config'),
   saveConfig: (patch: any, force = false) =>
     request<any>('/config', { method: 'PUT', body: JSON.stringify({ patch, force }) }),

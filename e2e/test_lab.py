@@ -27,3 +27,21 @@ def test_lab_card_shows_slices_and_skips_autorun_on_simulated_feed(
     slices = get_json(dashboard.base_url, "/api/lab/slices")
     assert slices["trades"] == 0
     dashboard.assert_clean("laboratorio")
+
+
+def test_lab_card_shows_in_basic_mode_below_basic_content(
+    dashboard: Dashboard,
+) -> None:
+    dashboard.open()
+    page = dashboard.page
+    wait_heading(page, "Tu bot, en simple")
+    dashboard.wait_idle()
+
+    lab = page.get_by_role("heading", name="Laboratorio", exact=True)
+    lab.wait_for(state="visible", timeout=10000)
+    assert page.get_by_text("Tajadas con datos").is_visible()
+    assert page.get_by_text("El agente no corre con datos simulados.").is_visible()
+    assert page.get_by_role("button", name="Probar ahora").is_visible()
+    explain = page.get_by_role("heading", name="¿Qué hace este bot?", exact=True)
+    assert explain.bounding_box()["y"] < lab.bounding_box()["y"]
+    dashboard.assert_clean("laboratorio básico")

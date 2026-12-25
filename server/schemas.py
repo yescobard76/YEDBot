@@ -1264,3 +1264,158 @@ class LabTestResponse(BaseModel):
     idea: LabIdea
     message: str
     already_tested: bool
+
+
+class DatasetFileStatus(BaseModel):
+    key: Literal["provenance", "qa", "validator", "summary"]
+    path: str
+    exists: bool
+    bytes: int | None
+    error: str | None
+
+
+class DatasetPlan(BaseModel):
+    provider: str
+    dataset: str
+    bar_schema: str
+    definition_schema: str
+    symbols: list[str]
+    development_start: str
+    development_end: str
+
+
+class DatasetDateRange(BaseModel):
+    start: str | None
+    end: str | None
+
+
+class DatasetSessionCounts(BaseModel):
+    calendar: int | None
+    evaluated: int | None
+    development: int | None
+    holdout: int | None
+    roll_sessions: int | None
+    early_closes: int | None
+
+
+class DatasetRows(BaseModel):
+    total: int | None
+    by_root: dict[str, int]
+
+
+class DatasetContracts(BaseModel):
+    expected: int | None
+    found: int | None
+
+
+class DatasetFills(BaseModel):
+    count: int | None
+    proportion: str | None
+
+
+class DatasetSummary(BaseModel):
+    source: str | None
+    dataset: str | None
+    bar_schema: str | None
+    symbols: list[str]
+    range: DatasetDateRange
+    sessions: DatasetSessionCounts
+    rows: DatasetRows
+    contracts: DatasetContracts
+    fills: DatasetFills
+    snapshot_id: str | None
+    created_at_utc: str | None
+
+
+class DatasetQaGate(BaseModel):
+    id: str
+    ok: bool | None
+
+
+class DatasetQa(BaseModel):
+    status: str | None
+    passed: bool | None
+    gates: list[DatasetQaGate]
+    passed_gates: int
+    failed_gates: int
+    pending_gates: int
+    sessions: int | None
+    bars_compared: int | None
+    discrepancies: int
+    secondary_source: str | None
+    justification: str | None
+
+
+class DatasetValidator(BaseModel):
+    ok: bool | None
+    aligned: bool | None
+    common_bars: int | None
+    all_common_bars: int | None
+    sessions: int | None
+    all_sessions: int | None
+    invalid_sessions: int | None
+    missing_sessions: int | None
+    errors: list[str]
+    warnings: list[str]
+    dataset_id: str | None
+    series_id: str | None
+    file_hash: str | None
+
+
+class DatasetQuery(BaseModel):
+    name: str
+    dataset: str | None
+    schema_name: str | None
+    stype_in: str | None
+    stype_out: str | None
+    symbols: list[str]
+    start: str | None
+    end: str | None
+    encoding: str | None
+    compression: str | None
+
+
+class DatasetHash(BaseModel):
+    label: str
+    value: str
+
+
+class DatasetAcceptanceGate(BaseModel):
+    id: str
+    ok: bool | None
+    status: str | None
+
+
+class DatasetProvenance(BaseModel):
+    schema_version: str | None
+    snapshot_id: str | None
+    created_at_utc: str | None
+    pipeline_spec_version: str | None
+    pipeline_version: str | None
+    databento_client: str | None
+    queries: list[DatasetQuery]
+    hashes: list[DatasetHash]
+    acceptance: list[DatasetAcceptanceGate]
+    warnings: list[str]
+
+
+class DatasetHoldout(BaseModel):
+    label: str
+    sealed: bool
+    start: str
+    end: str
+
+
+class DatasetStatus(BaseModel):
+    status: Literal["empty", "ready", "review"]
+    status_text: str
+    read_only: bool
+    exists: dict[str, bool]
+    files: list[DatasetFileStatus]
+    plan: DatasetPlan
+    summary: DatasetSummary
+    qa: DatasetQa
+    validator: DatasetValidator
+    provenance: DatasetProvenance
+    holdout: DatasetHoldout
+    next_eligible_session: str

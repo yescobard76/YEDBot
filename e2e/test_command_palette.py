@@ -85,7 +85,7 @@ def test_command_palette_basic_mode_and_actions(dashboard: Dashboard) -> None:
     assert "Inicio" in labels and "Operaciones" in labels and "Historial" in labels
     assert "Pasar a Avanzado" in labels
     assert "Abrir Ayuda" in labels
-    for hidden in ("Gráfico", "Calendario", "Reporte", "Estadísticas", "Configuración", "Consola"):
+    for hidden in ("Gráfico", "Calendario", "Reporte", "Datos", "Estadísticas", "Configuración", "Consola"):
         assert hidden not in labels
 
     page.get_by_role("option", name="Pasar a Avanzado", exact=True).click()
