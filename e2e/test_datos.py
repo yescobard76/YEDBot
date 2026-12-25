@@ -307,7 +307,7 @@ def test_datos_page_is_accessible_and_fits_mobile(dashboard: Dashboard) -> None:
     axe = Axe()
     ready = _fixture("status_ready.json")
 
-    for theme in ("dark", "light"):
+    for theme in ("papel", "noche"):
         for width, height, mobile in ((1280, 800, False), (390, 844, True)):
             _load_prefs(dashboard, theme=theme, lang="es", width=width, height=height)
             _open_datos(page, mobile=mobile)
@@ -332,7 +332,7 @@ def test_datos_page_is_accessible_and_fits_mobile(dashboard: Dashboard) -> None:
 
     page.route("**/api/dataset/status", handler)
     try:
-        for theme in ("dark", "light"):
+        for theme in ("papel", "noche"):
             for width, height, mobile in ((1280, 800, False), (390, 844, True)):
                 _load_prefs(dashboard, theme=theme, lang="es", width=width, height=height)
                 _open_datos(page, mobile=mobile)

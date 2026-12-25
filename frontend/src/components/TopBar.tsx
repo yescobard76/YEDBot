@@ -3,7 +3,7 @@ import { api } from '../api';
 import { AlertsToggle } from '../alerts';
 import { Icon } from '../icons';
 import { useApp } from '../store';
-import { ThemeSwitch } from '../theme';
+import { ThemeCycle } from '../theme';
 import { LanguageSwitch, useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
 import { clockET, dateET, moneySigned, pct, num } from '../utils';
@@ -127,7 +127,7 @@ export default function TopBar({
             <Icon name="refresh" size={14} />
           </button>
           <AlertsToggle />
-          <ThemeSwitch />
+          <ThemeCycle />
           <LanguageSwitch />
           <button
             type="button"

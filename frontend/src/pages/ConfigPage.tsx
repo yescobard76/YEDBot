@@ -8,7 +8,7 @@ import SystemHealthCard from '../components/SystemHealthCard';
 import { Icon } from '../icons';
 import { takePendingSection } from '../navigation';
 import { useApp } from '../store';
-import { ThemeSwitch } from '../theme';
+import { ThemePicker } from '../theme';
 import { LanguageSwitch, useI18n } from '../i18n';
 import { translateServerMessage } from '../serverMessages';
 import { renderUiMessage, uiKey, uiServer, type UiMessage } from '../uiMessage';
@@ -863,14 +863,14 @@ const ConfigPageContent = React.memo(function ConfigPageContent({
                 <div
                   className="hstack"
                   data-config-field
-                  data-config-text={`${t('Tema del panel')} ${t('Se guarda en este navegador. Auto sigue el tema claro u oscuro del sistema.')}`}
+                  data-config-text={`${t('Tema del panel')} ${t('Elige un tema para el panel. Se guarda en este navegador.')}`}
                   style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}
                 >
                   <div>
                     <div className="switch-label" style={{ fontWeight: 600 }}>{t('Tema del panel')}</div>
-                    <div className="hint">{t('Se guarda en este navegador. Auto sigue el tema claro u oscuro del sistema.')}</div>
+                    <div className="hint">{t('Elige un tema para el panel. Se guarda en este navegador.')}</div>
                   </div>
-                  <ThemeSwitch showLabels />
+                  <ThemePicker className="config-theme-picker" />
                 </div>
                 <div
                   className="hstack"

@@ -148,15 +148,14 @@ describe('TopBar', () => {
       </ThemeProvider>,
     );
 
-    const light = screen.getByRole('button', { name: 'Tema claro' });
-    fireEvent.click(light);
-    expect(light).toHaveAttribute('aria-pressed', 'true');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    const first = screen.getByRole('button', { name: 'Tema del panel: Papel. Cambiar a Menta' });
+    fireEvent.click(first);
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('menta');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('menta');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tema oscuro' }));
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Tema del panel: Menta. Cambiar a Cielo' }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('cielo');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('cielo');
   });
 
   it('warns about simulated, stale and live data', () => {

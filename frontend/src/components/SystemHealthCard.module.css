@@ -1,5 +1,5 @@
 .card.card {
-  border-color: rgba(63, 140, 255, 0.2);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .explain {
@@ -44,12 +44,12 @@
 
 .dotOk {
   background: var(--green);
-  box-shadow: 0 0 8px rgba(24, 195, 126, 0.65);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--positive) 65%, transparent);
 }
 
 .dotWarn {
   background: var(--amber);
-  box-shadow: 0 0 8px rgba(243, 168, 59, 0.55);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--warning) 55%, transparent);
 }
 
 .body {

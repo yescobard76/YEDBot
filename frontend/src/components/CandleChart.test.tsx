@@ -193,7 +193,7 @@ describe('CandleChart', () => {
       { time: BASE, open: 100, high: 116, low: 99, close: 115 },
     ]);
     expect(volume.setData).toHaveBeenCalledWith([
-      { time: BASE, value: 255, color: 'rgba(24,195,126,0.32)' },
+      { time: BASE, value: 255, color: 'rgba(11,107,69,0.32)' },
     ]);
     expect(vwapLine.setData).toHaveBeenCalled();
     expect(vwapLine.setData.mock.calls[0][0]).toHaveLength(1);
@@ -207,21 +207,21 @@ describe('CandleChart', () => {
     expect(drawn[0]).toMatchObject({
       time: BASE,
       position: 'belowBar',
-      color: '#18c37e',
+      color: '#0b6b45',
       shape: 'arrowUp',
       text: 'Ruptura',
     });
     expect(drawn[1]).toMatchObject({
       time: BASE + 60,
       position: 'aboveBar',
-      color: '#a78bfa',
+      color: '#0f5f5c',
       shape: 'circle',
       text: 'SMT',
     });
     expect(drawn[2]).toMatchObject({
       time: BASE + 120,
       position: 'belowBar',
-      color: '#18c37e',
+      color: '#0b6b45',
       shape: 'square',
       text: 'Salida',
     });
@@ -331,8 +331,8 @@ describe('CandleChart', () => {
     expect(candle.setMarkers.mock.calls[1][0]).toEqual([]);
   });
 
-  it('uses the light palette when the light theme is active', () => {
-    window.localStorage.setItem('yed.ui.theme', 'light');
+  it('uses the Papel palette when the default light theme is active', () => {
+    window.localStorage.setItem('yed.ui.theme', 'papel');
     render(
       <ThemeProvider>
         <CandleChart
@@ -346,15 +346,15 @@ describe('CandleChart', () => {
     );
 
     expect(vi.mocked(createChart).mock.calls[0][1]).toMatchObject({
-      layout: { textColor: '#4a5a70' },
-      grid: { vertLines: { color: 'rgba(15,23,42,0.06)' } },
-      rightPriceScale: { borderColor: '#d5dde8' },
+      layout: { textColor: '#4a4238' },
+      grid: { vertLines: { color: 'rgba(27,24,21,0.08)' } },
+      rightPriceScale: { borderColor: '#d9cfbb' },
     });
     expect(mocks.chart.addCandlestickSeries).toHaveBeenCalledWith(
-      expect.objectContaining({ upColor: '#0e9f6e', downColor: '#dc3d52' }),
+      expect.objectContaining({ upColor: '#0b6b45', downColor: '#b3261e' }),
     );
     expect(volume.setData).toHaveBeenCalledWith([
-      { time: BASE, value: 255, color: 'rgba(14,159,110,0.28)' },
+      { time: BASE, value: 255, color: 'rgba(11,107,69,0.32)' },
     ]);
   });
 

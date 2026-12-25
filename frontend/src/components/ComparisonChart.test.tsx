@@ -97,8 +97,8 @@ describe('ComparisonChart', () => {
     expect(mocks.timeScale.fitContent).not.toHaveBeenCalled();
   });
 
-  it('uses the light palette when the light theme is active', () => {
-    window.localStorage.setItem('yed.ui.theme', 'light');
+  it('uses the Papel palette when the default light theme is active', () => {
+    window.localStorage.setItem('yed.ui.theme', 'papel');
     render(
       <ThemeProvider>
         <ComparisonChart nq={[{ t: 1, c: 100 }]} es={[{ t: 1, c: 200 }]} />
@@ -106,11 +106,11 @@ describe('ComparisonChart', () => {
     );
 
     expect(vi.mocked(createChart).mock.calls[0][1]).toMatchObject({
-      layout: { textColor: '#4a5a70' },
-      grid: { vertLines: { color: 'rgba(15,23,42,0.06)' } },
+      layout: { textColor: '#4a4238' },
+      grid: { vertLines: { color: 'rgba(27,24,21,0.08)' } },
     });
-    expect(mocks.chart.addLineSeries).toHaveBeenCalledWith(expect.objectContaining({ color: '#2563eb' }));
-    expect(mocks.chart.addLineSeries).toHaveBeenCalledWith(expect.objectContaining({ color: '#9a5b00' }));
+    expect(mocks.chart.addLineSeries).toHaveBeenCalledWith(expect.objectContaining({ color: '#b03409' }));
+    expect(mocks.chart.addLineSeries).toHaveBeenCalledWith(expect.objectContaining({ color: '#8a5300' }));
   });
 
   it('updates the chart on resize and cleans up on unmount', () => {

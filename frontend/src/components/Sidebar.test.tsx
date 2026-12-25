@@ -52,7 +52,7 @@ describe('Sidebar', () => {
     window.localStorage.setItem('yed.ui.mode', 'avanzado');
     const onNavigate = renderSidebar('inicio');
 
-    expect(screen.getAllByRole('button')).toHaveLength(15);
+    expect(screen.getAllByRole('button')).toHaveLength(16);
     expect(screen.getByRole('button', { name: 'Gráfico' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Repetición' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Diario' })).toBeInTheDocument();
@@ -154,14 +154,26 @@ describe('Sidebar', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('offers the theme switch inside the open drawer', () => {
+  it('offers the theme picker inside the open drawer', () => {
     render(
       <UIModeProvider>
         <Sidebar page="inicio" onNavigate={vi.fn()} drawerOpen onCloseDrawer={vi.fn()} />
       </UIModeProvider>,
     );
 
-    expect(screen.getByRole('group', { name: 'Tema de la interfaz' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Tema claro/ })).toBeInTheDocument();
+    const group = screen.getByRole('radiogroup', { name: 'Tema del panel' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Papel' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Noche' })).toBeInTheDocument();
+  });
+
+  it('offers the theme menu trigger in the desktop sidebar', () => {
+    render(
+      <UIModeProvider>
+        <Sidebar page="inicio" onNavigate={vi.fn()} />
+      </UIModeProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Tema del panel: Papel' })).toBeInTheDocument();
   });
 });

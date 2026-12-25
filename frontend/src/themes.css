@@ -1,0 +1,653 @@
+/* YEDBot panel themes.
+   Core tokens per theme live in :root[data-theme="..."].
+   Legacy tokens are derived once in :root so every component follows the theme. */
+
+:root {
+  color-scheme: light;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease: var(--ease-out);
+  --dur: 0.18s;
+  --mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --sans: "Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  --grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+
+  --inset-1: rgba(255, 255, 255, 0.55);
+  --inset-2: rgba(255, 255, 255, 0.65);
+  --inset-3: rgba(255, 255, 255, 0.75);
+  --inset-4: rgba(255, 255, 255, 0.8);
+  --inset-5: rgba(255, 255, 255, 0.8);
+  --inset-6: rgba(255, 255, 255, 0.25);
+  --inset-7: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------------------------------------------------------------- themes */
+
+:root,
+:root[data-theme="papel"] {
+  color-scheme: light;
+  --bg: #f6f1e6;
+  --bg-image: none;
+  --grain: none;
+  --surface: #fffdf8;
+  --surface-2: #efe8d8;
+  --surface-3: #e7dfcc;
+  --ink: #1b1815;
+  --ink-2: #4a4238;
+  --ink-3: #6b6152;
+  --accent: #b03409;
+  --accent-2: #0f5f5c;
+  --accent-ink: #fffaf2;
+  --positive: #0b6b45;
+  --negative: #b3261e;
+  --warning: #8a5300;
+  --info: #1d4ed8;
+  --border: #d9cfbb;
+  --border-soft: #e7dfcf;
+  --focus: #0f5f5c;
+  --shadow-ink: #1b1815;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="menta"] {
+  color-scheme: light;
+  --bg: #eefaf3;
+  --bg-image: none;
+  --grain: none;
+  --surface: #ffffff;
+  --surface-2: #e0f4e9;
+  --surface-3: #d2eedf;
+  --ink: #0d241c;
+  --ink-2: #2f4a40;
+  --ink-3: #4d6a5e;
+  --accent: #0c6e50;
+  --accent-2: #b53a0b;
+  --accent-ink: #ffffff;
+  --positive: #0b6b45;
+  --negative: #b42318;
+  --warning: #8a5300;
+  --info: #0f52d9;
+  --border: #c3e3d3;
+  --border-soft: #d9efe3;
+  --focus: #0f7a5a;
+  --shadow-ink: #0d241c;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="cielo"] {
+  color-scheme: light;
+  --bg: #eef6ff;
+  --bg-image: none;
+  --grain: none;
+  --surface: #ffffff;
+  --surface-2: #e0eefc;
+  --surface-3: #d2e5fa;
+  --ink: #0c1e33;
+  --ink-2: #2c425c;
+  --ink-3: #4c637d;
+  --accent: #0f52d9;
+  --accent-2: #b53a0b;
+  --accent-ink: #ffffff;
+  --positive: #0b6b45;
+  --negative: #b42318;
+  --warning: #8a5300;
+  --info: #0f52d9;
+  --border: #c4dbf2;
+  --border-soft: #dbe9f8;
+  --focus: #155eef;
+  --shadow-ink: #0c1e33;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="durazno"] {
+  color-scheme: light;
+  --bg: #fff3ea;
+  --bg-image: none;
+  --grain: none;
+  --surface: #fffdfb;
+  --surface-2: #fbe4d5;
+  --surface-3: #f7d8c4;
+  --ink: #2a1a12;
+  --ink-2: #553a2c;
+  --ink-3: #745545;
+  --accent: #a63308;
+  --accent-2: #0f6b66;
+  --accent-ink: #fffaf5;
+  --positive: #0b6b45;
+  --negative: #b42318;
+  --warning: #8a5300;
+  --info: #1d4ed8;
+  --border: #f0cdb8;
+  --border-soft: #f7e0d1;
+  --focus: #0f6b66;
+  --shadow-ink: #2a1a12;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="atardecer"] {
+  color-scheme: light;
+  --bg: #ffe9d6;
+  --bg-image: radial-gradient(900px 520px at 88% -8%, rgba(255, 138, 101, 0.32), transparent 62%),
+    linear-gradient(155deg, #ffd9c2 0%, #ffe4c6 45%, #fff3d9 100%);
+  --grain: var(--grain-light);
+  --surface: #fffaf4;
+  --surface-2: #fde7d4;
+  --surface-3: #fbdcc4;
+  --ink: #2b160c;
+  --ink-2: #5a3320;
+  --ink-3: #7a4a33;
+  --accent: #a63308;
+  --accent-2: #0f5f5c;
+  --accent-ink: #fffaf4;
+  --positive: #0b6b45;
+  --negative: #b3261e;
+  --warning: #8a5300;
+  --info: #1d4ed8;
+  --border: #e8b99c;
+  --border-soft: #f2d3bd;
+  --focus: #0f5f5c;
+  --shadow-ink: #2b160c;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="mar"] {
+  color-scheme: light;
+  --bg: #e6f7fb;
+  --bg-image: radial-gradient(900px 520px at 86% -10%, rgba(45, 212, 191, 0.3), transparent 60%),
+    linear-gradient(160deg, #d6f5f0 0%, #d3eef7 45%, #d6e8ff 100%);
+  --grain: var(--grain-light);
+  --surface: #f7fdff;
+  --surface-2: #e3f4fa;
+  --surface-3: #d4ecf6;
+  --ink: #07222e;
+  --ink-2: #1f4454;
+  --ink-3: #3c6273;
+  --accent: #0b6e8a;
+  --accent-2: #b53a0b;
+  --accent-ink: #ffffff;
+  --positive: #0b6b45;
+  --negative: #b42318;
+  --warning: #8a5300;
+  --info: #0f52d9;
+  --border: #a9d8e6;
+  --border-soft: #c9e7f0;
+  --focus: #0b6e8a;
+  --shadow-ink: #07222e;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="selva"] {
+  color-scheme: light;
+  --bg: #eef8e4;
+  --bg-image: radial-gradient(900px 520px at 88% -10%, rgba(163, 230, 53, 0.3), transparent 60%),
+    linear-gradient(160deg, #d9f2d0 0%, #e6f6cf 48%, #f4fad9 100%);
+  --grain: var(--grain-light);
+  --surface: #fbfef6;
+  --surface-2: #e6f4dc;
+  --surface-3: #d9eecb;
+  --ink: #10240f;
+  --ink-2: #2f4a2a;
+  --ink-3: #4d6a45;
+  --accent: #2f6b1f;
+  --accent-2: #a34a08;
+  --accent-ink: #ffffff;
+  --positive: #0b6b45;
+  --negative: #b42318;
+  --warning: #8a5300;
+  --info: #1d4ed8;
+  --border: #b9d9a8;
+  --border-soft: #d3e8c5;
+  --focus: #2f6b1f;
+  --shadow-ink: #10240f;
+  --text-on-green: #ffffff;
+}
+
+:root[data-theme="noche"] {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --bg-image: radial-gradient(900px 520px at 88% -8%, rgba(79, 209, 197, 0.12), transparent 60%),
+    linear-gradient(165deg, #0b1220 0%, #0e1728 55%, #111c2e 100%);
+  --grain: var(--grain-dark);
+  --surface: #121c2e;
+  --surface-2: #18243a;
+  --surface-3: #1e2c45;
+  --ink: #f2f5fa;
+  --ink-2: #c2cddd;
+  --ink-3: #94a3b8;
+  --accent: #f5b942;
+  --accent-2: #4fd1c5;
+  --accent-ink: #1a1204;
+  --positive: #34d399;
+  --negative: #fb7185;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+  --border: #26344d;
+  --border-soft: #1c2940;
+  --focus: #f5b942;
+  --shadow-ink: #000000;
+  --text-on-green: #052e1c;
+  --inset-1: rgba(255, 255, 255, 0.03);
+  --inset-2: rgba(255, 255, 255, 0.04);
+  --inset-3: rgba(255, 255, 255, 0.05);
+  --inset-4: rgba(255, 255, 255, 0.06);
+  --inset-5: rgba(255, 255, 255, 0.07);
+  --inset-6: rgba(255, 255, 255, 0.14);
+  --inset-7: rgba(255, 255, 255, 0.16);
+}
+
+/* ------------------------------------------------- derived legacy tokens */
+
+:root {
+  --bg-2: color-mix(in srgb, var(--bg) 94%, var(--ink) 6%);
+  --panel: var(--surface);
+  --panel-2: var(--surface-2);
+  --panel-3: var(--surface-3);
+  --line: var(--border);
+  --line-soft: var(--border-soft);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --green: var(--positive);
+  --green-dim: color-mix(in srgb, var(--positive) 14%, transparent);
+  --red: var(--negative);
+  --red-dim: color-mix(in srgb, var(--negative) 14%, transparent);
+  --blue: var(--accent);
+  --blue-dim: color-mix(in srgb, var(--accent) 13%, transparent);
+  --amber: var(--warning);
+  --amber-dim: color-mix(in srgb, var(--warning) 14%, transparent);
+  --purple: var(--accent-2);
+  --purple-dim: color-mix(in srgb, var(--accent-2) 14%, transparent);
+  --shadow: 0 18px 44px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
+  --shadow-soft: 0 1px 0 var(--inset-2) inset, 0 8px 22px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+  --body-glow: var(--bg-image);
+  --sidebar-bg: linear-gradient(180deg, color-mix(in srgb, var(--surface) 86%, transparent), color-mix(in srgb, var(--surface) 74%, transparent));
+  --topbar-bg: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), color-mix(in srgb, var(--surface) 84%, transparent));
+  --topbar-glow: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent-2) 45%, transparent), transparent);
+  --topbar-shadow: 0 1px 0 var(--inset-3) inset, 0 10px 30px color-mix(in srgb, var(--shadow-ink) 10%, transparent);
+  --card-bg: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96%, var(--bg) 4%));
+  --card-border-hover: color-mix(in srgb, var(--accent) 35%, var(--border));
+  --card-shadow-hover: 0 1px 0 var(--inset-3) inset, 0 14px 32px color-mix(in srgb, var(--shadow-ink) 14%, transparent);
+  --basic-metrics-bg: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 96%, var(--bg) 4%));
+  --btn-bg: var(--surface);
+  --btn-bg-hover: var(--surface-2);
+  --btn-border-hover: color-mix(in srgb, var(--accent) 30%, var(--border));
+  --btn-shadow: 0 1px 0 var(--inset-3) inset, 0 1px 2px color-mix(in srgb, var(--shadow-ink) 8%, transparent);
+  --btn-primary-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent), 0 1px 0 rgba(255, 255, 255, 0.18) inset;
+  --btn-primary-shadow-hover: 0 8px 22px color-mix(in srgb, var(--accent) 40%, transparent), 0 1px 0 rgba(255, 255, 255, 0.2) inset;
+  --primary-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
+  --primary-bg-hover: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 86%, black));
+  --primary-border: color-mix(in srgb, var(--accent) 78%, white);
+  --seg-active-bg: var(--surface);
+  --seg-active-text: var(--accent);
+  --seg-shadow: color-mix(in srgb, var(--shadow-ink) 14%, transparent);
+  --mode-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), color-mix(in srgb, var(--accent) 10%, var(--surface)));
+  --mode-active-text: var(--accent);
+  --input-bg: var(--surface);
+  --focus-border: var(--focus);
+  --focus-ring-soft: color-mix(in srgb, var(--focus) 14%, transparent);
+  --modal-bg: var(--surface);
+  --modal-border: var(--border);
+  --popover-bg: var(--surface);
+  --popover-border: var(--border);
+  --toast-bg: var(--surface);
+  --kbd-bg: var(--surface-2);
+  --kbd-border: var(--border);
+  --kbd-text: var(--accent);
+  --table-head-bg: color-mix(in srgb, var(--surface-2) 92%, transparent);
+  --table-row-hover-blue: color-mix(in srgb, var(--accent) 6%, transparent);
+  --row-hover: color-mix(in srgb, var(--ink) 4%, transparent);
+  --loading-copy-bg: color-mix(in srgb, var(--surface) 94%, transparent);
+  --backdrop: color-mix(in srgb, var(--shadow-ink) 55%, transparent);
+  --selection-bg: color-mix(in srgb, var(--accent) 26%, transparent);
+  --focus-outline: color-mix(in srgb, var(--focus) 80%, transparent);
+  --focus-ring: color-mix(in srgb, var(--focus) 26%, transparent);
+  --scrollbar: color-mix(in srgb, var(--ink) 22%, var(--surface));
+  --scrollbar-hover: color-mix(in srgb, var(--ink) 36%, var(--surface));
+  --brand-bg: linear-gradient(150deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), color-mix(in srgb, var(--accent-2) 16%, var(--surface)));
+  --brand-border: color-mix(in srgb, var(--accent) 45%, var(--border));
+  --brand-color: var(--accent);
+  --brand-shadow: inset 0 0 22px color-mix(in srgb, var(--accent) 16%, transparent), 0 6px 18px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
+  --phase-icon-bg: var(--surface-2);
+  --phase-pending: var(--ink-3);
+  --switch-track: var(--border);
+  --switch-border: color-mix(in srgb, var(--ink) 22%, var(--border));
+  --switch-knob: var(--surface);
+  --select-arrow: var(--ink-3);
+  --skip-link-bg: var(--accent);
+  --spinner-track: var(--border);
+  --basic-hero-dot: var(--border);
+  --hero-border: color-mix(in srgb, var(--positive) 35%, var(--border));
+  --hero-bg: radial-gradient(420px 160px at 0% 0%, color-mix(in srgb, var(--positive) 14%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--positive) 8%, var(--surface)), var(--surface));
+  --hero-warn-border: color-mix(in srgb, var(--warning) 35%, var(--border));
+  --hero-warn-bg: radial-gradient(420px 160px at 0% 0%, color-mix(in srgb, var(--warning) 14%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--warning) 8%, var(--surface)), var(--surface));
+  --hero-muted-border: color-mix(in srgb, var(--accent) 30%, var(--border));
+  --hero-muted-bg: radial-gradient(420px 160px at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface));
+  --hero-shadow: 0 18px 40px color-mix(in srgb, var(--shadow-ink) 12%, transparent), 0 1px 0 var(--inset-3) inset;
+  --skeleton-1: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  --skeleton-2: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  --skeleton-flat: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  --chart-handle: color-mix(in srgb, var(--ink-3) 35%, transparent);
+  --chart-handle-hover: color-mix(in srgb, var(--ink-3) 75%, transparent);
+  --chart-time-stamp-bg: color-mix(in srgb, var(--surface) 90%, transparent);
+  --chart-time-stamp-border: color-mix(in srgb, var(--accent) 30%, transparent);
+  --chart-time-stamp-text: var(--accent);
+  --chart-grid-line: var(--chart-grid);
+  --vwap: var(--chart-vwap);
+  --validation-warn-bg: color-mix(in srgb, var(--warning) 7%, transparent);
+  --validation-adopt-bg: color-mix(in srgb, var(--positive) 7%, transparent);
+  --update-strip-bg: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--positive) 9%, transparent) 55%, color-mix(in srgb, var(--surface) 92%, transparent));
+  --update-strip-border: color-mix(in srgb, var(--accent) 32%, transparent);
+  --update-strip-applied-bg: linear-gradient(90deg, color-mix(in srgb, var(--positive) 14%, transparent), color-mix(in srgb, var(--surface) 92%, transparent));
+  --update-strip-applied-border: color-mix(in srgb, var(--positive) 34%, transparent);
+  --update-chip-bg: color-mix(in srgb, var(--accent) 12%, transparent);
+  --update-chip-border: color-mix(in srgb, var(--accent) 42%, transparent);
+  --update-chip-hover-bg: color-mix(in srgb, var(--accent) 20%, transparent);
+  --update-chip-hover-border: color-mix(in srgb, var(--accent) 62%, transparent);
+  --update-chip-static-bg: color-mix(in srgb, var(--positive) 12%, transparent);
+  --update-chip-static-border: color-mix(in srgb, var(--positive) 40%, transparent);
+  --update-popover-code-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+  --update-note-warn-bg: color-mix(in srgb, var(--warning) 9%, transparent);
+  --update-note-warn-border: color-mix(in srgb, var(--warning) 32%, transparent);
+  --update-note-danger-bg: color-mix(in srgb, var(--negative) 9%, transparent);
+  --update-note-danger-border: color-mix(in srgb, var(--negative) 34%, transparent);
+  --update-dot: var(--accent);
+  --overlay-1: color-mix(in srgb, var(--ink) 3%, transparent);
+  --overlay-2: color-mix(in srgb, var(--ink) 4%, transparent);
+  --overlay-3: color-mix(in srgb, var(--ink) 5%, transparent);
+  --overlay-4: color-mix(in srgb, var(--ink) 6%, transparent);
+  --overlay-5: color-mix(in srgb, var(--ink) 8%, transparent);
+  --overlay-6: color-mix(in srgb, var(--ink) 10%, transparent);
+  --text-on-accent: var(--accent-ink);
+  --text-on-tint: var(--ink);
+  --green-text: var(--positive);
+  --green-text-soft: var(--positive);
+  --red-text: var(--negative);
+  --red-text-soft: var(--negative);
+  --amber-text: var(--warning);
+  --amber-text-soft: var(--warning);
+  --blue-text: var(--accent);
+  --purple-text: var(--accent-2);
+  --accent-text: var(--accent);
+  --accent-text-strong: var(--accent);
+  --accent-text-soft: var(--accent);
+  --nav-active-text: var(--accent);
+  --nav-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 7%, transparent));
+  --nav-active-border: color-mix(in srgb, var(--accent) 34%, transparent);
+  --nav-active-shadow: color-mix(in srgb, var(--accent) 18%, transparent);
+  --tab-active-text: var(--accent);
+  --banner-warn-text: var(--warning);
+  --banner-danger-text: var(--negative);
+  --banner-info-text: var(--accent);
+  --banner-success-text: var(--positive);
+  --event-info: var(--accent);
+  --event-success: var(--positive);
+  --event-warning: var(--warning);
+  --event-error: var(--negative);
+  --alerts-on-text: var(--positive);
+  --update-chip-text: var(--accent);
+  --update-chip-hover-text: var(--accent);
+  --update-chip-static-text: var(--positive);
+  --update-note-warn-text: var(--warning);
+  --update-note-danger-text: var(--negative);
+  --empty-icon-text: var(--accent);
+  --basic-kicker: var(--accent);
+  --bar-pos: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%), var(--positive);
+  --bar-neg: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%), var(--negative);
+  --chart-equity: var(--accent-2);
+  --chart-up: var(--positive);
+  --chart-down: var(--negative);
+  --chart-grid: color-mix(in srgb, var(--ink) 8%, transparent);
+  --chart-text: var(--ink-2);
+  --chart-vwap: var(--warning);
+  --chart-mid: var(--ink-3);
+  --chart-entry: var(--accent);
+  --chart-stop: var(--negative);
+  --chart-target: var(--positive);
+  --chart-smt: var(--accent-2);
+  --chart-retest: var(--accent);
+  --chart-false: var(--warning);
+  --chart-or: var(--accent);
+  --chart-compare-nq: var(--accent);
+  --chart-compare-es: var(--warning);
+}
+
+/* --------------------------------------------------------------- surfaces */
+
+body {
+  background-color: var(--bg);
+  background-image: var(--grain), var(--bg-image);
+  background-size: 160px 160px, cover;
+  background-repeat: repeat, no-repeat;
+  background-attachment: fixed, fixed;
+}
+
+/* ------------------------------------------------------------ theme picker */
+
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.theme-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.theme-option:hover {
+  background: var(--overlay-4);
+  color: var(--text);
+}
+
+.theme-option.active {
+  background: var(--seg-active-bg);
+  border-color: var(--nav-active-border);
+  color: var(--text);
+  box-shadow: 0 1px 0 var(--inset-4) inset, 0 2px 8px var(--seg-shadow);
+}
+
+.theme-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.theme-option input:focus-visible + .theme-swatch {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.theme-swatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  overflow: hidden;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 18%, transparent);
+}
+
+.theme-swatch-ink {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+
+.theme-swatch-accent {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.theme-swatch-accent2 {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.theme-option-name {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+  line-height: 1.1;
+}
+
+.theme-menu {
+  position: relative;
+  width: 100%;
+}
+
+.theme-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.theme-trigger:hover {
+  background: var(--surface-3);
+  border-color: var(--btn-border-hover);
+  color: var(--text);
+}
+
+.theme-trigger[aria-expanded="true"] {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.theme-trigger .theme-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.theme-trigger-chevron {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.theme-popover {
+  position: absolute;
+  left: calc(100% + 12px);
+  bottom: 0;
+  z-index: 90;
+  width: 236px;
+  padding: 8px;
+  border: 1px solid var(--popover-border);
+  border-radius: 14px;
+  background: var(--popover-bg);
+  box-shadow: var(--shadow);
+}
+
+.theme-popover-title {
+  margin: 2px 4px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.theme-cycle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.theme-cycle:hover:not(:disabled) {
+  background: var(--surface-3);
+  border-color: var(--btn-border-hover);
+}
+
+.theme-cycle .theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+
+.theme-cycle .theme-swatch-ink,
+.theme-cycle .theme-swatch-accent,
+.theme-cycle .theme-swatch-accent2 {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- print */
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-image: none;
+    --grain: none;
+    --surface: #ffffff;
+    --surface-2: #f4f4f4;
+    --surface-3: #eaeaea;
+    --ink: #111111;
+    --ink-2: #333333;
+    --ink-3: #444444;
+    --accent: #111111;
+    --accent-2: #333333;
+    --accent-ink: #ffffff;
+    --positive: #0a6b43;
+    --negative: #a11d32;
+    --warning: #7a4f00;
+    --info: #1b4f9c;
+    --border: #bbbbbb;
+    --border-soft: #dddddd;
+    --focus: #111111;
+    --shadow-ink: #000000;
+    --shadow: none;
+    --shadow-soft: none;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+}

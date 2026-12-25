@@ -18,8 +18,8 @@ function normalize(points: Array<{ t: number; c: number }>) {
 
 function ComparisonChart({ nq, es, height = 150, label }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const { resolved } = useTheme();
-  const palette = chartPalette(resolved);
+  const { theme } = useTheme();
+  const palette = chartPalette(theme);
 
   useEffect(() => {
     const container = ref.current;
@@ -78,7 +78,7 @@ function ComparisonChart({ nq, es, height = 150, label }: Props) {
       chart.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nq, es, height, resolved]);
+  }, [nq, es, height, theme]);
 
   return <div ref={ref} role="img" aria-label={label} style={{ width: '100%' }} />;
 }

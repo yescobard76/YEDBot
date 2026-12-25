@@ -475,19 +475,19 @@
 
 .gate_pass {
   color: var(--green-text);
-  border-color: rgba(24, 195, 126, 0.3);
+  border-color: color-mix(in srgb, var(--positive) 30%, transparent);
   background: var(--green-dim);
 }
 
 .gate_fail {
   color: var(--red-text);
-  border-color: rgba(246, 70, 93, 0.32);
+  border-color: color-mix(in srgb, var(--negative) 32%, transparent);
   background: var(--red-dim);
 }
 
 .gate_pending {
   color: var(--amber-text);
-  border-color: rgba(243, 168, 59, 0.3);
+  border-color: color-mix(in srgb, var(--warning) 30%, transparent);
   background: var(--amber-dim);
 }
 
@@ -502,7 +502,7 @@
 .errorList {
   margin: 10px 0 0;
   padding: 8px 10px 8px 24px;
-  border: 1px solid rgba(246, 70, 93, 0.3);
+  border: 1px solid color-mix(in srgb, var(--negative) 30%, transparent);
   border-radius: 8px;
   background: var(--red-dim);
   color: var(--red-text);
@@ -589,13 +589,13 @@
 
 .fileIcon_ready {
   color: var(--green-text);
-  border-color: rgba(24, 195, 126, 0.3);
+  border-color: color-mix(in srgb, var(--positive) 30%, transparent);
   background: var(--green-dim);
 }
 
 .fileIcon_error {
   color: var(--red-text);
-  border-color: rgba(246, 70, 93, 0.32);
+  border-color: color-mix(in srgb, var(--negative) 32%, transparent);
   background: var(--red-dim);
 }
 
@@ -674,7 +674,7 @@
   place-items: center;
   flex: none;
   border-radius: 12px;
-  border: 1px solid rgba(243, 168, 59, 0.35);
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
   background: var(--amber-dim);
   color: var(--amber-text);
 }

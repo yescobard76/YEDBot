@@ -95,10 +95,10 @@ def test_command_palette_basic_mode_and_actions(dashboard: Dashboard) -> None:
 
     _open_palette(page)
     combo = page.get_by_role("combobox", name="Buscar comandos")
-    combo.fill("tema claro")
-    page.get_by_role("option", name="Tema claro", exact=True).click()
+    combo.fill("tema noche")
+    page.get_by_role("option", name="Tema Noche", exact=True).click()
     page.wait_for_function(
-        "() => document.documentElement.getAttribute('data-theme') === 'light'",
+        "() => document.documentElement.getAttribute('data-theme') === 'noche'",
         timeout=5000,
     )
 
