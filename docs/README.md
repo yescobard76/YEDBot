@@ -72,6 +72,9 @@
 - [INVESTIGACION_RENTABILIDAD_2026-12-24.md](INVESTIGACION_RENTABILIDAD_2026-12-24.md) — investigación de rentabilidad: mapa de evidencia, candidatos y pre-registros borrador.
 - [PRE_REGISTRO_H_RETR33_2026-12-24.md](PRE_REGISTRO_H_RETR33_2026-12-24.md) — pre-registro H-RETR33-2026-12-24 (v1.1): `or_retracement_pct = 0,33` frente a la config viva, muestra externa nueva y holdout nuevo sellado (H1 sigue sellado).
 - [pre_registro_h_retr33_20261224.lock.json](pre_registro_h_retr33_20261224.lock.json) — lock de ejecución de H-RETR33-2026-12-24 (v1.1): SHA-256 del pre-registro y de la config base `bb8d…`; pre-registrado, no ejecutado.
+- [PRE_REGISTRO_H_TREND_2026-12-25.md](PRE_REGISTRO_H_TREND_2026-12-25.md) — pre-registro H-TREND-2026-12-25 (v1.0): filtro de tendencia en la entrada frente a la config viva, desarrollo W1–W6 y holdout H1 sellado.
+- [pre_registro_h_trend_20261225.lock.json](pre_registro_h_trend_20261225.lock.json) — lock de ejecución de H-TREND-2026-12-25 (v1.0): SHA-256 del pre-registro y de la config base `bb8d…`.
+- [INVESTIGACION_TENDENCIA_2026-12-25.md](INVESTIGACION_TENDENCIA_2026-12-25.md) — investigación del filtro de tendencia en desarrollo W1–W6: 13 variantes, ninguna pasa las puertas; veredicto FAIL; H1 sellado.
 - [MEMO_CAPACIDAD_VENUE_PM_20261206.md](MEMO_CAPACIDAD_VENUE_PM_20261206.md) — memo de capacidad de venue (Portfolio Margin).
 - [M_SL200_CIERRE_MISION_2026-11-25.md](M_SL200_CIERRE_MISION_2026-11-25.md) — cierre de misión M-SL200.
 - [PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md](PERFIL_REPLAY_8765_Y_EXTENSION_BARS.md) — perfil de replay 8765 y extensión de bars.csv.

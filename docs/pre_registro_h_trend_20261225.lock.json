@@ -1,0 +1,140 @@
+{
+  "schema": "pre-registro-h-trend-lock-v1",
+  "protocol": "docs/PRE_REGISTRO_H_TREND_2026-12-25.md",
+  "protocol_sha256": "80f691062ab9b35a3e206785e686ca71778079e6fb35e8f292836fc92b69097b",
+  "version": "1.0",
+  "created": "2026-12-25",
+  "status": "pre_registered_not_executed",
+  "can_execute": false,
+  "hypothesis_id": "H-TREND-2026-12-25",
+  "title": "Pre-registro H-TREND-2026-12-25: filtro de tendencia en la entrada frente a la config viva en desarrollo W1-W6",
+  "base_config": {
+    "path": "profiles/live_8765/config.json",
+    "sha256": "bb8d00965d3bb847eeed156be832be2f0a77dfa951372b02b0ac5a11392a756c"
+  },
+  "arms": {
+    "control": {
+      "id": "C",
+      "filter": "none",
+      "overrides": {}
+    },
+    "variants": [
+      {
+        "id": "ema20_1m",
+        "filter": "ema",
+        "tf": 1,
+        "n": 20
+      },
+      {
+        "id": "ema50_1m",
+        "filter": "ema",
+        "tf": 1,
+        "n": 50
+      },
+      {
+        "id": "ema200_1m",
+        "filter": "ema",
+        "tf": 1,
+        "n": 200
+      },
+      {
+        "id": "ema20_5m",
+        "filter": "ema",
+        "tf": 5,
+        "n": 20
+      },
+      {
+        "id": "ema50_5m",
+        "filter": "ema",
+        "tf": 5,
+        "n": 50
+      },
+      {
+        "id": "ema200_5m",
+        "filter": "ema",
+        "tf": 5,
+        "n": 200
+      },
+      {
+        "id": "ema20_15m",
+        "filter": "ema",
+        "tf": 15,
+        "n": 20
+      },
+      {
+        "id": "ema50_15m",
+        "filter": "ema",
+        "tf": 15,
+        "n": 50
+      },
+      {
+        "id": "ema200_15m",
+        "filter": "ema",
+        "tf": 15,
+        "n": 200
+      },
+      {
+        "id": "vwap",
+        "filter": "vwap"
+      },
+      {
+        "id": "ema50_1m_vwap",
+        "filter": "ema_vwap",
+        "tf": 1,
+        "n": 50
+      },
+      {
+        "id": "ema50_5m_vwap",
+        "filter": "ema_vwap",
+        "tf": 5,
+        "n": 50
+      },
+      {
+        "id": "ema50_15m_vwap",
+        "filter": "ema_vwap",
+        "tf": 15,
+        "n": 50
+      }
+    ]
+  },
+  "gates": {
+    "G6": {
+      "metric": "max_drawdown",
+      "max_usd": 8750.0,
+      "pct_initial_capital": 35.0,
+      "modes": [
+        "1x",
+        "2x"
+      ]
+    },
+    "H4": {
+      "metric": "max_drawdown",
+      "max_usd": 8750.0,
+      "pct_initial_capital": 35.0,
+      "modes": [
+        "1x",
+        "2x"
+      ]
+    },
+    "YEDBOT": {
+      "metric": "profit_factor",
+      "min_1x": 1.335,
+      "min_2x": 1.1,
+      "min_trades": 40
+    }
+  },
+  "holdout": {
+    "id": "H1",
+    "start": "2026-07-01",
+    "end": "2026-10-30",
+    "sessions": 85,
+    "sealed": true,
+    "opened": false
+  },
+  "execution_gate": {
+    "can_execute": false,
+    "external_sample_required": true,
+    "reason": "Pre-registrado. La pasada de desarrollo W1-W6 es in-sample; el holdout H1 sigue sellado y no se abre."
+  },
+  "payload_sha256": "ba1d64a1426e06f49e9ef1bd4cd7078d87014e57a0a1a37116de6dcca44b67c5"
+}
