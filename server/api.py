@@ -33,7 +33,15 @@ from fastapi.requests import HTTPConnection
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import __version__, market_status as market_status_service, system as system_service, update as update_service
+from . import (
+    __version__,
+    lab,
+    lab_agent,
+    lab_gate,
+    market_status as market_status_service,
+    system as system_service,
+    update as update_service,
+)
 from .backtest import (
     DEFAULT_PRESETS,
     MAX_BACKTEST_DAYS,
@@ -86,6 +94,10 @@ from .schemas import (
     DatasetRange,
     EventsResponse,
     JournalUpdate,
+    LabIdeasResponse,
+    LabRunResponse,
+    LabSlicesResponse,
+    LabTestResponse,
     MarketStatus,
     MonteCarloResponse,
     OrdersResponse,
@@ -1663,6 +1675,92 @@ async def stats_analytics(request: Request, period: str | None = None) -> dict:
             current_risk_pct=engine.settings.risk.risk_per_trade_pct,
         ),
     }
+
+
+def _lab_bars(engine: Any) -> list[Any]:
+    """MNQ bars for the lab slices: CSV dataset when loaded, else chart history."""
+    feed = getattr(engine, "feed", None)
+    dataset = getattr(feed, "dataset", None)
+    ticks = getattr(dataset, "bars", None)
+    if ticks:
+        out = []
+        for tick in ticks:
+            bar = tick.get("MNQ") if isinstance(tick, dict) else None
+            if bar is not None:
+                out.append(bar)
+        if out:
+            return out
+    return list(getattr(engine, "chart_history", []) or [])
+
+
+@router.get("/lab/slices", response_model=LabSlicesResponse)
+async def lab_slices(request: Request, period: str | None = None) -> dict:
+    """Read-only stats by weekday, hour, ATR, RSI, trend, SMT, side and exit."""
+    engine = _engine(request)
+    filters = _filters(period, None, None, None, None, None) if period and period != "all" else {}
+    trades = engine.store.lab_trades(filters)
+    return lab.build_slices(trades, bars=_lab_bars(engine))
+
+
+@router.get("/lab/ideas", response_model=LabIdeasResponse)
+async def lab_ideas(request: Request, limit: int = Query(default=100, ge=1, le=500)) -> dict:
+    store = _engine(request).store
+    items = store.list_lab_ideas(limit=limit)
+    return {
+        "items": items,
+        "learned": [item for item in items if item["status"] == "rejected"],
+        "last_run": store.get_kv("lab.last_run"),
+        "last_attempt": store.get_kv("lab.last_attempt"),
+        "llm": lab_agent.llm_status(),
+    }
+
+
+@router.post("/lab/run", response_model=LabRunResponse)
+async def lab_run(request: Request) -> dict:
+    """Ask the free model for up to 3 ideas. Nothing is saved if the model fails."""
+    engine = _engine(request)
+    store = engine.store
+    slices = lab.build_slices(store.lab_trades(), bars=_lab_bars(engine))
+    try:
+        result = await asyncio.to_thread(lab_agent.run_agent, store, slices)
+    except lab_agent.LabAgentError as exc:
+        return {
+            "ok": False,
+            "message": str(exc),
+            "ideas_added": 0,
+            "ideas": [],
+            "dropped": 0,
+            "model": lab_agent.llm_status()["model"],
+            "last_run": store.get_kv("lab.last_run"),
+            "last_attempt": store.get_kv("lab.last_attempt"),
+            "llm": lab_agent.llm_status(),
+        }
+    return {
+        "ok": True,
+        "message": result["message"],
+        "ideas_added": result["ideas_added"],
+        "ideas": result["ideas"],
+        "dropped": result["dropped"],
+        "model": result["model"],
+        "last_run": store.get_kv("lab.last_run"),
+        "last_attempt": store.get_kv("lab.last_attempt"),
+        "llm": lab_agent.llm_status(),
+    }
+
+
+@router.post("/lab/ideas/{idea_id}/test", response_model=LabTestResponse)
+async def lab_test_idea(idea_id: int, request: Request) -> dict:
+    """Run the YEDBot gate for one idea and store the result."""
+    store = _engine(request).store
+    try:
+        return await asyncio.to_thread(
+            lab_gate.test_idea,
+            store,
+            idea_id,
+            root=lab_gate.lab_root(),
+        )
+    except lab_gate.LabIdeaNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 def _archive_reset_database(store: Any) -> str:

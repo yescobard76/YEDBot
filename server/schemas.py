@@ -1178,3 +1178,89 @@ class MarketStatus(BaseModel):
     next_open: str
     feed_kind: Literal["simulated", "csv", "live"]
     state: Literal["open", "closed", "replay", "csv"]
+
+
+class LabSliceGroup(BaseModel):
+    key: str
+    label: str
+    n: int
+    mean_r: float | None
+    profit_factor: float | None
+    t_stat: float | None
+    insufficient: bool
+    note: str
+
+
+class LabSlicesResponse(BaseModel):
+    trades: int
+    min_n: int
+    note: str
+    bars_used: bool
+    slices: dict[str, list[LabSliceGroup]]
+
+
+class LabIdea(BaseModel):
+    id: int
+    created_ts: int
+    date: str
+    name: str
+    hypothesis: str
+    change_proposed: str
+    change_json: dict[str, Any]
+    motivating_stat: str
+    stat_ref: dict[str, Any]
+    status: str
+    result: str
+    result_json: dict[str, Any]
+    prereg_path: str
+    hypothesis_id: str
+    attempts: int
+    updated_ts: int
+    source: str
+
+
+class LabLastRun(BaseModel):
+    at: int
+    date: str
+    status: str
+    message: str
+    ideas_added: int
+    model: str
+    source: str
+
+
+class LabLlmInfo(BaseModel):
+    configured: bool
+    source: str
+    base_url: str
+    model: str
+    api_key_set: bool
+    cost: str
+    note: str
+
+
+class LabIdeasResponse(BaseModel):
+    items: list[LabIdea]
+    learned: list[LabIdea]
+    last_run: LabLastRun | None
+    last_attempt: LabLastRun | None
+    llm: LabLlmInfo
+
+
+class LabRunResponse(BaseModel):
+    ok: bool
+    message: str
+    ideas_added: int
+    ideas: list[LabIdea]
+    dropped: int
+    model: str
+    last_run: LabLastRun | None
+    last_attempt: LabLastRun | None
+    llm: LabLlmInfo
+
+
+class LabTestResponse(BaseModel):
+    ok: bool
+    idea: LabIdea
+    message: str
+    already_tested: bool
