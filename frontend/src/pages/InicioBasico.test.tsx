@@ -14,10 +14,18 @@ const mocks = vi.hoisted(() => ({
   bot: vi.fn().mockResolvedValue({ ok: true }),
   marketStatus: vi.fn(),
   analytics: vi.fn(),
+  labIdeas: vi.fn(),
+  labSlices: vi.fn(),
 }));
 
 vi.mock('../api', () => ({
-  api: { bot: mocks.bot, marketStatus: mocks.marketStatus, analytics: mocks.analytics },
+  api: {
+    bot: mocks.bot,
+    marketStatus: mocks.marketStatus,
+    analytics: mocks.analytics,
+    labIdeas: mocks.labIdeas,
+    labSlices: mocks.labSlices,
+  },
 }));
 
 vi.mock('../store', () => ({
@@ -39,6 +47,30 @@ describe('InicioBasico', () => {
     mocks.marketStatus.mockResolvedValue(makeMarketStatus());
     mocks.analytics.mockReset();
     mocks.analytics.mockResolvedValue(makeAnalytics());
+    mocks.labIdeas.mockReset();
+    mocks.labIdeas.mockResolvedValue({
+      items: [],
+      learned: [],
+      last_run: null,
+      last_attempt: null,
+      llm: {
+        configured: false,
+        source: 'default',
+        base_url: '',
+        model: 'openai-fast',
+        api_key_set: false,
+        cost: '$0',
+        note: '',
+      },
+    });
+    mocks.labSlices.mockReset();
+    mocks.labSlices.mockResolvedValue({
+      trades: 0,
+      min_n: 20,
+      note: '',
+      bars_used: false,
+      slices: {},
+    });
   });
 
   it('starts, pauses, resumes and stops the bot', async () => {
@@ -183,6 +215,17 @@ describe('InicioBasico', () => {
     const start = screen.getByRole('button', { name: /Empezar/ });
     fireEvent.click(screen.getByRole('button', { name: 'Ir al bot' }));
     expect(start).toHaveFocus();
+  });
+
+  it('shows the lab card below the basic content', async () => {
+    render(<InicioBasico />);
+
+    expect(await screen.findByRole('heading', { name: 'Laboratorio' })).toBeInTheDocument();
+    expect(screen.getByText('Tajadas con datos')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeInTheDocument();
+    const explain = screen.getByRole('heading', { name: '¿Qué hace este bot?' });
+    const lab = screen.getByRole('heading', { name: 'Laboratorio' });
+    expect(explain.compareDocumentPosition(lab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('opens the help page from the basic footer', () => {

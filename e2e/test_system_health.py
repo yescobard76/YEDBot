@@ -18,6 +18,7 @@ def test_system_health_card_shows_real_status(dashboard: Dashboard) -> None:
     page.get_by_text("Salud del sistema", exact=True).wait_for(state="visible", timeout=10000)
     dashboard.wait_idle()
 
+    health = page.get_by_role("list", name="Indicadores del sistema")
     for label in (
         "Versión",
         "Tiempo activo",
@@ -29,10 +30,10 @@ def test_system_health_card_shows_real_status(dashboard: Dashboard) -> None:
         "Disco libre",
         "Actualización",
     ):
-        assert page.get_by_text(label, exact=True).is_visible(), label
+        assert health.get_by_text(label, exact=True).is_visible(), label
 
-    assert page.get_by_text("Detenido", exact=True).is_visible()
-    assert page.get_by_text("Replay simulado", exact=True).is_visible()
+    assert health.get_by_text("Detenido", exact=True).is_visible()
+    assert health.get_by_text("Replay simulado", exact=True).is_visible()
 
     actualizar = page.get_by_role("button", name="Actualizar", exact=True)
     assert actualizar.is_visible()

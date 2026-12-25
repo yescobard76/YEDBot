@@ -1,0 +1,306 @@
+{
+  "status": "ready",
+  "status_text": "Datos listos",
+  "read_only": true,
+  "exists": {
+    "provenance": true,
+    "qa": true,
+    "validator": true,
+    "summary": true
+  },
+  "files": [
+    {
+      "key": "provenance",
+      "path": "reports/backtest/databento_provenance.json",
+      "exists": true,
+      "bytes": 18170,
+      "error": null
+    },
+    {
+      "key": "qa",
+      "path": "reports/backtest/databento_qa.json",
+      "exists": true,
+      "bytes": 6339,
+      "error": null
+    },
+    {
+      "key": "validator",
+      "path": "reports/backtest/databento_validator.json",
+      "exists": true,
+      "bytes": 8025,
+      "error": null
+    },
+    {
+      "key": "summary",
+      "path": "data/real/bars_mnq_nq_es_1m_summary.json",
+      "exists": true,
+      "bytes": 1779,
+      "error": null
+    }
+  ],
+  "plan": {
+    "provider": "databento",
+    "dataset": "GLBX.MDP3",
+    "bar_schema": "ohlcv-1m",
+    "definition_schema": "definition",
+    "symbols": [
+      "MNQ",
+      "NQ",
+      "ES"
+    ],
+    "development_start": "2025-01-10",
+    "development_end": "2026-06-30"
+  },
+  "summary": {
+    "source": "databento",
+    "dataset": "GLBX.MDP3",
+    "bar_schema": "ohlcv-1m",
+    "symbols": [
+      "MNQ",
+      "NQ",
+      "ES"
+    ],
+    "range": {
+      "start": "2025-07-01",
+      "end": "2025-07-03"
+    },
+    "sessions": {
+      "calendar": 3,
+      "evaluated": 3,
+      "development": 2,
+      "holdout": 1,
+      "roll_sessions": 0,
+      "early_closes": 1
+    },
+    "rows": {
+      "total": 3240,
+      "by_root": {
+        "ES": 1080,
+        "MNQ": 1080,
+        "NQ": 1080
+      }
+    },
+    "contracts": {
+      "expected": 3,
+      "found": 3
+    },
+    "fills": {
+      "count": 1,
+      "proportion": "0.000308642"
+    },
+    "snapshot_id": "e74a452f676260f6f8f6e0fd743a515216d0ec18220038e4b0584afb52b722f1",
+    "created_at_utc": "2026-12-25T16:41:48Z"
+  },
+  "qa": {
+    "status": "PASS",
+    "passed": true,
+    "gates": [
+      {
+        "id": "QA1",
+        "ok": true
+      },
+      {
+        "id": "QA2",
+        "ok": true
+      },
+      {
+        "id": "QA3",
+        "ok": true
+      },
+      {
+        "id": "QA4",
+        "ok": true
+      },
+      {
+        "id": "QA5",
+        "ok": true
+      },
+      {
+        "id": "QA6",
+        "ok": true
+      },
+      {
+        "id": "QA7",
+        "ok": true
+      },
+      {
+        "id": "QA8",
+        "ok": true
+      },
+      {
+        "id": "QA9",
+        "ok": true
+      }
+    ],
+    "passed_gates": 9,
+    "failed_gates": 0,
+    "pending_gates": 0,
+    "sessions": 3,
+    "bars_compared": 3240,
+    "discrepancies": 0,
+    "secondary_source": "kibot",
+    "justification": "Todas las puertas QA1-QA9 pasan."
+  },
+  "validator": {
+    "ok": true,
+    "aligned": true,
+    "common_bars": 1080,
+    "all_common_bars": 1080,
+    "sessions": 3,
+    "all_sessions": 3,
+    "invalid_sessions": 0,
+    "missing_sessions": 0,
+    "errors": [],
+    "warnings": [
+      "Línea 1532: volumen 0 para MNQ en 2025-07-02 10:30",
+      "2 huecos entre velas comunes (máx 1021 min); incluyen cierres de sesión: revisa que no falten minutos dentro del horario operado."
+    ],
+    "dataset_id": "557c2f0a36fce192173ea91481728b1aef432e023fa224e3e0e91c7585c81aa4",
+    "series_id": "eb587c9bde9b8ba3def43dd1b0b37e4b994c182db0ceff9cf6e6e30b98c58f03",
+    "file_hash": "b3b6f05e17ad148a91555f89a37f696630a1738a4cab79a2951f1d4c1fe7cdf2"
+  },
+  "provenance": {
+    "schema_version": "databento-provenance-v1",
+    "snapshot_id": "e74a452f676260f6f8f6e0fd743a515216d0ec18220038e4b0584afb52b722f1",
+    "created_at_utc": "2026-12-25T16:41:48Z",
+    "pipeline_spec_version": "1.0",
+    "pipeline_version": "1.0.0",
+    "databento_client": "0.90.0",
+    "queries": [
+      {
+        "name": "definitions",
+        "dataset": "GLBX.MDP3",
+        "schema_name": "definition",
+        "stype_in": "parent",
+        "stype_out": "instrument_id",
+        "symbols": [
+          "MNQ.FUT",
+          "NQ.FUT",
+          "ES.FUT"
+        ],
+        "start": "2024-07-01T00:00:00Z",
+        "end": "2025-08-17T00:00:00Z",
+        "encoding": "dbn",
+        "compression": "zstd"
+      },
+      {
+        "name": "bars",
+        "dataset": "GLBX.MDP3",
+        "schema_name": "ohlcv-1m",
+        "stype_in": "raw_symbol",
+        "stype_out": "instrument_id",
+        "symbols": [
+          "MNQU5",
+          "NQU5",
+          "ESU5"
+        ],
+        "start": "2025-07-01T00:00:00Z",
+        "end": "2025-07-04T00:00:00Z",
+        "encoding": "dbn",
+        "compression": "zstd"
+      }
+    ],
+    "hashes": [
+      {
+        "label": "content_sha256",
+        "value": "1dda6dbf48c2f2b50d29230ee6f591d956a744798acba46b256a46f2d35c6a26"
+      },
+      {
+        "label": "manifest_sha256",
+        "value": "87660321d1bc0e87390ebbcf461e145de84e18de180ae34f2a5864c4a5d0ceda"
+      },
+      {
+        "label": "bars_csv_sha256",
+        "value": "b3b6f05e17ad148a91555f89a37f696630a1738a4cab79a2951f1d4c1fe7cdf2"
+      },
+      {
+        "label": "fills_csv_sha256",
+        "value": "117cad0e65e6d908b3bedf2ab102d1dcf74415730bf1cd623d1501d27c779536"
+      },
+      {
+        "label": "summary_sha256",
+        "value": "9f885cdb5507ba949a4adcd1408e66d17b74e5cae3550e285271fbb224ad5f8e"
+      },
+      {
+        "label": "validator_sha256",
+        "value": "d4c485aa122e84ef1931a5aa9043eec532e4d0433679d5e2ba592da87defb936"
+      },
+      {
+        "label": "qa_sha256",
+        "value": "98474a523c3cf7c4be3360ff0c44ce48e486026177fb4f5c4d2c4a296b4c73d5"
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "P1",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P2",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P3",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P4",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P5",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P6",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P7",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P8",
+        "ok": true,
+        "status": null
+      },
+      {
+        "id": "P9",
+        "ok": false,
+        "status": "PENDING"
+      },
+      {
+        "id": "P10",
+        "ok": true,
+        "status": "PASS"
+      },
+      {
+        "id": "P11",
+        "ok": false,
+        "status": "PENDING"
+      },
+      {
+        "id": "P12",
+        "ok": true,
+        "status": null
+      }
+    ],
+    "warnings": [
+      "STYPE_OUT_INSTRUMENT_ID"
+    ]
+  },
+  "holdout": {
+    "label": "H1",
+    "sealed": true,
+    "start": "2026-07-01",
+    "end": "2026-10-30"
+  },
+  "next_eligible_session": "2027-01-04"
+}

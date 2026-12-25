@@ -326,6 +326,7 @@ ROUTE_CASES = [
     ),
     _case("GET", "/backtest/latest"),
     _case("GET", "/datasets"),
+    _case("GET", "/dataset/status"),
     _case("POST", "/data/validate", json={"path": str(FIXTURE_CSV)}),
     _case("GET", "/lab/slices"),
     _case("GET", "/lab/ideas"),

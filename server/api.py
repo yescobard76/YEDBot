@@ -57,6 +57,7 @@ from .benchmark import build_benchmark
 from .broker import SimulatedBroker
 from .config import BASE_DIR, AuthConfig, Settings, load_auth_config
 from .cost_stress import build_cost_stress
+from .dataset_status import build_dataset_status
 from .db import IdempotencyConflict, Store
 from .engine import TradingEngine
 from .excursions import build_exit_quality
@@ -92,6 +93,7 @@ from .schemas import (
     ChartHistoryResponse,
     DatasetInfo,
     DatasetRange,
+    DatasetStatus,
     EventsResponse,
     JournalUpdate,
     LabIdeasResponse,
@@ -2530,6 +2532,12 @@ async def backtest_result_detail(result_id: str, request: Request) -> dict:
 async def latest_backtest(request: Request) -> dict:
     result = _engine(request).store.latest_backtest()
     return {"result": result}
+
+
+@router.get("/dataset/status", response_model=DatasetStatus)
+async def dataset_status() -> dict[str, Any]:
+    """Read-only status of the new Databento dataset files."""
+    return await asyncio.to_thread(build_dataset_status)
 
 
 @router.get("/datasets")

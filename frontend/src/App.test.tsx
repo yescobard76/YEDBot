@@ -51,6 +51,7 @@ vi.mock('./pages/HistoryPage', () => ({ default: () => <div>history-page</div> }
 vi.mock('./pages/JournalPage', () => ({ default: () => <div>journal-page</div> }));
 vi.mock('./pages/CalendarPage', () => ({ default: () => <div>calendar-page</div> }));
 vi.mock('./pages/ReportPage', () => ({ default: () => <div>report-page</div> }));
+vi.mock('./pages/DatosPage', () => ({ default: () => <div>datos-page</div> }));
 vi.mock('./pages/StatsPage', () => ({ default: () => <div>stats-page</div> }));
 vi.mock('./pages/ConfigPage', () => ({ default: () => <div>config-page</div> }));
 vi.mock('./pages/ConsolePage', () => ({ default: () => <div>console-page</div> }));

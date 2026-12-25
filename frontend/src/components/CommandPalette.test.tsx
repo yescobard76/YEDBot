@@ -105,6 +105,9 @@ describe('CommandPalette', () => {
     fireEvent.change(input, { target: { value: 'reporte' } });
     expect(screen.getByRole('option', { name: 'Reporte' })).toBeInTheDocument();
 
+    fireEvent.change(input, { target: { value: 'datos' } });
+    expect(screen.getByRole('option', { name: 'Datos' })).toBeInTheDocument();
+
     fireEvent.change(input, { target: { value: 'zzzz' } });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Sin resultados para «zzzz»');

@@ -7,6 +7,7 @@ import { navigateTo } from '../navigation';
 import { AreaChart, Card, Empty, Metric, Pill } from '../components/ui';
 import { useCurrentPaper } from '../components/PaperCurrentCard';
 import FirstStepsCard from '../components/FirstStepsCard';
+import LabCard from '../components/LabCard';
 import MarketSessionCard from '../components/MarketSessionCard';
 import PaperGoalCard from '../components/PaperGoalCard';
 import SimpleTradeRow from '../components/SimpleTradeRow';
@@ -340,6 +341,10 @@ export default function InicioBasico() {
           <Icon name="help" size={13} /> {t('¿Dudas? Abre la Ayuda')}
         </button>
       </p>
+
+      <div style={{ marginTop: 14 }}>
+        <LabCard snap={snap} />
+      </div>
     </div>
   );
 }
