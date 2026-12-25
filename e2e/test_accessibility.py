@@ -26,7 +26,7 @@ from support import (
 )
 
 WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
-THEMES = [("Tema oscuro", "dark"), ("Tema claro", "light")]
+THEMES = [("Papel", "papel"), ("Noche", "noche")]
 
 EN_NAV_BASICO = ["Home", "Trades", "History"]
 EN_NAV_AVANZADO = ["Home", "Chart", "Replay", "Trades", "History", "Journal", "Calendar", "Report", "Data", "Stats", "Settings", "Console", "Help"]
@@ -64,8 +64,12 @@ def _wait_idle(dashboard: Dashboard, timeout: int = 15000) -> None:
     page.wait_for_timeout(50)
 
 
-def _set_theme(page, label: str, resolved: str) -> None:
-    page.locator(f'.theme-switch button[aria-label="{label}"]').click()
+def _set_theme(page, name: str, resolved: str) -> None:
+    page.locator(".theme-trigger").click()
+    page.locator(".theme-popover").wait_for(state="visible", timeout=5000)
+    page.locator(f'.theme-popover .theme-option:has-text("{name}")').click()
+    page.keyboard.press("Escape")
+    page.locator(".theme-popover").wait_for(state="hidden", timeout=5000)
     page.wait_for_function(
         "(theme) => document.documentElement.getAttribute('data-theme') === theme",
         arg=resolved,
@@ -333,7 +337,7 @@ def test_english_pages_have_no_wcag_violations(dashboard: Dashboard) -> None:
     _warm_update_cache(dashboard.base_url)
     axe = Axe()
 
-    for theme in ("dark", "light"):
+    for theme in ("papel", "noche"):
         _load_prefs(dashboard, theme=theme, lang="en", mode="avanzado", width=1280, height=800)
         for label, heading in EN_ADVANCED_PAGES:
             _click_nav(page, label)
@@ -382,7 +386,7 @@ def test_mobile_pages_have_no_wcag_violations(dashboard: Dashboard) -> None:
         home_label = "Inicio" if lang == "es" else "Home"
         home_heading = "Inicio" if lang == "es" else "Home"
         basic_home_heading = "Tu bot, en simple" if lang == "es" else "Your bot, in plain words"
-        for theme in ("dark", "light"):
+        for theme in ("papel", "noche"):
             _load_prefs(dashboard, theme=theme, lang=lang, mode="avanzado", width=390, height=844)
             for label, heading in advanced:
                 _click_nav(page, label, mobile=True)

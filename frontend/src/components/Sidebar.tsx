@@ -4,7 +4,7 @@ import { Icon, IconName } from '../icons';
 import { PageKey } from '../App';
 import { useApp } from '../store';
 import { BASIC_PAGES, ModeSwitch, useUIMode } from '../mode';
-import { ThemeSwitch } from '../theme';
+import { ThemeMenu, ThemePicker } from '../theme';
 import { shortcutsForMode } from './ShortcutsHelp';
 import { LanguageSwitch, useI18n } from '../i18n';
 
@@ -173,12 +173,10 @@ export default function Sidebar({
           <span className="sidebar-mode-label">{t('Vista')}</span>
           <ModeSwitch vertical />
         </div>
-        {drawerOpen && (
-          <div className="sidebar-theme">
-            <span className="sidebar-mode-label">{t('Tema')}</span>
-            <ThemeSwitch showLabels />
-          </div>
-        )}
+        <div className="sidebar-theme-picker">
+          <span className="sidebar-mode-label">{t('Tema')}</span>
+          {drawerOpen ? <ThemePicker /> : <ThemeMenu />}
+        </div>
         {drawerOpen && (
           <div className="sidebar-theme">
             <span className="sidebar-mode-label">{t('Idioma de la interfaz')}</span>

@@ -7,6 +7,7 @@ import { PriceAlertsProvider } from './priceAlerts';
 import { UIModeProvider } from './mode';
 import { ThemeProvider } from './theme';
 import { I18nProvider } from './i18n';
+import './themes.css';
 import './styles.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

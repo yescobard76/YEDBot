@@ -166,7 +166,7 @@
   display: grid;
   place-items: center;
   border-radius: 8px;
-  border: 1px solid rgba(63, 140, 255, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   background: var(--blue-dim);
   color: var(--blue-text);
   font-size: 11px;

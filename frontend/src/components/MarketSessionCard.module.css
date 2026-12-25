@@ -1,5 +1,5 @@
 .card.card {
-  border-color: rgba(63, 140, 255, 0.2);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .body {
@@ -27,17 +27,17 @@
 
 .dotOpen {
   background: var(--green);
-  box-shadow: 0 0 0 4px rgba(24, 195, 126, 0.14), 0 0 12px rgba(24, 195, 126, 0.55);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--positive) 14%, transparent), 0 0 12px color-mix(in srgb, var(--positive) 55%, transparent);
 }
 
 .dotClosed {
   background: var(--amber);
-  box-shadow: 0 0 0 4px rgba(243, 168, 59, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--warning) 12%, transparent);
 }
 
 .dotInfo {
   background: var(--blue);
-  box-shadow: 0 0 0 4px rgba(63, 140, 255, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .state {

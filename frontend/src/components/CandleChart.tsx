@@ -72,9 +72,9 @@ function CandleChart({
   resetViewKey = null,
   fitAll = false,
 }: Props) {
-  const { resolved } = useTheme();
+  const { theme } = useTheme();
   const { lang, t } = useI18n();
-  const palette = chartPalette(resolved);
+  const palette = chartPalette(theme);
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -266,7 +266,7 @@ function CandleChart({
       candleRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolved]);
+  }, [theme]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -405,7 +405,7 @@ function CandleChart({
       drawRef.current();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, resolved, t, lang, resetViewKey, fitAll]);
+  }, [agg, focusStart, timeframe, openingRange, markers, position, showVwap, showAtr, theme, t, lang, resetViewKey, fitAll]);
 
   useEffect(() => {
     if (!scrollToLastRequest) return;

@@ -152,15 +152,16 @@ describe('CommandPalette', () => {
     expect(events).toEqual(['estadisticas']);
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('option', { name: 'Tema claro' }));
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    fireEvent.click(screen.getByRole('option', { name: 'Tema Papel' }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('papel');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('papel');
 
-    fireEvent.click(screen.getByRole('option', { name: 'Tema oscuro' }));
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    fireEvent.click(screen.getByRole('option', { name: 'Tema Noche' }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('noche');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('noche');
 
-    fireEvent.click(screen.getByRole('option', { name: 'Tema automático' }));
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('auto');
+    fireEvent.click(screen.getByRole('option', { name: 'Tema Atardecer' }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('atardecer');
 
     fireEvent.click(screen.getByRole('option', { name: 'Cambiar a inglés' }));
     expect(window.localStorage.getItem(LANG_STORAGE_KEY)).toBe('en');
@@ -259,9 +260,14 @@ describe('CommandPalette', () => {
     for (const label of [
       'Switch to Basic',
       'Start',
-      'Light theme',
-      'Dark theme',
-      'Automatic theme',
+      'Theme Paper',
+      'Theme Mint',
+      'Theme Sky',
+      'Theme Peach',
+      'Theme Sunset',
+      'Theme Sea',
+      'Theme Jungle',
+      'Theme Night',
       'Switch to Spanish',
       'Switch to English',
       'Open keyboard shortcuts',

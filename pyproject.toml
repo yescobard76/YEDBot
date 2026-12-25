@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "yedbot"
-version = "1.0.0"
+version = "1.1.0"
 description = "MNQ ORB + SMT trading bot with a FastAPI API and React dashboard."
 readme = "README.md"
 requires-python = ">=3.11"

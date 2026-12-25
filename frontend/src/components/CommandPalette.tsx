@@ -4,7 +4,7 @@ import { api } from '../api';
 import { Icon, IconName } from '../icons';
 import { useApp } from '../store';
 import { BASIC_PAGES, useUIMode } from '../mode';
-import { ThemePreference, useTheme } from '../theme';
+import { THEMES, ThemeId, useTheme } from '../theme';
 import { useI18n } from '../i18n';
 import { navigateTo } from '../navigation';
 import { shortcutsForMode } from './ShortcutsHelp';
@@ -42,11 +42,24 @@ const PAGE_DEFS: Array<{ page: PageKey; label: string; icon: IconName; keywords:
   { page: 'ayuda', label: 'Ayuda', icon: 'help', keywords: ['help', 'ayuda', 'guia', 'guide', 'faq', 'glosario'] },
 ];
 
-const THEME_DEFS: Array<{ value: ThemePreference; label: string; icon: IconName; keywords: string[] }> = [
-  { value: 'light', label: 'Tema claro', icon: 'sun', keywords: ['claro', 'light', 'tema', 'theme', 'blanco'] },
-  { value: 'dark', label: 'Tema oscuro', icon: 'moon', keywords: ['oscuro', 'dark', 'tema', 'theme', 'negro'] },
-  { value: 'auto', label: 'Tema automático', icon: 'auto', keywords: ['auto', 'automatico', 'automatic', 'sistema', 'system', 'tema', 'theme'] },
-];
+const THEME_KEYWORDS: Record<ThemeId, string[]> = {
+  papel: ['papel', 'paper', 'crema', 'cream', 'claro', 'light'],
+  menta: ['menta', 'mint', 'verde', 'green', 'claro', 'light'],
+  cielo: ['cielo', 'sky', 'azul', 'blue', 'claro', 'light'],
+  durazno: ['durazno', 'peach', 'melocoton', 'naranja', 'orange', 'claro', 'light'],
+  atardecer: ['atardecer', 'sunset', 'coral', 'ambar', 'amber', 'degradado', 'gradient'],
+  mar: ['mar', 'sea', 'ocean', 'turquesa', 'teal', 'azul', 'blue', 'degradado', 'gradient'],
+  selva: ['selva', 'jungle', 'forest', 'verde', 'green', 'lima', 'lime', 'degradado', 'gradient'],
+  noche: ['noche', 'night', 'oscuro', 'dark', 'negro', 'black'],
+};
+
+const THEME_DEFS: Array<{ value: ThemeId; name: string; nameEn: string; icon: IconName; keywords: string[] }> = THEMES.map((def) => ({
+  value: def.id,
+  name: def.label,
+  nameEn: def.labelEn,
+  icon: def.kind === 'dark' ? 'moon' : def.kind === 'gradient' ? 'auto' : 'sun',
+  keywords: ['tema', 'theme', 'color', 'colores', 'colors', ...THEME_KEYWORDS[def.id]],
+}));
 
 export function normalizeSearch(text: string): string {
   return text
@@ -79,7 +92,7 @@ export default function CommandPalette({
   const { snap, act } = useApp();
   const { mode, setMode } = useUIMode();
   const { setTheme } = useTheme();
-  const { setLang, t } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -176,7 +189,7 @@ export default function CommandPalette({
       items.push({
         id: `theme-${def.value}`,
         group: 'actions',
-        label: t(def.label),
+        label: t('Tema {name}', { name: lang === 'en' ? def.nameEn : def.name }),
         icon: def.icon,
         keywords: def.keywords,
         run: () => setTheme(def.value),

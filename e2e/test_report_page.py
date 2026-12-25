@@ -393,7 +393,7 @@ def test_report_page_populated_is_accessible_and_fits_mobile(dashboard: Dashboar
     _mock_trades(page, _fixture_trades())
     axe = Axe()
 
-    for theme in ("dark", "light"):
+    for theme in ("papel", "noche"):
         for width, height, mobile in ((1280, 800, False), (390, 844, True)):
             _load_prefs(dashboard, theme=theme, lang="es", width=width, height=height)
             _open_report(page, mobile=mobile)
