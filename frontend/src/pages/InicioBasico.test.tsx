@@ -217,15 +217,17 @@ describe('InicioBasico', () => {
     expect(start).toHaveFocus();
   });
 
-  it('shows the lab card below the basic content', async () => {
+  it('shows the lab card near the top of the basic content', async () => {
     render(<InicioBasico />);
 
     expect(await screen.findByRole('heading', { name: 'Laboratorio' })).toBeInTheDocument();
     expect(screen.getByText('Tajadas con datos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeInTheDocument();
-    const explain = screen.getByRole('heading', { name: '¿Qué hace este bot?' });
+    const status = screen.getByRole('heading', { name: 'El bot está detenido' });
     const lab = screen.getByRole('heading', { name: 'Laboratorio' });
-    expect(explain.compareDocumentPosition(lab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const explain = screen.getByRole('heading', { name: '¿Qué hace este bot?' });
+    expect(status.compareDocumentPosition(lab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(lab.compareDocumentPosition(explain) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('opens the help page from the basic footer', () => {

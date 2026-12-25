@@ -15,6 +15,7 @@ from server.lab import build_slices
 from server.lab_agent import (
     DEFAULT_LLM_BASE_URL,
     DEFAULT_LLM_MODEL,
+    RETRY_JSON_PROMPT,
     SYSTEM_PROMPT,
     LabAgentError,
     LabLLMUnavailable,
@@ -202,6 +203,37 @@ def test_parse_ideas_strict_json_and_trusted_refs() -> None:
     assert dropped == 1
 
 
+def test_parse_ideas_accepts_markdown_fences() -> None:
+    slices = _slices()
+    body = json.dumps({"ideas": [_idea_payload()]})
+    content = f"```json\n{body}\n```"
+
+    ideas, dropped = parse_ideas(content, slices)
+
+    assert len(ideas) == 1
+    assert ideas[0]["name"] == "Retrace 0.33"
+    assert dropped == 0
+
+
+def test_parse_ideas_accepts_text_around_json() -> None:
+    slices = _slices()
+    body = json.dumps({"ideas": [_idea_payload()]})
+    content = f"Here are the ideas:\n{body}\nTell me if you need more."
+
+    ideas, dropped = parse_ideas(content, slices)
+
+    assert len(ideas) == 1
+    assert ideas[0]["name"] == "Retrace 0.33"
+    assert dropped == 0
+
+
+def test_parse_ideas_rejects_invalid_json() -> None:
+    slices = _slices()
+    for content in ("not json", "```json\nnot json\n```", "Here {broken"):
+        with pytest.raises(LabAgentError, match="not valid JSON"):
+            parse_ideas(content, slices)
+
+
 def test_build_messages_includes_trusted_slices_and_recent_ideas(tmp_path: Path) -> None:
     slices = _slices()
     recent = [
@@ -322,17 +354,64 @@ def test_run_agent_invalid_json_saves_nothing(
     monkeypatch.delenv("LAB_LLM_BASE_URL", raising=False)
     store = Store(tmp_path / "lab.db")
     try:
+        calls: list[list[dict[str, str]]] = []
+
+        def chat(messages: object, cfg: object) -> str:
+            calls.append(list(messages))
+            return "not json"
+
         with pytest.raises(LabAgentError, match="not valid JSON"):
-            run_agent(
-                store,
-                _slices(),
-                chat=lambda messages, cfg: "not json",
-                now=1_800_000_000,
-                root=tmp_path,
-            )
+            run_agent(store, _slices(), chat=chat, now=1_800_000_000, root=tmp_path)
+        assert len(calls) == 2
+        assert calls[1][-1] == {"role": "user", "content": RETRY_JSON_PROMPT}
         assert store.list_lab_ideas() == []
         assert store.get_kv("lab.last_attempt")["status"] == "error"
         assert store.get_kv("lab.last_run") is None
+    finally:
+        store.close()
+
+
+def test_run_agent_accepts_fenced_json_without_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LAB_LLM_BASE_URL", raising=False)
+    store = Store(tmp_path / "lab.db")
+    try:
+        calls = 0
+        content = f"```json\n{json.dumps({'ideas': [_idea_payload()]})}\n```"
+
+        def chat(messages: object, cfg: object) -> str:
+            nonlocal calls
+            calls += 1
+            return content
+
+        result = run_agent(store, _slices(), chat=chat, now=1_800_000_000, root=tmp_path)
+        assert calls == 1
+        assert result["ideas_added"] == 1
+        assert store.get_kv("lab.last_attempt")["status"] == "ok"
+    finally:
+        store.close()
+
+
+def test_run_agent_retries_once_when_json_is_invalid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LAB_LLM_BASE_URL", raising=False)
+    store = Store(tmp_path / "lab.db")
+    try:
+        calls: list[list[dict[str, str]]] = []
+        valid = json.dumps({"ideas": [_idea_payload()]})
+
+        def chat(messages: object, cfg: object) -> str:
+            calls.append(list(messages))
+            return "not json" if len(calls) == 1 else valid
+
+        result = run_agent(store, _slices(), chat=chat, now=1_800_000_000, root=tmp_path)
+        assert len(calls) == 2
+        assert calls[1][-2] == {"role": "assistant", "content": "not json"}
+        assert calls[1][-1] == {"role": "user", "content": RETRY_JSON_PROMPT}
+        assert result["ideas_added"] == 1
+        assert store.get_kv("lab.last_attempt")["status"] == "ok"
     finally:
         store.close()
 

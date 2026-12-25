@@ -100,6 +100,17 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: 'Historial' })).toHaveAttribute('aria-keyshortcuts', '3');
   });
 
+  it('keeps shortcuts in the title and aria without a visible badge', () => {
+    window.localStorage.setItem('yed.ui.mode', 'avanzado');
+    renderSidebar('inicio');
+
+    expect(document.querySelector('.nav-kbd')).toBeNull();
+    expect(document.querySelector('.nav kbd')).toBeNull();
+    const grafico = screen.getByRole('button', { name: 'Gráfico' });
+    expect(grafico).toHaveAttribute('title', 'Gráfico (2)');
+    expect(grafico).toHaveAttribute('aria-keyshortcuts', '2');
+  });
+
   it('shows the version reported by the server', async () => {
     mocks.health.mockResolvedValue({ version: '1.0.0' });
     renderSidebar();
