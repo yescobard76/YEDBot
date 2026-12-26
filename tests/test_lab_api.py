@@ -193,6 +193,25 @@ def test_lab_run_saves_ideas_and_lists_learned(
         store.close()
 
 
+def test_lab_run_accepts_list_shaped_model_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, store = _make_client(tmp_path, monkeypatch)
+    try:
+        content = json.dumps([_idea_payload()])
+        monkeypatch.setattr(lab_agent, "chat_completion", lambda messages, cfg: content)
+        response = client.post("/api/lab/run")
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["ok"] is True
+        assert body["ideas_added"] == 1
+        assert body["last_run"]["status"] == "ok"
+        listed = client.get("/api/lab/ideas").json()
+        assert [item["name"] for item in listed["items"]] == ["Retrace 0.33"]
+    finally:
+        store.close()
+
+
 def test_lab_run_model_failure_returns_ok_false(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

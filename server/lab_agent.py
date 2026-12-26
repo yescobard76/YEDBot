@@ -33,13 +33,14 @@ DEFAULT_LLM_TIMEOUT = 45.0
 MAX_IDEAS = 3
 MAX_TESTED_IDEAS = 30
 INVALID_JSON_MESSAGE = "Model output is not valid JSON."
-RETRY_JSON_PROMPT = "Return only the JSON object with the key 'ideas'. No markdown, no prose."
+SHAPE_ERROR_MESSAGE = "Model output must be a JSON object with the key 'ideas' or a list of ideas."
+RETRY_JSON_PROMPT = 'Return ONLY a JSON object like {"ideas": [...]} with no other keys and no prose.'
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
 
 SYSTEM_PROMPT = """You are the YEDBot research assistant. You read only the stats summary and the list of ideas already tested. You do not calculate numbers, do not write code, do not change config, risk or execution, and you never open the holdout or the forward gate.
 
 Rules:
-- Return strict JSON only. No markdown, no prose.
+- Return one JSON object with only the key "ideas" and nothing else. No markdown, no prose, no extra keys.
 - Return at most 3 ideas. If the data does not support an idea, return {"ideas": []}.
 - Each idea must cite one trusted slice group from the summary with n >= 20. Put its dimension and key in stat_ref and quote its numbers in motivating_stat.
 - Do not repeat an idea or a change that already appears in the tested ideas list, especially rejected ones.
@@ -148,11 +149,13 @@ def chat_completion(
     key = str(cfg.get("api_key") or "")
     if key:
         headers["Authorization"] = f"Bearer {key}"
-    payload = {
+    payload: dict[str, Any] = {
         "model": str(cfg["model"]),
         "messages": [dict(message) for message in messages],
         "temperature": 0.2,
     }
+    if cfg.get("source") == "default":
+        payload["response_format"] = {"type": "json_object"}
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=float(cfg["timeout"]))
     except httpx.TimeoutException as exc:
@@ -200,17 +203,35 @@ def _load_json_payload(content: str) -> Any:
             continue
     decoder = json.JSONDecoder()
     for candidate in candidates:
-        start = candidate.find("{")
-        while start != -1:
-            try:
-                payload, _ = decoder.raw_decode(candidate, start)
-            except json.JSONDecodeError:
-                start = candidate.find("{", start + 1)
+        index = 0
+        while index < len(candidate):
+            if candidate[index] not in "{[":
+                index += 1
                 continue
-            if isinstance(payload, dict):
+            try:
+                payload, _ = decoder.raw_decode(candidate, index)
+            except json.JSONDecodeError:
+                index += 1
+                continue
+            if isinstance(payload, (dict, list)):
                 return payload
-            start = candidate.find("{", start + 1)
+            index += 1
     raise LabInvalidJSON(INVALID_JSON_MESSAGE)
+
+
+def _raw_ideas(payload: Any) -> list[Any]:
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        if "ideas" in payload:
+            raw = payload["ideas"]
+            if not isinstance(raw, list):
+                raise LabAgentError("'ideas' must be a list.")
+            return raw
+        lists = [value for value in payload.values() if isinstance(value, list)]
+        if len(lists) == 1:
+            return lists[0]
+    raise LabAgentError(SHAPE_ERROR_MESSAGE)
 
 
 def parse_ideas(
@@ -219,11 +240,7 @@ def parse_ideas(
 ) -> tuple[list[dict[str, Any]], int]:
     """Parse JSON (tolerating fences and prose) and keep only ideas that cite a trusted slice."""
     payload = _load_json_payload(content)
-    if not isinstance(payload, dict) or set(payload) != {"ideas"}:
-        raise LabAgentError("Model output must be a JSON object with only the key 'ideas'.")
-    raw = payload["ideas"]
-    if not isinstance(raw, list):
-        raise LabAgentError("'ideas' must be a list.")
+    raw = _raw_ideas(payload)
     if len(raw) > MAX_IDEAS:
         raise LabAgentError(f"Model returned more than {MAX_IDEAS} ideas.")
     trusted = {(item["dimension"], item["group"]) for item in trusted_slices(slices)}
@@ -365,7 +382,7 @@ def run_agent(
     content = call_model(messages)
     try:
         raw_ideas, dropped_invalid = parse_ideas(content, slices)
-    except LabInvalidJSON:
+    except LabAgentError:
         retry_messages = [
             *messages,
             {"role": "assistant", "content": content},
@@ -377,9 +394,6 @@ def run_agent(
         except LabAgentError as exc:
             store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
             raise
-    except LabAgentError as exc:
-        store.set_kv("lab.last_attempt", _run_record(now_ts, "error", str(exc), 0, model, source))
-        raise
     if not raw_ideas and dropped_invalid == 0:
         message = "The model returned no ideas."
         record = _run_record(now_ts, "ok", message, 0, model, source)

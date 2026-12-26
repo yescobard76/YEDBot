@@ -190,8 +190,10 @@ def test_parse_ideas_strict_json_and_trusted_refs() -> None:
 
     with pytest.raises(LabAgentError, match="not valid JSON"):
         parse_ideas("not json", slices)
-    with pytest.raises(LabAgentError, match="only the key 'ideas'"):
-        parse_ideas(json.dumps({"ideas": [], "extra": 1}), slices)
+    with pytest.raises(LabAgentError, match="key 'ideas' or a list of ideas"):
+        parse_ideas(json.dumps({"note": "no ideas"}), slices)
+    with pytest.raises(LabAgentError, match="key 'ideas' or a list of ideas"):
+        parse_ideas(json.dumps({"a": [], "b": []}), slices)
     with pytest.raises(LabAgentError, match="must be a list"):
         parse_ideas(json.dumps({"ideas": {}}), slices)
     too_many = json.dumps({"ideas": [_idea_payload(name=f"Idea {i}") for i in range(4)]})
@@ -201,6 +203,41 @@ def test_parse_ideas_strict_json_and_trusted_refs() -> None:
     ideas, dropped = parse_ideas(missing_name, slices)
     assert ideas == []
     assert dropped == 1
+
+
+def test_parse_ideas_accepts_extra_keys_and_ignores_them() -> None:
+    slices = _slices()
+    content = json.dumps({"ideas": [_idea_payload()], "extra": 1, "notes": "ignored"})
+
+    ideas, dropped = parse_ideas(content, slices)
+
+    assert len(ideas) == 1
+    assert ideas[0]["name"] == "Retrace 0.33"
+    assert dropped == 0
+
+
+def test_parse_ideas_accepts_direct_list() -> None:
+    slices = _slices()
+    content = json.dumps([_idea_payload()])
+
+    ideas, dropped = parse_ideas(content, slices)
+    assert len(ideas) == 1
+    assert dropped == 0
+
+    prose = f"Here are the ideas:\n{content}\nDone."
+    ideas, dropped = parse_ideas(prose, slices)
+    assert len(ideas) == 1
+    assert dropped == 0
+
+
+def test_parse_ideas_accepts_dict_with_single_list() -> None:
+    slices = _slices()
+    content = json.dumps({"proposals": [_idea_payload()]})
+
+    ideas, dropped = parse_ideas(content, slices)
+
+    assert len(ideas) == 1
+    assert dropped == 0
 
 
 def test_parse_ideas_accepts_markdown_fences() -> None:
@@ -414,6 +451,83 @@ def test_run_agent_retries_once_when_json_is_invalid(
         assert store.get_kv("lab.last_attempt")["status"] == "ok"
     finally:
         store.close()
+
+
+def test_run_agent_retries_once_on_weird_shape(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LAB_LLM_BASE_URL", raising=False)
+    store = Store(tmp_path / "lab.db")
+    try:
+        calls: list[list[dict[str, str]]] = []
+        weird = json.dumps({"a": [], "b": []})
+        valid = json.dumps({"ideas": [_idea_payload()]})
+
+        def chat(messages: object, cfg: object) -> str:
+            calls.append(list(messages))
+            return weird if len(calls) == 1 else valid
+
+        result = run_agent(store, _slices(), chat=chat, now=1_800_000_000, root=tmp_path)
+        assert len(calls) == 2
+        assert calls[1][-2] == {"role": "assistant", "content": weird}
+        assert calls[1][-1] == {"role": "user", "content": RETRY_JSON_PROMPT}
+        assert result["ideas_added"] == 1
+        assert store.get_kv("lab.last_attempt")["status"] == "ok"
+    finally:
+        store.close()
+
+
+def test_run_agent_weird_shape_retry_failure_saves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LAB_LLM_BASE_URL", raising=False)
+    store = Store(tmp_path / "lab.db")
+    try:
+        calls = 0
+
+        def chat(messages: object, cfg: object) -> str:
+            nonlocal calls
+            calls += 1
+            return json.dumps({"note": "no ideas"})
+
+        with pytest.raises(LabAgentError, match="key 'ideas' or a list of ideas"):
+            run_agent(store, _slices(), chat=chat, now=1_800_000_000, root=tmp_path)
+        assert calls == 2
+        assert store.list_lab_ideas() == []
+        attempt = store.get_kv("lab.last_attempt")
+        assert attempt["status"] == "error"
+        assert "key 'ideas' or a list of ideas" in attempt["message"]
+        assert store.get_kv("lab.last_run") is None
+    finally:
+        store.close()
+
+
+def test_chat_completion_sends_json_mode_on_default_route(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payloads: list[dict[str, object]] = []
+
+    def fake_post(url: str, **kwargs: object) -> _FakeResponse:
+        payload = kwargs.get("json")
+        assert isinstance(payload, dict)
+        payloads.append(payload)
+        return _FakeResponse(200, {"choices": [{"message": {"content": "{}"}}]})
+
+    monkeypatch.setattr(lab_agent.httpx, "post", fake_post)
+    default_cfg = {
+        "base_url": "https://text.pollinations.ai/openai",
+        "api_key": "",
+        "model": "openai-fast",
+        "timeout": 5.0,
+        "source": "default",
+        "configured": True,
+    }
+    chat_completion([{"role": "user", "content": "hi"}], default_cfg)
+    assert payloads[0]["response_format"] == {"type": "json_object"}
+
+    env_cfg = dict(default_cfg, base_url="https://example.test/v1", source="env")
+    chat_completion([{"role": "user", "content": "hi"}], env_cfg)
+    assert "response_format" not in payloads[1]
 
 
 def test_run_agent_disabled_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

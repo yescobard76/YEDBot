@@ -97,6 +97,8 @@ export default function LabCard({ snap }: { snap: Snapshot }) {
   };
 
   const lastRun = data?.last_run ?? null;
+  const lastAttempt = data?.last_attempt ?? null;
+  const runStatus = lastRun?.status ?? lastAttempt?.status ?? null;
   const llm = data?.llm ?? null;
   const activeIdeas = (data?.items ?? []).filter((idea) => idea.status !== 'rejected');
   const learned = data?.learned ?? [];
@@ -113,7 +115,7 @@ export default function LabCard({ snap }: { snap: Snapshot }) {
       actions={
         <>
           {data && (
-            <Pill tone={runStatusTone(lastRun?.status)}>{t(runStatusLabel(lastRun?.status))}</Pill>
+            <Pill tone={runStatusTone(runStatus)}>{t(runStatusLabel(runStatus))}</Pill>
           )}
           <button type="button" className="btn sm" onClick={runNow} disabled={running}>
             {running ? t('Probando…') : t('Probar ahora')}
