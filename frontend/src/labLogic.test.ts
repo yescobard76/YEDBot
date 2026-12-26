@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LAB_DEFAULT_RETRY_AFTER,
   LAB_RETRY_MS,
   LAB_WEEK_MS,
+  labNoticeFromError,
+  labNoticeFromResult,
+  parseRetryAfter,
   runStatusLabel,
   runStatusTone,
+  secondsLeft,
   shouldAutoRun,
   sliceGroupLabel,
   statusLabel,
   statusTone,
   trustedSlices,
 } from './labLogic';
-import type { LabIdeasResponse, LabSlicesResponse } from './types';
+import type { LabIdeasResponse, LabRunResponse, LabSlicesResponse } from './types';
 
 function makeIdeas(overrides: Partial<LabIdeasResponse> = {}): LabIdeasResponse {
   return {
@@ -203,6 +208,75 @@ describe('trustedSlices', () => {
 
   it('returns an empty list without data', () => {
     expect(trustedSlices(null)).toEqual([]);
+  });
+});
+
+describe('lab run notices', () => {
+  const baseRun: LabRunResponse = {
+    ok: true,
+    message: 'Saved 1 new idea.',
+    ideas_added: 1,
+    ideas: [],
+    dropped: 0,
+    model: 'openai-fast',
+    last_run: null,
+    last_attempt: null,
+    llm: makeIdeas().llm,
+  };
+
+  it('reads retry_after seconds and falls back to 45', () => {
+    expect(parseRetryAfter(31)).toBe(31);
+    expect(parseRetryAfter('31')).toBe(31);
+    expect(parseRetryAfter(2.2)).toBe(3);
+    expect(parseRetryAfter(0)).toBe(LAB_DEFAULT_RETRY_AFTER);
+    expect(parseRetryAfter(-5)).toBe(LAB_DEFAULT_RETRY_AFTER);
+    expect(parseRetryAfter(undefined)).toBe(LAB_DEFAULT_RETRY_AFTER);
+    expect(parseRetryAfter('nope')).toBe(LAB_DEFAULT_RETRY_AFTER);
+  });
+
+  it('counts down whole seconds and never goes below zero', () => {
+    expect(secondsLeft(31_000, 0)).toBe(31);
+    expect(secondsLeft(31_000, 1_000)).toBe(30);
+    expect(secondsLeft(31_000, 30_001)).toBe(1);
+    expect(secondsLeft(31_000, 31_000)).toBe(0);
+    expect(secondsLeft(31_000, 40_000)).toBe(0);
+  });
+
+  it('maps run results to notices', () => {
+    expect(labNoticeFromResult({ ...baseRun, status: 'done' })).toBeNull();
+    expect(
+      labNoticeFromResult({ ...baseRun, ok: false, status: 'error', code: 'rate_limited', retry_after: 31 }),
+    ).toEqual({ kind: 'rate_limited', retryAfter: 31 });
+    expect(
+      labNoticeFromResult({ ...baseRun, ok: false, status: 'error', code: 'rate_limited', retry_after: null }),
+    ).toEqual({ kind: 'rate_limited', retryAfter: 45 });
+    expect(
+      labNoticeFromResult({ ...baseRun, ok: false, status: 'error', code: 'timeout' }),
+    ).toEqual({ kind: 'timeout' });
+    expect(
+      labNoticeFromResult({ ...baseRun, ok: false, status: 'error', code: 'unavailable' }),
+    ).toEqual({ kind: 'unavailable' });
+    expect(labNoticeFromResult({ ...baseRun, ok: false, status: 'error' })).toEqual({
+      kind: 'unavailable',
+    });
+  });
+
+  it('maps thrown errors to notices', () => {
+    expect(labNoticeFromError(Object.assign(new Error('Error 524'), { status: 524 }))).toEqual({
+      kind: 'network',
+    });
+    expect(labNoticeFromError(Object.assign(new Error('Network error'), { status: 0 }))).toEqual({
+      kind: 'network',
+    });
+    expect(labNoticeFromError(new TypeError('Failed to fetch'))).toEqual({ kind: 'network' });
+    expect(labNoticeFromError(new Error('Error 524'))).toEqual({ kind: 'network' });
+    expect(
+      labNoticeFromError(Object.assign(new Error('busy'), { status: 429, code: 'rate_limited', retryAfter: 31 })),
+    ).toEqual({ kind: 'rate_limited', retryAfter: 31 });
+    expect(labNoticeFromError(Object.assign(new Error('slow'), { code: 'timeout' }))).toEqual({
+      kind: 'timeout',
+    });
+    expect(labNoticeFromError(new Error('boom'))).toEqual({ kind: 'unavailable' });
   });
 });
 

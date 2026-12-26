@@ -243,6 +243,40 @@
   line-height: 1.5;
 }
 
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.notice {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.noticeWarn {
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  background: var(--amber-dim);
+  color: var(--amber-text);
+}
+
+.noticeError {
+  border: 1px solid color-mix(in srgb, var(--negative) 30%, transparent);
+  background: var(--red-dim);
+  color: var(--red-text);
+}
+
 .loading {
   margin: 0;
   font-size: 11.5px;

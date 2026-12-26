@@ -38,6 +38,7 @@ from . import (
     lab,
     lab_agent,
     lab_gate,
+    lab_jobs,
     market_status as market_status_service,
     system as system_service,
     update as update_service,
@@ -1719,35 +1720,30 @@ async def lab_ideas(request: Request, limit: int = Query(default=100, ge=1, le=5
 
 @router.post("/lab/run", response_model=LabRunResponse)
 async def lab_run(request: Request) -> dict:
-    """Ask the free model for up to 3 ideas. Nothing is saved if the model fails."""
+    """Start the free agent in the background and return the job at once.
+
+    The response keeps the LabRunResponse fields. While the job runs it has
+    status "running" and a job_id; poll GET /api/lab/run/status?job_id=... for
+    the final payload (status "done" or "error", plus code and retry_after).
+    A second POST while a job is running returns the same job.
+    """
     engine = _engine(request)
     store = engine.store
-    slices = lab.build_slices(store.lab_trades(), bars=_lab_bars(engine))
-    try:
-        result = await asyncio.to_thread(lab_agent.run_agent, store, slices)
-    except lab_agent.LabAgentError as exc:
-        return {
-            "ok": False,
-            "message": str(exc),
-            "ideas_added": 0,
-            "ideas": [],
-            "dropped": 0,
-            "model": lab_agent.llm_status()["model"],
-            "last_run": store.get_kv("lab.last_run"),
-            "last_attempt": store.get_kv("lab.last_attempt"),
-            "llm": lab_agent.llm_status(),
-        }
-    return {
-        "ok": True,
-        "message": result["message"],
-        "ideas_added": result["ideas_added"],
-        "ideas": result["ideas"],
-        "dropped": result["dropped"],
-        "model": result["model"],
-        "last_run": store.get_kv("lab.last_run"),
-        "last_attempt": store.get_kv("lab.last_attempt"),
-        "llm": lab_agent.llm_status(),
-    }
+
+    def work() -> dict:
+        slices = lab.build_slices(store.lab_trades(), bars=_lab_bars(engine))
+        return lab_agent.run_agent(store, slices)
+
+    return lab_jobs.get_runner().start(store, work)
+
+
+@router.get("/lab/run/status", response_model=LabRunResponse)
+async def lab_run_status(job_id: str | None = None) -> dict:
+    """Return the current or last lab run job, or 404 when there is none."""
+    job = lab_jobs.get_runner().snapshot()
+    if job is None or (job_id is not None and job.get("job_id") != job_id):
+        raise HTTPException(status_code=404, detail="Lab run job not found.")
+    return job
 
 
 @router.post("/lab/ideas/{idea_id}/test", response_model=LabTestResponse)

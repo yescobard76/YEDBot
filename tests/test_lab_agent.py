@@ -19,12 +19,15 @@ from server.lab_agent import (
     SYSTEM_PROMPT,
     LabAgentError,
     LabLLMUnavailable,
+    LabRateLimited,
+    LabTimeout,
     build_messages,
     chat_completion,
     chat_url,
     llm_config,
     llm_status,
     parse_ideas,
+    parse_retry_after,
     run_agent,
 )
 from server.timeutil import timestamp_for
@@ -110,6 +113,15 @@ def test_llm_config_defaults_and_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert llm_status()["base_url"] == ""
 
 
+def test_parse_retry_after_reads_seconds_and_defaults_to_45() -> None:
+    assert parse_retry_after("Retry after 31s, or get unlimited replies") == 31
+    assert parse_retry_after("Free limit reached: 1 reply every 45 seconds per network.") == 45
+    assert parse_retry_after("Retry after 12 seconds") == 12
+    assert parse_retry_after("Retry-After: 7") == 7
+    assert parse_retry_after("Free model is busy.") == 45
+    assert parse_retry_after("") == 45
+
+
 def test_chat_url_variants() -> None:
     assert chat_url("https://text.pollinations.ai/openai") == "https://text.pollinations.ai/openai"
     assert chat_url("https://example.test/v1") == "https://example.test/v1/chat/completions"
@@ -140,16 +152,39 @@ def test_chat_completion_handles_errors(monkeypatch: pytest.MonkeyPatch) -> None
         raise httpx.TimeoutException("slow")
 
     monkeypatch.setattr(lab_agent.httpx, "post", timeout_post)
-    with pytest.raises(LabLLMUnavailable, match="did not answer in time"):
+    with pytest.raises(LabTimeout, match="did not answer in time") as timeout_exc:
         chat_completion([{"role": "user", "content": "hi"}], cfg)
+    assert timeout_exc.value.code == "timeout"
+    assert timeout_exc.value.retry_after is None
 
     def limit_post(*args: object, **kwargs: object) -> _FakeResponse:
         return _FakeResponse(402, {"error": {"message": "FREE_LIMIT"}})
 
     monkeypatch.setattr(lab_agent.httpx, "post", limit_post)
-    with pytest.raises(LabLLMUnavailable, match="Free model is busy") as exc:
+    with pytest.raises(LabRateLimited, match="Free model is busy") as exc:
         chat_completion([{"role": "user", "content": "hi"}], cfg)
-    assert "FREE_LIMIT" in str(exc.value)
+    assert exc.value.code == "rate_limited"
+    assert exc.value.retry_after == 45
+    assert "FREE_LIMIT" not in str(exc.value)
+
+    def busy_post(*args: object, **kwargs: object) -> _FakeResponse:
+        return _FakeResponse(
+            429,
+            {
+                "error": {
+                    "message": (
+                        "Free limit reached: 1 reply every 45 seconds per network. "
+                        "Retry after 31s, or get unlimited replies with a Pollinations API key."
+                    )
+                }
+            },
+        )
+
+    monkeypatch.setattr(lab_agent.httpx, "post", busy_post)
+    with pytest.raises(LabRateLimited, match="Retry in 31 s") as busy_exc:
+        chat_completion([{"role": "user", "content": "hi"}], cfg)
+    assert busy_exc.value.retry_after == 31
+    assert "Pollinations" not in str(busy_exc.value)
 
     def server_post(*args: object, **kwargs: object) -> _FakeResponse:
         return _FakeResponse(500, {"detail": "boom"})
@@ -359,6 +394,27 @@ def test_run_agent_model_failure_saves_nothing(
         attempt = store.get_kv("lab.last_attempt")
         assert attempt["status"] == "error"
         assert "busy" in attempt["message"]
+        assert store.get_kv("lab.last_run") is None
+    finally:
+        store.close()
+
+
+def test_run_agent_rate_limit_saves_short_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LAB_LLM_BASE_URL", raising=False)
+    store = Store(tmp_path / "lab.db")
+    try:
+        def limited(messages: object, cfg: object) -> str:
+            raise LabRateLimited(31)
+
+        with pytest.raises(LabRateLimited) as exc:
+            run_agent(store, _slices(), chat=limited, now=1_800_000_000, root=tmp_path)
+        assert exc.value.retry_after == 31
+        attempt = store.get_kv("lab.last_attempt")
+        assert attempt["status"] == "error"
+        assert attempt["message"] == "Free model is busy. Retry in 31 s."
+        assert "Pollinations" not in attempt["message"]
         assert store.get_kv("lab.last_run") is None
     finally:
         store.close()
