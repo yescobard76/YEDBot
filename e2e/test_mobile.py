@@ -283,3 +283,16 @@ def test_mobile_touch_targets_and_modals(mobile: Dashboard) -> None:
     dialog.wait_for(state="hidden", timeout=5000)
 
     mobile.assert_clean("táctil y modales móvil")
+
+
+def test_mobile_monte_carlo_button_is_44px(mobile: Dashboard) -> None:
+    mobile.open()
+    page = mobile.page
+    _set_mode(page, "Avanzado")
+    _click_nav(page, "Estadísticas")
+    wait_heading(page, "Estadísticas y rendimiento")
+    mobile.wait_idle()
+    box = page.get_by_role("button", name="Simular", exact=True).bounding_box()
+    assert box is not None
+    assert box["height"] >= 43.5, box
+    mobile.assert_clean("botón simular móvil")

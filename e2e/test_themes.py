@@ -297,3 +297,32 @@ def test_mobile_theme_picker_and_print(dashboard: Dashboard) -> None:
     assert not _has_image(printed["image"]), printed
     assert printed["token"] == "#ffffff", printed
     dashboard.assert_clean("temas móvil e impresión")
+
+
+def test_print_hides_chrome_on_panel_pages(dashboard: Dashboard) -> None:
+    page = dashboard.page
+    page.emulate_media(reduced_motion="reduce")
+    dashboard.open()
+
+    page.emulate_media(media="print")
+    page.wait_for_timeout(150)
+    assert not page.locator(".sidebar").is_visible()
+    assert not page.locator(".topbar").is_visible()
+    assert not page.locator(".legal-footer").is_visible()
+    assert page.locator("h1.page-title").is_visible()
+    page.emulate_media(media="screen")
+    page.wait_for_timeout(100)
+    assert page.locator(".sidebar").is_visible()
+
+    set_mode(page, "Avanzado")
+    wait_nav(page, NAV_AVANZADO)
+    click_nav(page, "Datos")
+    wait_heading(page, "Datos")
+    dashboard.wait_idle()
+    page.emulate_media(media="print")
+    page.wait_for_timeout(150)
+    assert not page.locator(".sidebar").is_visible()
+    assert not page.locator(".topbar").is_visible()
+    assert page.locator("h1.page-title").is_visible()
+    page.emulate_media(media="screen")
+    dashboard.assert_clean("impresión")

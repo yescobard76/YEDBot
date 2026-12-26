@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "YEDTradingBot",
+  "name": "YEDBot",
   "short_name": "YEDBot",
   "description": "Dashboard for the YEDBot trading bot.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#05080c",
-  "theme_color": "#0a1f2f",
+  "background_color": "#0b2233",
+  "theme_color": "#0b2233",
   "icons": [
     {
       "src": "/icons/icon-192.png",

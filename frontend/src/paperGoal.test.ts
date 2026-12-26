@@ -30,6 +30,12 @@ describe('paperGoalStatus and progress', () => {
     expect(paperGoalStatus(goal({ trades: 40, status: 'passed', reached: true })).key).toBe('passed');
   });
 
+  it('translates every status pill to English', () => {
+    for (const word of ['Recién empieza', 'Pasado', 'En camino', 'Por debajo']) {
+      expect(translate('en', word)).not.toBe(word);
+    }
+  });
+
   it('computes progress and trades left', () => {
     expect(paperGoalProgress(goal({ trades: 10, target_trades: 40 }))).toEqual({
       pct: 25,
