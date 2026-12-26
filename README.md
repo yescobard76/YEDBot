@@ -221,6 +221,26 @@ en la base local. No lee velas futuras, no inventa datos y no cambia la configur
 Las APIs son `GET /api/paper-goal` y `GET /api/stats/analytics`. Detalle en
 [docs/ANALITICA.md](docs/ANALITICA.md).
 
+## Laboratorio
+
+La tarjeta **Laboratorio** pide ideas al modelo gratis y las prueba con el gate en W1-W6.
+El agente no calcula números, no toca código, riesgo ni ejecución, no abre el holdout y
+no hace merge.
+
+- `POST /api/lab/run` arranca el agente en segundo plano y responde al instante con
+  `status: "running"` y un `job_id`. Si ya hay un job corriendo, devuelve el mismo.
+- `GET /api/lab/run/status?job_id=...` devuelve `status` (`running`, `done` o `error`) y
+  los mismos campos de la respuesta anterior (`ok`, `message`, `ideas_added`, `ideas`,
+  `dropped`, `model`, `last_run`, `last_attempt`, `llm`). Si el modelo gratis está
+  ocupado, `code` es `rate_limited` y `retry_after` trae la espera en segundos; un
+  timeout trae `code: "timeout"`; otros fallos traen `code: "unavailable"`.
+- El frontend hace polling cada 2 s (máximo 3 min), muestra «La IA está pensando…» y,
+  si hay límite, un aviso con cuenta regresiva y el botón deshabilitado. Así el túnel
+  del teléfono no corta la petición a los 100 s.
+- Un cliente viejo que llame a `POST /api/lab/run` sigue recibiendo los campos de
+  siempre (`ok: true`, `ideas_added: 0`, `ideas: []`, `last_run`, `last_attempt`, `llm`)
+  y no se rompe; el resultado llega al consultar `GET /api/lab/run/status`.
+
 ## Riesgo 5% y Retesteo 33%
 
 - La configuración inicial (`data/config.json`) usa **5% de riesgo por operación** con

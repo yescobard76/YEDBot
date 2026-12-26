@@ -1,22 +1,46 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { useI18n } from '../i18n';
+import { useI18n, type TFunction } from '../i18n';
 import { Icon } from '../icons';
 import {
+  LAB_DEFAULT_RETRY_AFTER,
+  LAB_POLL_MAX_MS,
+  LAB_POLL_MS,
+  labNoticeFromError,
+  labNoticeFromResult,
   runStatusLabel,
   runStatusTone,
+  secondsLeft,
   shouldAutoRun,
   statusLabel,
   statusTone,
   trustedSlices,
+  type LabRunNotice,
 } from '../labLogic';
-import type { LabIdeasResponse, LabSlicesResponse, Snapshot } from '../types';
+import type { LabIdeasResponse, LabRunResponse, LabSlicesResponse, Snapshot } from '../types';
 import { dateTimeET, num } from '../utils';
 import { Card, Pill } from './ui';
 import styles from './LabCard.module.css';
 
-function errorText(error: unknown): string {
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function loadErrorText(error: unknown, t: TFunction): string {
+  if (labNoticeFromError(error).kind === 'network') {
+    return t('No llegó la respuesta. Prueba otra vez.');
+  }
   return error instanceof Error ? error.message : String(error);
+}
+
+function noticeText(notice: LabRunNotice, cooldown: number, t: TFunction): string {
+  if (notice.kind === 'rate_limited') {
+    const seconds = Math.max(1, cooldown || notice.retryAfter || LAB_DEFAULT_RETRY_AFTER);
+    return t('La IA gratis está ocupada. Espera {seconds} s y prueba otra vez.', { seconds });
+  }
+  if (notice.kind === 'timeout') return t('La IA tardó mucho. Prueba otra vez.');
+  if (notice.kind === 'network') return t('No llegó la respuesta. Prueba otra vez.');
+  return t('La IA no está disponible. Prueba otra vez.');
 }
 
 export default function LabCard({ snap }: { snap: Snapshot }) {
@@ -26,59 +50,107 @@ export default function LabCard({ snap }: { snap: Snapshot }) {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [testingId, setTestingId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<LabRunNotice | null>(null);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [error, setError] = useState('');
   const autoTried = useRef(false);
+  const aliveRef = useRef(true);
+  const runningRef = useRef(false);
   const simulated = snap.data?.quality === 'simulated';
 
+  const applyNotice = (next: LabRunNotice | null) => {
+    setNotice(next);
+    if (next?.kind === 'rate_limited') {
+      const now = Date.now();
+      setNowMs(now);
+      setCooldownUntil(now + (next.retryAfter ?? LAB_DEFAULT_RETRY_AFTER) * 1000);
+    } else {
+      setCooldownUntil(0);
+    }
+  };
+
+  const runAgent = async () => {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    setRunning(true);
+    setError('');
+    applyNotice(null);
+    try {
+      let res: LabRunResponse = await api.labRun();
+      const deadline = Date.now() + LAB_POLL_MAX_MS;
+      while (res.status === 'running' && res.job_id) {
+        if (Date.now() >= deadline) {
+          if (aliveRef.current) applyNotice({ kind: 'timeout' });
+          return;
+        }
+        await sleep(LAB_POLL_MS);
+        if (!aliveRef.current) return;
+        res = await api.labRunStatus(res.job_id);
+      }
+      if (!aliveRef.current) return;
+      if (res.status === 'running') {
+        applyNotice({ kind: 'timeout' });
+        return;
+      }
+      if (!res.ok) applyNotice(labNoticeFromResult(res));
+      try {
+        const refreshed = await api.labIdeas();
+        if (aliveRef.current) setData(refreshed);
+      } catch (err) {
+        if (aliveRef.current && res.ok) applyNotice(labNoticeFromError(err));
+      }
+    } catch (err) {
+      if (aliveRef.current) applyNotice(labNoticeFromError(err));
+    } finally {
+      runningRef.current = false;
+      if (aliveRef.current) setRunning(false);
+    }
+  };
+
   useEffect(() => {
-    let alive = true;
+    aliveRef.current = true;
     const boot = async () => {
       try {
         const [ideasRes, slicesRes] = await Promise.all([api.labIdeas(), api.labSlices()]);
-        if (!alive) return;
+        if (!aliveRef.current) return;
         setData(ideasRes);
         setSlices(slicesRes);
         setLoading(false);
         if (!autoTried.current && shouldAutoRun(ideasRes, Date.now(), simulated)) {
           autoTried.current = true;
-          setRunning(true);
-          try {
-            const runRes = await api.labRun();
-            if (!alive) return;
-            if (!runRes.ok) setError(runRes.message);
-            const refreshed = await api.labIdeas();
-            if (alive) setData(refreshed);
-          } catch (err) {
-            if (alive) setError(errorText(err));
-          } finally {
-            if (alive) setRunning(false);
-          }
+          await runAgent();
         }
       } catch (err) {
-        if (!alive) return;
-        setError(errorText(err));
+        if (!aliveRef.current) return;
+        setError(loadErrorText(err, t));
         setLoading(false);
       }
     };
     void boot();
     return () => {
-      alive = false;
+      aliveRef.current = false;
     };
   }, [simulated]);
 
-  const runNow = async () => {
-    setRunning(true);
-    setError('');
-    try {
-      const res = await api.labRun();
-      if (!res.ok) setError(res.message);
-      const refreshed = await api.labIdeas();
-      setData(refreshed);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setRunning(false);
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownUntil]);
+
+  const cooldown = cooldownUntil ? secondsLeft(cooldownUntil, nowMs) : 0;
+
+  useEffect(() => {
+    if (cooldownUntil && cooldown <= 0) {
+      setCooldownUntil(0);
+      setNotice((current) => (current?.kind === 'rate_limited' ? null : current));
     }
+  }, [cooldownUntil, cooldown]);
+
+  const runNow = () => {
+    if (running || cooldown > 0) return;
+    void runAgent();
   };
 
   const testIdea = async (ideaId: number) => {
@@ -90,7 +162,7 @@ export default function LabCard({ snap }: { snap: Snapshot }) {
       const refreshed = await api.labIdeas();
       setData(refreshed);
     } catch (err) {
-      setError(errorText(err));
+      setError(loadErrorText(err, t));
     } finally {
       setTestingId(null);
     }
@@ -117,12 +189,31 @@ export default function LabCard({ snap }: { snap: Snapshot }) {
           {data && (
             <Pill tone={runStatusTone(runStatus)}>{t(runStatusLabel(runStatus))}</Pill>
           )}
-          <button type="button" className="btn sm" onClick={runNow} disabled={running}>
-            {running ? t('Probando…') : t('Probar ahora')}
+          <button
+            type="button"
+            className="btn sm"
+            onClick={runNow}
+            disabled={running || cooldown > 0}
+          >
+            {running ? t('Pensando…') : t('Probar ahora')}
           </button>
         </>
       }
     >
+      {running && (
+        <div className={styles.thinking} role="status" aria-live="polite">
+          <span className="spinner" style={{ width: 14, height: 14 }} aria-hidden="true" />
+          <span>{t('La IA está pensando…')}</span>
+        </div>
+      )}
+      {notice && (
+        <div
+          className={`${styles.notice} ${notice.kind === 'rate_limited' ? styles.noticeWarn : styles.noticeError}`}
+          role="alert"
+        >
+          {noticeText(notice, cooldown, t)}
+        </div>
+      )}
       {error && (
         <div className={styles.error} role="alert">
           {error}

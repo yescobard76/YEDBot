@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from datetime import date
 from pathlib import Path
 
@@ -10,13 +12,20 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from server import lab_agent, lab_gate
+from server import lab_agent, lab_gate, lab_jobs
 from server.api import router
 from server.config import Settings
 from server.db import Store
 from server.engine import TradingEngine
-from server.lab_agent import LabLLMUnavailable
+from server.lab_agent import LabLLMUnavailable, LabRateLimited, LabTimeout
 from server.timeutil import timestamp_for
+
+
+@pytest.fixture(autouse=True)
+def _fresh_lab_runner():
+    lab_jobs.reset_runner()
+    yield
+    lab_jobs.reset_runner()
 
 
 def _trade(index: int) -> dict:
@@ -95,6 +104,33 @@ def _passing_outcome() -> dict:
     }
 
 
+def _start_run(client: TestClient) -> dict:
+    response = client.post("/api/lab/run")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["ok"] is True
+    assert body["status"] == "running"
+    assert body["job_id"]
+    return body
+
+
+def _wait_job(client: TestClient, job_id: str, timeout: float = 5.0) -> dict:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        response = client.get("/api/lab/run/status", params={"job_id": job_id})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        if body["status"] != "running":
+            return body
+        time.sleep(0.01)
+    raise AssertionError(f"lab job {job_id} did not finish in {timeout}s")
+
+
+def _run_and_wait(client: TestClient) -> dict:
+    started = _start_run(client)
+    return _wait_job(client, started["job_id"])
+
+
 def test_lab_slices_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client, store = _make_client(tmp_path, monkeypatch)
     try:
@@ -166,10 +202,9 @@ def test_lab_run_saves_ideas_and_lists_learned(
             }
         )
         monkeypatch.setattr(lab_agent, "chat_completion", lambda messages, cfg: content)
-        response = client.post("/api/lab/run")
-        assert response.status_code == 200, response.text
-        body = response.json()
+        body = _run_and_wait(client)
         assert body["ok"] is True
+        assert body["status"] == "done"
         assert body["ideas_added"] == 1
         assert body["dropped"] == 1
         assert body["model"] == "openai-fast"
@@ -200,9 +235,7 @@ def test_lab_run_accepts_list_shaped_model_output(
     try:
         content = json.dumps([_idea_payload()])
         monkeypatch.setattr(lab_agent, "chat_completion", lambda messages, cfg: content)
-        response = client.post("/api/lab/run")
-        assert response.status_code == 200, response.text
-        body = response.json()
+        body = _run_and_wait(client)
         assert body["ok"] is True
         assert body["ideas_added"] == 1
         assert body["last_run"]["status"] == "ok"
@@ -221,10 +254,11 @@ def test_lab_run_model_failure_returns_ok_false(
             raise LabLLMUnavailable("Free model is busy or rate limited.")
 
         monkeypatch.setattr(lab_agent, "chat_completion", fail)
-        response = client.post("/api/lab/run")
-        assert response.status_code == 200, response.text
-        body = response.json()
+        body = _run_and_wait(client)
         assert body["ok"] is False
+        assert body["status"] == "error"
+        assert body["code"] == "unavailable"
+        assert body["retry_after"] is None
         assert "busy" in body["message"]
         assert body["ideas_added"] == 0
         assert body["ideas"] == []
@@ -248,15 +282,155 @@ def test_lab_run_no_data_returns_ok_true(
             return "{}"
 
         monkeypatch.setattr(lab_agent, "chat_completion", chat)
-        response = client.post("/api/lab/run")
-        assert response.status_code == 200, response.text
-        body = response.json()
+        body = _run_and_wait(client)
         assert called is False
         assert body["ok"] is True
+        assert body["status"] == "done"
         assert body["ideas_added"] == 0
         assert "Not enough data" in body["message"]
         assert body["last_run"]["status"] == "no_data"
     finally:
+        store.close()
+
+
+def test_lab_run_status_before_any_job_is_404(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, store = _make_client(tmp_path, monkeypatch)
+    try:
+        response = client.get("/api/lab/run/status")
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Lab run job not found."
+    finally:
+        store.close()
+
+
+def test_lab_run_returns_at_once_and_status_returns_the_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, store = _make_client(tmp_path, monkeypatch)
+    release = threading.Event()
+    try:
+        content = json.dumps({"ideas": [_idea_payload()]})
+
+        def slow_chat(messages: object, cfg: object) -> str:
+            release.wait(5)
+            return content
+
+        monkeypatch.setattr(lab_agent, "chat_completion", slow_chat)
+        started_at = time.monotonic()
+        started = _start_run(client)
+        elapsed = time.monotonic() - started_at
+        assert elapsed < 1.0
+        assert started["ideas"] == []
+        assert started["ideas_added"] == 0
+        assert started["llm"]["model"] == "openai-fast"
+
+        running = client.get("/api/lab/run/status", params={"job_id": started["job_id"]})
+        assert running.status_code == 200
+        assert running.json()["status"] == "running"
+        assert running.json()["job_id"] == started["job_id"]
+
+        wrong = client.get("/api/lab/run/status", params={"job_id": "other"})
+        assert wrong.status_code == 404
+
+        release.set()
+        done = _wait_job(client, started["job_id"])
+        assert done["status"] == "done"
+        assert done["ok"] is True
+        assert done["ideas_added"] == 1
+        assert done["ideas"][0]["name"] == "Retrace 0.33"
+        assert done["last_run"]["status"] == "ok"
+        assert done["last_attempt"] == done["last_run"]
+        assert done["llm"]["cost"] == "$0"
+
+        latest = client.get("/api/lab/run/status")
+        assert latest.status_code == 200
+        assert latest.json()["job_id"] == started["job_id"]
+        assert latest.json()["status"] == "done"
+    finally:
+        release.set()
+        store.close()
+
+
+def test_lab_run_rate_limited_returns_code_and_retry_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, store = _make_client(tmp_path, monkeypatch)
+    try:
+        def limited(messages: object, cfg: object) -> str:
+            raise LabRateLimited(31)
+
+        monkeypatch.setattr(lab_agent, "chat_completion", limited)
+        body = _run_and_wait(client)
+        assert body["ok"] is False
+        assert body["status"] == "error"
+        assert body["code"] == "rate_limited"
+        assert body["retry_after"] == 31
+        assert body["message"] == "Free model is busy. Retry in 31 s."
+        assert "Pollinations" not in body["message"]
+        assert body["last_attempt"]["status"] == "error"
+        assert body["last_attempt"]["message"] == "Free model is busy. Retry in 31 s."
+        assert body["last_run"] is None
+        assert body["ideas"] == []
+        assert client.get("/api/lab/ideas").json()["items"] == []
+    finally:
+        store.close()
+
+
+def test_lab_run_timeout_returns_code_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, store = _make_client(tmp_path, monkeypatch)
+    try:
+        def slow(messages: object, cfg: object) -> str:
+            raise LabTimeout()
+
+        monkeypatch.setattr(lab_agent, "chat_completion", slow)
+        body = _run_and_wait(client)
+        assert body["ok"] is False
+        assert body["status"] == "error"
+        assert body["code"] == "timeout"
+        assert body["retry_after"] is None
+        assert body["message"] == "The free model did not answer in time."
+        assert body["last_attempt"]["message"] == "The free model did not answer in time."
+    finally:
+        store.close()
+
+
+def test_lab_run_keeps_one_job_at_a_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, store = _make_client(tmp_path, monkeypatch)
+    release = threading.Event()
+    calls = 0
+    try:
+        content = json.dumps({"ideas": [_idea_payload()]})
+
+        def slow_chat(messages: object, cfg: object) -> str:
+            nonlocal calls
+            calls += 1
+            release.wait(5)
+            return content
+
+        monkeypatch.setattr(lab_agent, "chat_completion", slow_chat)
+        first = _start_run(client)
+        second = _start_run(client)
+        assert second["job_id"] == first["job_id"]
+        assert second["status"] == "running"
+
+        release.set()
+        done = _wait_job(client, first["job_id"])
+        assert done["status"] == "done"
+        assert calls == 1
+
+        third = _start_run(client)
+        assert third["job_id"] != first["job_id"]
+        release.set()
+        finished = _wait_job(client, third["job_id"])
+        assert finished["status"] == "done"
+    finally:
+        release.set()
         store.close()
 
 

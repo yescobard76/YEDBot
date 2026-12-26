@@ -167,6 +167,40 @@ describe('api client', () => {
     expect(wsUrl()).toBe('ws://localhost:3000/api/ws');
   });
 
+  it('calls the lab run status endpoint with the job id', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true, status: 'running' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await api.labRunStatus('job-1');
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/lab/run/status?job_id=job-1', {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
+  it('keeps the structured lab error code and retry_after', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({ detail: 'Free model is busy.', code: 'rate_limited', retry_after: 31 }, false, 429),
+      ),
+    );
+
+    await expect(api.labRun()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 429,
+      code: 'rate_limited',
+      retryAfter: 31,
+      message: 'Free model is busy.',
+    });
+  });
+
+  it('turns a network failure into an ApiError with status 0', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+    await expect(api.labRun()).rejects.toMatchObject({ name: 'ApiError', status: 0 });
+  });
+
   it('sends persist: false when comparing presets without saving', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ comparison: [] }));
     vi.stubGlobal('fetch', fetchMock);

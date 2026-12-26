@@ -14,7 +14,7 @@ import pytest
 from fastapi import FastAPI, WebSocketDisconnect
 from fastapi.testclient import TestClient
 
-from server import config as config_module, notify, update
+from server import config as config_module, lab_jobs, notify, update
 from server.api import protect_http, router as api_router
 from server.backup_api import router as backup_router
 from server.broker import SimulatedBroker
@@ -111,9 +111,11 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setattr(update, "cached_status", lambda *args, **kwargs: None)
     notify.reset()
     update.clear_cache()
+    lab_jobs.reset_runner()
     yield
     notify.reset()
     update.clear_cache()
+    lab_jobs.reset_runner()
 
 
 @pytest.fixture
@@ -331,6 +333,7 @@ ROUTE_CASES = [
     _case("GET", "/lab/slices"),
     _case("GET", "/lab/ideas"),
     _case("POST", "/lab/run"),
+    _case("GET", "/lab/run/status", expected=(200, 404)),
     _case(
         "POST",
         "/lab/ideas/{idea_id}/test",

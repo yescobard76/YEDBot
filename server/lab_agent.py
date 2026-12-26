@@ -30,12 +30,15 @@ from .timeutil import et_date_str
 DEFAULT_LLM_BASE_URL = "https://text.pollinations.ai/openai"
 DEFAULT_LLM_MODEL = "openai-fast"
 DEFAULT_LLM_TIMEOUT = 45.0
+DEFAULT_RETRY_AFTER = 45
 MAX_IDEAS = 3
 MAX_TESTED_IDEAS = 30
 INVALID_JSON_MESSAGE = "Model output is not valid JSON."
 SHAPE_ERROR_MESSAGE = "Model output must be a JSON object with the key 'ideas' or a list of ideas."
 RETRY_JSON_PROMPT = 'Return ONLY a JSON object like {"ideas": [...]} with no other keys and no prose.'
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
+_RETRY_AFTER_RE = re.compile(r"retry[- ]after[:\s]+(\d+)", re.IGNORECASE)
+_SECONDS_RE = re.compile(r"(\d+)\s*(?:seconds?|secs?|s)\b", re.IGNORECASE)
 
 SYSTEM_PROMPT = """You are the YEDBot research assistant. You read only the stats summary and the list of ideas already tested. You do not calculate numbers, do not write code, do not change config, risk or execution, and you never open the holdout or the forward gate.
 
@@ -55,6 +58,9 @@ Output schema:
 class LabAgentError(RuntimeError):
     """The agent could not produce valid ideas; nothing is saved."""
 
+    code = "unavailable"
+    retry_after: int | None = None
+
 
 class LabInvalidJSON(LabAgentError):
     """The model reply has no parseable JSON object."""
@@ -62,6 +68,34 @@ class LabInvalidJSON(LabAgentError):
 
 class LabLLMUnavailable(LabAgentError):
     """No free model route answered."""
+
+
+class LabRateLimited(LabLLMUnavailable):
+    """The free model route is rate limited or out of quota."""
+
+    code = "rate_limited"
+
+    def __init__(self, retry_after: int = DEFAULT_RETRY_AFTER) -> None:
+        self.retry_after = max(1, int(retry_after))
+        super().__init__(f"Free model is busy. Retry in {self.retry_after} s.")
+
+
+class LabTimeout(LabLLMUnavailable):
+    """The free model route did not answer in time."""
+
+    code = "timeout"
+
+    def __init__(self) -> None:
+        super().__init__("The free model did not answer in time.")
+
+
+def parse_retry_after(text: str) -> int:
+    """Read the wait in seconds from a rate-limit message; default 45."""
+    for pattern in (_RETRY_AFTER_RE, _SECONDS_RE):
+        match = pattern.search(text or "")
+        if match:
+            return max(1, int(match.group(1)))
+    return DEFAULT_RETRY_AFTER
 
 
 def llm_config() -> dict[str, Any]:
@@ -135,6 +169,15 @@ def _error_detail(response: Any) -> str:
     return ""
 
 
+def _retry_after(response: Any) -> int:
+    headers = getattr(response, "headers", None)
+    if headers is not None:
+        raw = str(headers.get("retry-after", "") or "").strip()
+        if raw.isdigit():
+            return max(1, int(raw))
+    return parse_retry_after(_error_detail(response))
+
+
 def chat_completion(
     messages: Sequence[Mapping[str, str]],
     config: Mapping[str, Any] | None = None,
@@ -159,15 +202,11 @@ def chat_completion(
     try:
         response = httpx.post(url, json=payload, headers=headers, timeout=float(cfg["timeout"]))
     except httpx.TimeoutException as exc:
-        raise LabLLMUnavailable("The free model did not answer in time. Try again later.") from exc
+        raise LabTimeout() from exc
     except httpx.HTTPError as exc:
         raise LabLLMUnavailable(f"Could not reach the model endpoint: {exc}") from exc
     if response.status_code in (402, 429):
-        detail = _error_detail(response)
-        suffix = f" {detail}" if detail else ""
-        raise LabLLMUnavailable(
-            f"Free model is busy or rate limited.{suffix} Try again in about 45 seconds or set LAB_LLM_BASE_URL."
-        )
+        raise LabRateLimited(_retry_after(response))
     if response.status_code >= 400:
         raise LabLLMUnavailable(
             f"Model endpoint returned HTTP {response.status_code}: {_error_detail(response)}"

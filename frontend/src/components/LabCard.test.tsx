@@ -1,7 +1,8 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, LANG_STORAGE_KEY } from '../i18n';
+import { LAB_POLL_MAX_MS, LAB_POLL_MS } from '../labLogic';
 import type {
   LabIdeasResponse,
   LabIdea,
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     labIdeas: vi.fn(),
     labSlices: vi.fn(),
     labRun: vi.fn(),
+    labRunStatus: vi.fn(),
     labTestIdea: vi.fn(),
   },
 }));
@@ -144,6 +146,37 @@ function makeSnap(quality = 'historical'): Snapshot {
   return { data: { quality } } as unknown as Snapshot;
 }
 
+function makeRun(overrides: Partial<LabRunResponse> = {}): LabRunResponse {
+  return {
+    ok: true,
+    message: 'Saved 1 new idea.',
+    ideas_added: 1,
+    ideas: [pendingIdea],
+    dropped: 0,
+    model: 'openai-fast',
+    last_run: lastRun,
+    last_attempt: lastRun,
+    llm,
+    status: 'done',
+    job_id: 'job-1',
+    code: null,
+    retry_after: null,
+    ...overrides,
+  };
+}
+
+function runningJob(overrides: Partial<LabRunResponse> = {}): LabRunResponse {
+  return makeRun({
+    message: 'Lab run started.',
+    ideas_added: 0,
+    ideas: [],
+    last_run: null,
+    last_attempt: null,
+    status: 'running',
+    ...overrides,
+  });
+}
+
 function renderCard(quality = 'historical') {
   return render(
     <I18nProvider>
@@ -157,6 +190,7 @@ beforeEach(() => {
   mocks.api.labIdeas.mockReset();
   mocks.api.labSlices.mockReset();
   mocks.api.labRun.mockReset();
+  mocks.api.labRunStatus.mockReset();
   mocks.api.labTestIdea.mockReset();
   mocks.api.labIdeas.mockResolvedValue(makeIdeas());
   mocks.api.labSlices.mockResolvedValue(makeSlices());
@@ -185,51 +219,224 @@ describe('LabCard', () => {
     expect(screen.getAllByRole('button', { name: 'Probar' })).toHaveLength(1);
   });
 
-  it('runs the agent and reloads the ideas', async () => {
+  it('runs the agent, polls the job and reloads the ideas', async () => {
     const newIdea: LabIdea = { ...pendingIdea, id: 4, name: 'New idea' };
-    const runResponse: LabRunResponse = {
-      ok: true,
-      message: 'Saved 1 new idea.',
-      ideas_added: 1,
-      ideas: [newIdea],
-      dropped: 0,
-      model: 'openai-fast',
-      last_run: lastRun,
-      last_attempt: lastRun,
-      llm,
-    };
     mocks.api.labIdeas
       .mockResolvedValueOnce(makeIdeas())
       .mockResolvedValueOnce(makeIdeas({ items: [newIdea, pendingIdea, passedIdea, rejectedIdea] }));
-    mocks.api.labRun.mockResolvedValue(runResponse);
+    mocks.api.labRun.mockResolvedValue(runningJob());
+    mocks.api.labRunStatus.mockResolvedValue(
+      makeRun({ ideas: [newIdea], ideas_added: 1, message: 'Saved 1 new idea.' }),
+    );
     renderCard();
 
     await screen.findByText('Retrace 0.33');
-    fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
 
-    await waitFor(() => expect(mocks.api.labRun).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('New idea')).toBeInTheDocument();
+      expect(mocks.api.labRun).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('La IA está pensando…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Pensando…' })).toBeDisabled();
+      expect(mocks.api.labRunStatus).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LAB_POLL_MS);
+      });
+
+      expect(mocks.api.labRunStatus).toHaveBeenCalledWith('job-1');
+      expect(screen.getByText('New idea')).toBeInTheDocument();
+      expect(screen.queryByText('La IA está pensando…')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('shows the model message when the run returns ok false', async () => {
-    mocks.api.labRun.mockResolvedValue({
-      ok: false,
-      message: 'Free model is busy or rate limited.',
-      ideas_added: 0,
-      ideas: [],
-      dropped: 0,
-      model: 'openai-fast',
-      last_run: null,
-      last_attempt: { ...lastRun, status: 'error', message: 'Free model is busy or rate limited.' },
-      llm,
-    });
+  it('shows the friendly rate limit message with a countdown and disables the button', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.api.labRun.mockResolvedValue(
+        makeRun({
+          ok: false,
+          status: 'error',
+          code: 'rate_limited',
+          retry_after: 3,
+          message: 'Free model is busy. Retry in 3 s.',
+          ideas_added: 0,
+          ideas: [],
+          last_run: null,
+          last_attempt: { ...lastRun, status: 'error', message: 'Free model is busy. Retry in 3 s.' },
+        }),
+      );
+      renderCard();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'La IA gratis está ocupada. Espera 3 s y prueba otra vez.',
+      );
+      expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeDisabled();
+      expect(screen.queryByText(/Free model is busy/)).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent('Espera 2 s');
+      expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeDisabled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent('Espera 1 s');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the timeout message without raw English text', async () => {
+    mocks.api.labRun.mockResolvedValue(
+      makeRun({
+        ok: false,
+        status: 'error',
+        code: 'timeout',
+        retry_after: null,
+        message: 'The free model did not answer in time.',
+        ideas_added: 0,
+        ideas: [],
+        last_run: null,
+        last_attempt: { ...lastRun, status: 'error', message: 'The free model did not answer in time.' },
+      }),
+    );
     renderCard();
 
     await screen.findByText('Retrace 0.33');
     fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Free model is busy or rate limited.',
+      'La IA tardó mucho. Prueba otra vez.',
+    );
+    expect(screen.queryByText(/did not answer in time/)).not.toBeInTheDocument();
+  });
+
+  it('shows the network message on a 524 error', async () => {
+    mocks.api.labRun.mockRejectedValue(Object.assign(new Error('Error 524'), { status: 524 }));
+    renderCard();
+
+    await screen.findByText('Retrace 0.33');
+    fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No llegó la respuesta. Prueba otra vez.',
+    );
+    expect(screen.queryByText(/Error 524/)).not.toBeInTheDocument();
+  });
+
+  it('shows the network message when the connection fails', async () => {
+    mocks.api.labRun.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderCard();
+
+    await screen.findByText('Retrace 0.33');
+    fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No llegó la respuesta. Prueba otra vez.',
+    );
+  });
+
+  it('stops polling after three minutes and shows the timeout message', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.api.labRun.mockResolvedValue(runningJob());
+      mocks.api.labRunStatus.mockResolvedValue(runningJob());
+      renderCard();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Probar ahora' }));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByText('La IA está pensando…')).toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LAB_POLL_MAX_MS + LAB_POLL_MS);
+      });
+
+      expect(screen.getByRole('alert')).toHaveTextContent('La IA tardó mucho. Prueba otra vez.');
+      expect(screen.queryByText('La IA está pensando…')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Probar ahora' })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the rate limit message in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.labRun.mockResolvedValue(
+      makeRun({
+        ok: false,
+        status: 'error',
+        code: 'rate_limited',
+        retry_after: 5,
+        message: 'Free model is busy. Retry in 5 s.',
+        ideas_added: 0,
+        ideas: [],
+        last_run: null,
+        last_attempt: { ...lastRun, status: 'error', message: 'Free model is busy. Retry in 5 s.' },
+      }),
+    );
+    renderCard();
+
+    await screen.findByText('Retrace 0.33');
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The free AI is busy. Wait 5 s and try again.',
+    );
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
+  });
+
+  it('shows the timeout and network messages in English', async () => {
+    window.localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    mocks.api.labRun.mockResolvedValueOnce(
+      makeRun({
+        ok: false,
+        status: 'error',
+        code: 'timeout',
+        retry_after: null,
+        message: 'The free model did not answer in time.',
+        ideas_added: 0,
+        ideas: [],
+        last_run: null,
+        last_attempt: { ...lastRun, status: 'error', message: 'The free model did not answer in time.' },
+      }),
+    );
+    renderCard();
+
+    await screen.findByText('Retrace 0.33');
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The AI took too long. Try again.');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled());
+
+    mocks.api.labRun.mockRejectedValueOnce(Object.assign(new Error('Error 524'), { status: 524 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No response arrived. Try again.',
     );
   });
 
@@ -264,17 +471,7 @@ describe('LabCard', () => {
     mocks.api.labIdeas
       .mockResolvedValueOnce(makeIdeas({ last_run: null, last_attempt: null }))
       .mockResolvedValueOnce(makeIdeas());
-    mocks.api.labRun.mockResolvedValue({
-      ok: true,
-      message: 'Saved 1 new idea.',
-      ideas_added: 1,
-      ideas: [pendingIdea],
-      dropped: 0,
-      model: 'openai-fast',
-      last_run: lastRun,
-      last_attempt: lastRun,
-      llm,
-    });
+    mocks.api.labRun.mockResolvedValue(makeRun());
     renderCard();
 
     await waitFor(() => expect(mocks.api.labRun).toHaveBeenCalledTimes(1));

@@ -81,25 +81,48 @@ export class AuthError extends Error {
   }
 }
 
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  retryAfter?: number;
+
+  constructor(message: string, status: number, code?: string, retryAfter?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const auth = getAuth();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (auth) headers.Authorization = authHeader(auth);
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: { ...headers, ...((options?.headers as Record<string, string>) || {}) },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers: { ...headers, ...((options?.headers as Record<string, string>) || {}) },
+    });
+  } catch {
+    throw new ApiError('Network error', 0);
+  }
   if (!res.ok) {
     let message = `Error ${res.status}`;
+    let code: string | undefined;
+    let retryAfter: number | undefined;
     try {
       const body = await res.json();
       message = body?.detail || message;
+      if (typeof body?.code === 'string') code = body.code;
+      if (typeof body?.retry_after === 'number') retryAfter = body.retry_after;
     } catch {
       /* respuesta no JSON */
     }
     const text = typeof message === 'string' ? message : JSON.stringify(message);
     if (res.status === 401) throw new AuthError(text);
-    throw new Error(text);
+    throw new ApiError(text, res.status, code, retryAfter);
   }
   return (await res.json()) as T;
 }
@@ -297,6 +320,10 @@ export const api = {
   labSlices: () => request<LabSlicesResponse>('/lab/slices'),
   labIdeas: () => request<LabIdeasResponse>('/lab/ideas'),
   labRun: () => request<LabRunResponse>('/lab/run', { method: 'POST' }),
+  labRunStatus: (jobId?: string) =>
+    request<LabRunResponse>(
+      `/lab/run/status${jobId ? `?job_id=${encodeURIComponent(jobId)}` : ''}`,
+    ),
   labTestIdea: (ideaId: number) =>
     request<LabTestResponse>(`/lab/ideas/${ideaId}/test`, { method: 'POST' }),
 };

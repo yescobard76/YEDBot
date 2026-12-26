@@ -1,11 +1,20 @@
 import { translate, type Lang } from './i18n';
-import type { LabIdeasResponse, LabSliceGroup, LabSlicesResponse } from './types';
+import type { LabIdeasResponse, LabRunResponse, LabSliceGroup, LabSlicesResponse } from './types';
 import { exitReasonLabel } from './utils';
 
 export const LAB_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const LAB_RETRY_MS = 60 * 60 * 1000;
+export const LAB_POLL_MS = 2000;
+export const LAB_POLL_MAX_MS = 180_000;
+export const LAB_DEFAULT_RETRY_AFTER = 45;
 
 export type LabTone = 'success' | 'danger' | 'warn' | 'info' | 'muted';
+export type LabRunNoticeKind = 'rate_limited' | 'timeout' | 'network' | 'unavailable';
+
+export interface LabRunNotice {
+  kind: LabRunNoticeKind;
+  retryAfter?: number;
+}
 
 export interface FlatSlice extends LabSliceGroup {
   dimension: string;
@@ -150,4 +159,40 @@ export function shouldAutoRun(
     return false;
   }
   return true;
+}
+
+export function parseRetryAfter(value: unknown): number {
+  const seconds = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(seconds) || seconds <= 0) return LAB_DEFAULT_RETRY_AFTER;
+  return Math.max(1, Math.ceil(seconds));
+}
+
+export function secondsLeft(untilMs: number, nowMs: number): number {
+  return Math.max(0, Math.ceil((untilMs - nowMs) / 1000));
+}
+
+export function labNoticeFromResult(res: LabRunResponse): LabRunNotice | null {
+  if (res.ok && res.status !== 'error') return null;
+  if (res.code === 'rate_limited') {
+    return { kind: 'rate_limited', retryAfter: parseRetryAfter(res.retry_after) };
+  }
+  if (res.code === 'timeout') return { kind: 'timeout' };
+  return { kind: 'unavailable' };
+}
+
+export function labNoticeFromError(error: unknown): LabRunNotice {
+  const info = (error ?? {}) as { status?: unknown; code?: unknown; retryAfter?: unknown; message?: unknown };
+  if (info.code === 'rate_limited') {
+    return { kind: 'rate_limited', retryAfter: parseRetryAfter(info.retryAfter) };
+  }
+  if (info.code === 'timeout') return { kind: 'timeout' };
+  const status = typeof info.status === 'number' ? info.status : null;
+  if (status === 0 || status === 404 || status === 502 || status === 503 || status === 504 || status === 524) {
+    return { kind: 'network' };
+  }
+  const message = typeof info.message === 'string' ? info.message : '';
+  if (/^Error \d+$/.test(message) || /524|failed to fetch|networkerror|load failed|timed out/i.test(message)) {
+    return { kind: 'network' };
+  }
+  return { kind: 'unavailable' };
 }

@@ -1257,6 +1257,10 @@ class LabRunResponse(BaseModel):
     last_run: LabLastRun | None
     last_attempt: LabLastRun | None
     llm: LabLlmInfo
+    status: Literal["running", "done", "error"] | None = None
+    job_id: str | None = None
+    code: Literal["rate_limited", "timeout", "unavailable"] | None = None
+    retry_after: int | None = None
 
 
 class LabTestResponse(BaseModel):

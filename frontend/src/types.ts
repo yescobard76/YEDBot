@@ -1195,6 +1195,9 @@ export interface LabIdeasResponse {
   llm: LabLlmInfo;
 }
 
+export type LabRunStatus = 'running' | 'done' | 'error';
+export type LabRunErrorCode = 'rate_limited' | 'timeout' | 'unavailable';
+
 export interface LabRunResponse {
   ok: boolean;
   message: string;
@@ -1205,6 +1208,10 @@ export interface LabRunResponse {
   last_run: LabLastRun | null;
   last_attempt: LabLastRun | null;
   llm: LabLlmInfo;
+  status?: LabRunStatus;
+  job_id?: string;
+  code?: LabRunErrorCode | null;
+  retry_after?: number | null;
 }
 
 export interface LabTestResponse {
